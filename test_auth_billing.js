@@ -139,7 +139,7 @@ async function main() {
     sent.email.length = 0;
     await call('POST', '/api/auth/forgot-password', { body: { email: 'acme@x.com', audience: 'crm' } });
     check('told they have a customer account instead',
-        sent.email.some(e => /CodeNexus CRM sign-in/i.test(e.subject)), JSON.stringify(sent.email.map(e=>e.subject)));
+        sent.email.some(e => /Diamondback CRM sign-in/i.test(e.subject)), JSON.stringify(sent.email.map(e=>e.subject)));
 
     console.log('\n=== 10. rate limiting ===');
     sent.email.length = 0;

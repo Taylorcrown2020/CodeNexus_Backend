@@ -1,14 +1,19 @@
 User-agent: *
 Allow: /
 
-# Disallow admin and API routes
+# Keep app screens and API routes out of search results
 Disallow: /api/
 Disallow: /admin/
+Disallow: /admin_portal.html
+Disallow: /admin-login.html
+Disallow: /client_portal.html
+Disallow: /customer_portal.html
+Disallow: /reset_password.html
 
 # Sitemap Location
 Sitemap: https://diamondbackcoding.com/sitemap.xml
 
-# Block AI Crawlers (Optional)
+# Block AI training crawlers (optional)
 User-agent: GPTBot
 Disallow: /
 

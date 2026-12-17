@@ -26,7 +26,7 @@
 //   portal_kind = 'customer', no client_companies row, no CRM scaffolding.
 //
 // CRM access (client_portal.html) is ADDITIVE, granted only when they buy a
-// CodeNexus subscription:
+// Diamondback CRM subscription:
 //   portal_kind = 'both', crm_access = TRUE, and THEN the client_companies
 //   tenant row is created.
 //
@@ -933,13 +933,13 @@ module.exports = function initLifecycle({
         if (await claimStage(leadId, 'crm_activated', `crm_activated:lead:${leadId}`)) {
             await notify({
                 lead, kind: 'crm_subscription_active',
-                subject: 'Your CodeNexus CRM access is active',
-                bodyHtml: `<p style="margin:0 0 12px">Your CodeNexus CRM subscription is active. You can sign in with the same email and password you already use for your customer portal.</p>
+                subject: 'Your Diamondback CRM access is active',
+                bodyHtml: `<p style="margin:0 0 12px">Your Diamondback CRM subscription is active. You can sign in with the same email and password you already use for your customer portal.</p>
                            <p style="margin:0 0 12px">Your CRM workspace ID is <strong style="color:#15803d;font-family:monospace">${portalId}</strong>.</p>
                            <p style="margin:0">Your customer portal stays exactly where it is — this is in addition to it, not instead of it.</p>`,
-                smsText: `Diamondback Coding: your CodeNexus CRM access is now active.`,
+                smsText: `Diamondback Coding: your Diamondback CRM access is now active.`,
                 channels: ['email', 'portal'],
-                cta: { url: 'https://diamondbackcoding.com/client_portal.html', label: 'Open CodeNexus CRM' },
+                cta: { url: 'https://diamondbackcoding.com/client_portal.html', label: 'Open Diamondback CRM' },
             });
         }
 
@@ -2736,11 +2736,11 @@ module.exports = function initLifecycle({
                 await notify({
                     lead: { id: c.lead_id, name: c.name, email: c.email, phone: c.phone },
                     kind: 'cancellation_completed',
-                    subject: 'Your CodeNexus CRM subscription has ended',
-                    bodyHtml: `<p style="margin:0 0 12px">Your <strong style="color:#0d0f12">${c.package_name || 'CodeNexus CRM'}</strong> subscription has ended and you won't be billed again.</p>
+                    subject: 'Your Diamondback CRM subscription has ended',
+                    bodyHtml: `<p style="margin:0 0 12px">Your <strong style="color:#0d0f12">${c.package_name || 'Diamondback CRM'}</strong> subscription has ended and you won't be billed again.</p>
                                <p style="margin:0 0 12px">Your customer portal is unchanged — your invoices, receipts, agreements and messages are all still there.</p>
                                <p style="margin:0">If you'd like the CRM back later, just reply to this email.</p>`,
-                    smsText: 'Diamondback Coding: your CodeNexus CRM subscription has ended. Your customer portal and records are unaffected.',
+                    smsText: 'Diamondback Coding: your Diamondback CRM subscription has ended. Your customer portal and records are unaffected.',
                     channels: ['email', 'portal'],
                     cta: { url: PORTAL_URL, label: 'Open your portal' },
                 });
@@ -4294,8 +4294,8 @@ module.exports = function initLifecycle({
         if (audience === 'crm' && !hasCrm) {
             await notify({
                 lead, kind: 'password_reset',
-                subject: 'About your CodeNexus CRM sign-in',
-                bodyHtml: `<p style="margin:0 0 12px">Someone asked to reset a CodeNexus CRM password for this address.</p>
+                subject: 'About your Diamondback CRM sign-in',
+                bodyHtml: `<p style="margin:0 0 12px">Someone asked to reset a Diamondback CRM password for this address.</p>
                     <p style="margin:0 0 12px">Your account is a <strong style="color:#0d0f12">customer portal</strong> account, not a CRM subscription — so there's no CRM password to reset.</p>
                     <p style="margin:0">You can reset your customer portal password from the link below.</p>`,
                 channels: ['email'],
@@ -4953,7 +4953,7 @@ module.exports = function initLifecycle({
             if (String(sub.status) === 'past_due') {
                 lines.push({
                     kind: 'missed_charge',
-                    label: 'Missed CodeNexus CRM payment',
+                    label: 'Missed Diamondback CRM payment',
                     amount: Number(sub.monthly_total || 0),
                 });
             }
@@ -4965,7 +4965,7 @@ module.exports = function initLifecycle({
                 while (cursor < notice && guard < 12) {
                     lines.push({
                         kind: 'notice_period',
-                        label: `CodeNexus CRM — ${prettyDate(cursor)}`,
+                        label: `Diamondback CRM — ${prettyDate(cursor)}`,
                         amount: Number(sub.monthly_total || 0),
                         date: dateOnly(cursor),
                     });
@@ -5054,7 +5054,7 @@ module.exports = function initLifecycle({
                 'SELECT * FROM crm_subscriptions WHERE id=$1 AND lead_id=$2', [id, leadId]
             )).rows[0];
             if (!sub) throw new Error('Subscription not found');
-            label = sub.package_name ? `CodeNexus CRM — ${sub.package_name}` : 'CodeNexus CRM';
+            label = sub.package_name ? `Diamondback CRM — ${sub.package_name}` : 'Diamondback CRM';
             amount = Number(sub.monthly_total || 0); subId = sub.id;
         }
 
@@ -5394,7 +5394,7 @@ module.exports = function initLifecycle({
     // guard, so it failed silently and the Subscriptions badge read 0 forever.
     //
     // Scoped to crm_subscriptions on purpose: the Subscriptions tab tracks
-    // CodeNexus CRM subscribers, NOT customers and NOT maintenance plans.
+    // Diamondback CRM subscribers, NOT customers and NOT maintenance plans.
     // Maintenance lives on its own tab so the two revenue streams never blur.
     app.get('/api/admin/subscriptions', authenticateToken, async (req, res) => {
         try {
@@ -5835,7 +5835,7 @@ module.exports = function initLifecycle({
         })).concat(crm.map((c) => ({
             kind: 'crm',
             id: c.id,
-            label: c.package_name ? ('CodeNexus CRM \u2014 ' + c.package_name) : 'CodeNexus CRM',
+            label: c.package_name ? ('Diamondback CRM \u2014 ' + c.package_name) : 'Diamondback CRM',
             description: c.user_count
                 ? `${c.user_count} user${Number(c.user_count) === 1 ? '' : 's'} at ${money(c.price_per_user)} each`
                 : null,
@@ -6105,7 +6105,7 @@ module.exports = function initLifecycle({
                 if (!settled) {
                     const sInv = await raiseSettlementInvoice({
                         leadId, kind: 'crm', id: sub.id, quote,
-                        label: sub.package_name ? `CodeNexus CRM (${sub.package_name})` : 'CodeNexus CRM',
+                        label: sub.package_name ? `Diamondback CRM (${sub.package_name})` : 'Diamondback CRM',
                     });
                     return res.status(402).json({
                         success: false,
@@ -6144,12 +6144,12 @@ module.exports = function initLifecycle({
             const lead = (await pool.query('SELECT id,name,email,phone FROM leads WHERE id=$1', [leadId])).rows[0];
             await notify({
                 lead, kind: 'cancellation_confirmed',
-                subject: 'Your CodeNexus CRM subscription is scheduled to end',
-                bodyHtml: `<p style="margin:0 0 12px">We've received your cancellation request for <strong style="color:#0d0f12">${sub.package_name || 'CodeNexus CRM'}</strong>.</p>
+                subject: 'Your Diamondback CRM subscription is scheduled to end',
+                bodyHtml: `<p style="margin:0 0 12px">We've received your cancellation request for <strong style="color:#0d0f12">${sub.package_name || 'Diamondback CRM'}</strong>.</p>
                     <p style="margin:0 0 12px">You keep full CRM access until <strong style="color:#15803d">${prettyDate(effective)}</strong>, and you won't be billed after that.</p>
                     <p style="margin:0 0 12px">Your customer portal is unaffected \u2014 invoices, receipts and messages stay exactly where they are.</p>
                     <p style="margin:0">Changed your mind? You can reinstate from your portal any time before that date.</p>`,
-                smsText: `Diamondback Coding: your CodeNexus CRM subscription ends ${prettyDate(effective)}. Your customer portal is unaffected. Reinstate anytime before then.`,
+                smsText: `Diamondback Coding: your Diamondback CRM subscription ends ${prettyDate(effective)}. Your customer portal is unaffected. Reinstate anytime before then.`,
                 channels: ['email', 'sms', 'portal'],
                 cta: { url: PORTAL_URL, label: 'Manage your plans' },
             });

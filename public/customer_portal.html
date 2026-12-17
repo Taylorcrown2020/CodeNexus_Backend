@@ -460,6 +460,135 @@ body[data-theme="forest"] .login{background:var(--canvas)}
 .toast.bad{background:var(--red)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+
+<!-- Diamondback Coding site theme: maps this app onto the marketing site's ink, gold and Inter design tokens. Colors and type only. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
+<style id="db-theme">
+html:root {
+  --canvas: #f7f6f3; --surface: #ffffff; --surface-2: #faf9f6;
+  --ink: #050506; --ink-2: #2a2a2e; --muted: #5f5f66; --faint: #6a6a70;
+  --line: #e6e4df; --line-2: #efede8;
+  --green: #c9a35e; --green-ink: #7a5a1c; --green-soft: #f7eedc;
+  --topbar-bg: rgba(247,246,243,0.88); --btn-fg: #ffffff; --btn-hover: #17171a; --tabs-bg: rgba(255,255,255,0.94);
+}
+body, button, input, select, textarea { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.btn-primary { background: #f4c87e; color: #050506; }
+.btn-primary:hover:not(:disabled) { background: #f8d79a; color: #050506; }
+.login { background:
+    radial-gradient(1100px 520px at 12% -10%, #ffffff 0%, rgba(255,255,255,0) 62%),
+    radial-gradient(760px 440px at 108% 8%, rgba(244,200,126,0.28) 0%, rgba(244,200,126,0) 60%),
+    var(--canvas); }
+</style>
+<style id="db-skin">
+/* ==========================================================================
+   CUSTOMER PORTAL: Diamondback Coding site design.
+   Ink nav bar, cream paper, white cards, gold calls to action, uppercase
+   letter-spaced labels and the warm arc glow from the site's dark bands.
+   Styles only. Every id, class and handler in the markup is unchanged.
+   ========================================================================== */
+html:root {
+  --canvas: #f7f6f3; --surface: #ffffff; --surface-2: #faf9f6;
+  --ink: #050506; --ink-2: #2a2a2e; --muted: #5f5f66; --faint: #6a6a70;
+  --line: #e6e4df; --line-2: #efede8;
+  --r-sm: 10px; --r: 16px; --r-lg: 20px; --r-xl: 24px;
+  --shadow: 0 1px 0 rgba(5,5,6,0.02);
+  --shadow-lg: 0 30px 80px rgba(5,5,6,0.22);
+  --topbar-bg: rgba(247,246,243,0.9);
+  --gold: #f4c87e; --gold-2: #c9a35e; --gold-ink: #8a6620;
+}
+/* The default "mist" theme is now the site's cream paper. Other themes stay selectable. */
+body[data-theme="mist"] { --canvas: #f7f6f3; --topbar-bg: rgba(247,246,243,0.9); }
+body { background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased; letter-spacing: -0.003em; }
+
+/* ---- login: the site's dark band with the gold arc ---- */
+.login { background:
+    radial-gradient(70% 55% at 50% 118%, rgba(244,200,126,0.30) 0%, rgba(201,163,94,0.10) 40%, rgba(5,5,6,0) 70%),
+    radial-gradient(60% 40% at 85% -5%, rgba(244,200,126,0.12) 0%, rgba(5,5,6,0) 60%),
+    #050506 !important; }
+.login .login-brand b, .login .login-h { color: #fff; }
+.login .login-brand span { color: var(--gold); letter-spacing: 0.16em; }
+.login .login-sub { color: rgba(255,255,255,0.64); }
+.login .login-alt, .login > .login-card > .login-alt { color: rgba(255,255,255,0.6); }
+.login .login-alt a { color: var(--gold); }
+.login .panel .login-alt { color: var(--muted); }
+.login .panel .login-alt a { color: var(--ink); }
+.login-mark { background: var(--gold) !important; color: #050506 !important; border-radius: 12px; }
+.login-mark svg { stroke: #050506; }
+.login-h { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; }
+.login .panel { border-radius: 22px; box-shadow: 0 40px 100px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08); }
+
+/* ---- type ---- */
+.view-h { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+.view-sub { color: var(--muted); }
+.card-h h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.sec-label, .balance small, .field label { text-transform: uppercase; letter-spacing: 0.14em; font-size: 10.5px; font-weight: 600; color: var(--faint); }
+
+/* ---- top bar: the site nav ---- */
+.topbar { background: #050506 !important; color: #fff; border-radius: 18px; padding: 12px 14px 12px 12px !important; margin-top: 12px; box-shadow: 0 14px 40px rgba(5,5,6,0.18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar .greet small { color: rgba(255,255,255,0.55); }
+.topbar .greet b { color: #fff; }
+.topbar .avatar { background: var(--gold) !important; color: #050506 !important; font-weight: 700; }
+.topbar .icon-btn { background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: #fff; box-shadow: none !important; }
+.topbar .icon-btn svg { stroke: #fff; }
+.topbar .icon-btn:hover { background: rgba(255,255,255,0.14) !important; }
+
+/* ---- cards ---- */
+.card { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
+.link { color: var(--gold-ink); font-weight: 600; }
+
+/* balance: an ink card with the arc, like the site's stats band */
+.balance { position: relative; overflow: hidden; color: #fff; border: none;
+  background: radial-gradient(90% 140% at 100% 140%, rgba(244,200,126,0.34) 0%, rgba(201,163,94,0.08) 45%, rgba(5,5,6,0) 70%), #050506 !important; }
+.balance small { color: var(--gold) !important; }
+.balance .amt { color: #fff; font-weight: 600; letter-spacing: -0.04em; }
+.balance .amt .cents { color: rgba(255,255,255,0.55); }
+.balance .note { color: rgba(255,255,255,0.68); }
+.balance .btn-primary { background: var(--gold); color: #050506; }
+.balance .btn-ghost { border-color: rgba(255,255,255,0.4); color: #fff; }
+
+/* rows, chips, tags */
+.row { border-color: var(--line-2); }
+.chip { background: #f7eedc !important; border-radius: 12px; }
+.chip svg { stroke: var(--gold-ink) !important; }
+.chip.red { background: #fdeceb !important; } .chip.red svg { stroke: #b42318 !important; }
+.tag { text-transform: uppercase; letter-spacing: 0.1em; font-size: 10px; font-weight: 700; border-radius: 99px; padding: 4px 9px; }
+.tag.green { background: #f7eedc; color: #7a5a1c; }
+
+/* quick tiles */
+.quick button { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: none; transition: border-color .2s, transform .2s; }
+.quick button:hover { border-color: var(--gold-2); transform: translateY(-1px); }
+.quick svg { stroke: var(--gold-ink); }
+
+/* ---- buttons: the site's rectangular, letter-spaced CTAs ---- */
+.btn { border-radius: 4px; text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; font-weight: 700; }
+.btn-sm { font-size: 10.5px; letter-spacing: 0.1em; }
+.btn-primary { background: var(--gold) !important; color: #050506 !important; }
+.btn-primary:hover:not(:disabled) { background: #f8d79a !important; }
+.btn-ghost { background: transparent; border: 1px solid var(--ink); color: var(--ink); }
+.btn-ghost:hover:not(:disabled) { background: var(--ink); color: #fff; }
+
+/* ---- fields ---- */
+.input { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.input:focus { border-color: var(--gold-2); box-shadow: 0 0 0 4px rgba(244,200,126,0.25); }
+
+/* ---- bottom tab bar: ink, gold for the active tab ---- */
+.tabs { background: #050506 !important; border: 1px solid rgba(255,255,255,0.06) !important; box-shadow: 0 -10px 40px rgba(5,5,6,0.25) !important; }
+.tab { color: rgba(255,255,255,0.55) !important; }
+.tab svg { stroke: currentColor !important; }
+.tab.on { color: var(--gold) !important; background: rgba(244,200,126,0.1) !important; }
+
+/* timeline, progress, messages */
+.tl-item.done::before { background: var(--gold); border-color: var(--gold); }
+.tl-item.now::before { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(244,200,126,0.25); }
+.bar i { background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
+.bubble.me { background: #050506; color: #fff; }
+.bubble.them { background: #fff; border: 1px solid var(--line); }
+
+/* sheets and toasts */
+.sheet-box { border-radius: 26px 26px 0 0; }
+@media (min-width: 760px) { .sheet-box { border-radius: 24px; } }
+.toast { background: #050506; color: #fff; border-radius: 12px; }
+</style>
 </head>
 <body>
 
@@ -490,7 +619,7 @@ body[data-theme="forest"] .login{background:var(--canvas)}
         &nbsp;·&nbsp;
         <a href="#" onclick="openRecover('username');return false;">Forgot your email</a>
       </p>
-      <p class="login-alt">Have a CRM subscription? <a href="client_portal.html">Go to CodeNexus CRM</a></p>
+      <p class="login-alt">Have a CRM subscription? <a href="client_portal.html">Go to Diamondback CRM</a></p>
     </div>
     <p class="login-alt" style="margin-top:18px">
       Trouble signing in? <a href="mailto:contact@diamondbackcoding.com">Email us</a>

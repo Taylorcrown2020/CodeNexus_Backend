@@ -6,7 +6,7 @@
 // Ported from the Crown Ceramic Coating server.
 //
 // WHY THIS IS A MODULE, NOT INLINED INTO server.js
-//   server.js already serves the CodeNexus CRM at /api/client/*. That is a
+//   server.js already serves the Diamondback CRM at /api/client/*. That is a
 //   DIFFERENT audience from the people this portal serves. Keeping the portal
 //   in its own file under /api/portal/* keeps the two from bleeding together.
 //
@@ -41,6 +41,7 @@ module.exports = function initPortal({
     // BEFORE the lifecycle one, so it's passed as a wrapper that resolves at
     // call time rather than a direct reference that would still be undefined.
     onServiceRequestCreated,
+    onPaymentReceived,          // lifecycle notifier: paid email + receipt + SMS + portal message
     // Sign-in codes, late-bound from the lifecycle module the same way.
     issueLoginCode, verifyLoginCode, issueTrustToken, isDeviceTrusted,
     SCHEDULING_URL = process.env.SCHEDULING_URL || 'https://diamondbackcoding.com/schedule.html',
@@ -500,8 +501,18 @@ module.exports = function initPortal({
             await pool.query(
                 `UPDATE leads SET lifetime_value = $1, last_payment_date = CURRENT_TIMESTAMP WHERE id = $2`,
                 [ltv.rows[0].total, inv.lead_id]).catch(() => {});
-            // Payment receipt email (defensive)
-            try {
+            // Payment confirmation: email + SMS + portal message with the receipt.
+            // This used to call global.__diamondbackMail, which only exists in the
+            // disabled automation module, so a portal payment sent nothing.
+            // onPaymentReceived is once-guarded per payment (notified_at).
+            if (typeof onPaymentReceived === 'function') {
+                const pay = await pool.query(
+                    'SELECT id FROM payments WHERE invoice_id=$1 ORDER BY id DESC LIMIT 1', [inv.id]);
+                if (pay.rows[0]) {
+                    onPaymentReceived({ paymentId: pay.rows[0].id })
+                        .catch((e) => console.error('[MARK PAID] payment notification failed:', e.message));
+                }
+            } else try {
                 const who = (await pool.query('SELECT name, email FROM leads WHERE id=$1', [inv.lead_id])).rows[0];
                 const amt = inv.total_amount != null ? ('$' + Number(inv.total_amount).toFixed(2)) : null;
                 if (who && who.email && global.__diamondbackMail) global.__diamondbackMail.paymentReceipt(who.name, who.email, amt, inv.invoice_number);

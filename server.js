@@ -966,7 +966,7 @@ ${ctaLabel && ctaUrl ? `
 // Pool + schema bootstrap live in db.js. ensureSchema() must run before
 // initializeDatabase() (see startServer below) because initializeDatabase's
 // first statements ALTER tables it assumes already exist.
-const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db');
+const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db.js.js');
 
 // Test database connection
 pool.connect((err, client, release) => {
@@ -2153,7 +2153,7 @@ await client.query(`
         // Insert default scoring rules
         await client.query(`
             INSERT INTO scoring_rules (name, description, rule_type, field_name, operator, value, points)
-            VALUES 
+            SELECT v.* FROM (VALUES 
                 ('Email Opened', 'Lead opened an email', 'behavioral', 'email_opened', 'equals', 'true', 5),
                 ('Email Clicked', 'Lead clicked link in email', 'behavioral', 'email_clicked', 'equals', 'true', 10),
                 ('Form Submitted', 'Lead submitted contact form', 'behavioral', 'form_submitted', 'equals', 'true', 15),
@@ -2162,6 +2162,10 @@ await client.query(`
                 ('Company Size Large', 'Company has 100+ employees', 'demographic', 'company_size', 'greater_than', '100', 15),
                 ('Multiple Page Views', 'Viewed 5+ pages', 'behavioral', 'page_views', 'greater_than', '5', 10),
                 ('Repeat Visitor', 'Visited site 3+ times', 'behavioral', 'visit_count', 'greater_than', '3', 8)
+            ) AS v(name, description, rule_type, field_name, operator, value, points)
+            -- Seed only an empty table (see migration 018): the old ON CONFLICT
+            -- DO NOTHING had no unique key and re-added these on every restart.
+            WHERE NOT EXISTS (SELECT 1 FROM scoring_rules)
             ON CONFLICT DO NOTHING;
         `);
 
@@ -2272,13 +2276,17 @@ await client.query(`
         // Insert default pipeline stages
         await client.query(`
             INSERT INTO pipeline_stages (name, description, color, position, probability)
-            VALUES 
+            SELECT v.* FROM (VALUES 
                 ('New Lead', 'Initial contact', '#3b82f6', 1, 10),
                 ('Qualified', 'Lead has been qualified', '#10b981', 2, 25),
                 ('Proposal Sent', 'Proposal has been sent to client', '#f59e0b', 3, 50),
                 ('Negotiation', 'Negotiating terms', '#8b5cf6', 4, 75),
                 ('Closed Won', 'Deal won', '#22c55e', 5, 100),
                 ('Closed Lost', 'Deal lost', '#ef4444', 6, 0)
+            ) AS v(name, description, color, position, probability)
+            -- Seed only an empty table: there was no unique key, so the old
+            -- ON CONFLICT DO NOTHING added six more stages on every restart.
+            WHERE NOT EXISTS (SELECT 1 FROM pipeline_stages)
             ON CONFLICT DO NOTHING;
         `);
 
@@ -4445,13 +4453,15 @@ app.get('/contact', (req, res) => {
 });
 
 // Admin login
-app.get('/admin', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin_login.html'));
-});
-
-app.get('/admin/login', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin_login.html'));
-});
+// The login page ships as admin-login.html; older deploys named it
+// admin_login.html. Serve whichever exists so /admin/login never 404s.
+function sendAdminLogin(req, res) {
+    const a = path.join(__dirname, 'public', 'admin-login.html');
+    const b = path.join(__dirname, 'public', 'admin_login.html');
+    res.sendFile(fs.existsSync(a) ? a : b);
+}
+app.get('/admin', sendAdminLogin);
+app.get('/admin/login', sendAdminLogin);
 
 // Admin portal
 app.get('/admin/portal', (req, res) => {
@@ -5604,6 +5614,25 @@ app.post('/api/leads', async (req, res) => {
                 projectType: project_type || service || null,
                 messageText: message || details || null,
             }).catch((e) => console.error('[CONTACT FORM] confirmation email failed:', e.message));
+
+            // Tell the team. New leads only raised an in-portal notification,
+            // so a lead that came in after hours sat unseen until someone
+            // opened the admin portal. Fire-and-forget like the confirmation.
+            const L0 = result.rows[0];
+            const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            transporter.sendMail({
+                // No `from`: the transporter fills in EMAIL_FROM, the verified sender.
+                to: process.env.ADMIN_EMAIL || 'contact@diamondbackcoding.com',
+                subject: `New lead: ${L0.name || L0.email}${(project_type || service) ? ' · ' + (project_type || service) : ''}`,
+                html: buildEmailHTML(`
+                    <h2 style="margin:0 0 16px;color:#0d0d0f;">New website lead</h2>
+                    <p style="margin:0 0 6px;"><strong>Name:</strong> ${esc(L0.name)}</p>
+                    <p style="margin:0 0 6px;"><strong>Email:</strong> ${esc(L0.email)}</p>
+                    ${L0.phone ? `<p style="margin:0 0 6px;"><strong>Phone:</strong> ${esc(L0.phone)}</p>` : ''}
+                    ${(project_type || service) ? `<p style="margin:0 0 6px;"><strong>Needs:</strong> ${esc(project_type || service)}</p>` : ''}
+                    ${(message || details) ? `<p style="margin:14px 0 0;padding:12px 14px;background:#f7f6f3;border-radius:8px;">${esc(message || details)}</p>` : ''}
+                    <p style="margin:20px 0 0;"><a href="${BASE_URL}/admin_portal.html" style="display:inline-block;background:#f4c87e;color:#0d0d0f;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:600;">Open in the admin portal</a></p>`),
+            }).catch((e) => console.error('[CONTACT FORM] admin alert email failed:', e.message));
         }
 
         res.json({
@@ -13888,13 +13917,11 @@ app.get('/api/client/projects', authenticateClient, async (req, res) => {
         const clientId = req.user.id;
         
         const result = await pool.query(`
-            SELECT p.*, 
-                   COUNT(DISTINCT pm.id) as milestone_count,
-                   COUNT(DISTINCT CASE WHEN pm.status = 'completed' THEN pm.id END) as completed_milestones
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id) as milestone_count,
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id AND pm.status = 'completed') as completed_milestones
             FROM projects p
-            LEFT JOIN project_milestones pm ON p.id = pm.project_id
             WHERE p.lead_id = $1
-            GROUP BY p.id
             ORDER BY p.created_at DESC
         `, [clientId]);
         
@@ -13996,12 +14023,10 @@ app.get('/api/projects', authenticateToken, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT p.*, l.name as client_name, l.company,
-                   COUNT(DISTINCT pm.id) as milestone_count,
-                   COUNT(DISTINCT CASE WHEN pm.status = 'completed' THEN pm.id END) as completed_milestones
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id) as milestone_count,
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id AND pm.status = 'completed') as completed_milestones
             FROM projects p
             LEFT JOIN leads l ON p.lead_id = l.id
-            LEFT JOIN project_milestones pm ON p.id = pm.project_id
-            GROUP BY p.id, l.name, l.company
             ORDER BY p.created_at DESC
         `);
         
@@ -14024,13 +14049,11 @@ app.get('/api/client/:clientId/projects', authenticateToken, async (req, res) =>
         const clientId = req.params.clientId;
         
         const result = await pool.query(`
-            SELECT p.*, 
-                   COUNT(DISTINCT pm.id) as milestone_count,
-                   COUNT(DISTINCT CASE WHEN pm.status = 'completed' THEN pm.id END) as completed_milestones
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id) as milestone_count,
+                   (SELECT COUNT(*) FROM project_milestones pm WHERE pm.project_id = p.id AND pm.status = 'completed') as completed_milestones
             FROM projects p
-            LEFT JOIN project_milestones pm ON p.id = pm.project_id
             WHERE p.lead_id = $1
-            GROUP BY p.id
             ORDER BY p.created_at DESC
         `, [clientId]);
         
@@ -14566,7 +14589,7 @@ app.post('/api/admin/client-accounts', authenticateToken, async (req, res) => {
     //   CRM. That is exactly backwards.
     //
     //   CRM access is now additive and granted only when someone buys a
-    //   CodeNexus subscription — see lifecycle.onCrmSubscriptionActivated,
+    //   Diamondback CRM subscription — see lifecycle.onCrmSubscriptionActivated,
     //   which is the only place client_companies is created.
     // ------------------------------------------------------------------
     const { leadId, email, temporaryPassword, sendWelcomeEmail = true } = req.body;
@@ -14623,7 +14646,7 @@ app.post('/api/admin/client-accounts', authenticateToken, async (req, res) => {
     }
 });
 
-// Grant CodeNexus CRM access on top of an existing customer account. This is
+// Grant Diamondback CRM access on top of an existing customer account. This is
 // the ONLY path that creates CRM tenant scaffolding.
 app.post('/api/admin/client-accounts/:leadId/grant-crm', authenticateToken, async (req, res) => {
     try {
@@ -15794,7 +15817,7 @@ app.post('/api/client/login', async (req, res) => {
     if (!email || !password) return res.status(400).json({ success: false, message: 'Email and password required.' });
 
     try {
-        // This is the CodeNexus CRM door, and it is NOT for ordinary customers.
+        // This is the Diamondback CRM door, and it is NOT for ordinary customers.
         //
         // It used to accept anyone holding a client_password, which meant every
         // promoted customer could sign in to the CRM. /api/portal/login already
@@ -15834,7 +15857,7 @@ app.post('/api/client/login', async (req, res) => {
                 code: 'NO_CRM_SUBSCRIPTION',
                 portal: 'customer',
                 portalUrl: '/customer_portal.html',
-                message: 'This sign-in is for CodeNexus CRM subscribers. Your account is a customer portal account — please sign in at your customer portal.'
+                message: 'This sign-in is for Diamondback CRM subscribers. Your account is a customer portal account — please sign in at your customer portal.'
             });
         }
 
@@ -19820,7 +19843,7 @@ app.delete('/api/auto-campaigns/:id', authenticateToken, async (req, res) => {
 
 // POST run-due — fires emails for active campaigns where last_sent_at >= 1 day ago
 // Called by the frontend each time the follow-ups page loads
-app.post('/api/auto-campaigns/run-due', authenticateToken, async (req, res) => {
+async function runDueAutoCampaigns(req, res) {
     try {
         console.log('[AUTO-CAMPAIGNS] Checking for due campaigns...');
         const due = await pool.query(`
@@ -20049,7 +20072,32 @@ app.post('/api/auto-campaigns/run-due', authenticateToken, async (req, res) => {
         console.error('[AUTO-CAMPAIGNS] run-due error:', err);
         res.status(500).json({ success: false, message: 'run-due failed' });
     }
+}
+app.post('/api/auto-campaigns/run-due', authenticateToken, runDueAutoCampaigns);
+
+// Surveys tab. This route lived only in diamondback-automation.js, which is
+// not loaded, so the tab 404'd. Read-only list; the table comes from 017.
+app.get('/api/admin/surveys', authenticateToken, async (req, res) => {
+    try {
+        const r = await pool.query(
+            `SELECT s.*, l.name AS lead_name, l.email AS lead_email, l.is_customer
+               FROM surveys s LEFT JOIN leads l ON s.lead_id = l.id
+              ORDER BY s.completed_at DESC NULLS LAST, s.created_at DESC`);
+        res.json({ success: true, surveys: r.rows });
+    } catch (e) {
+        console.error('[SURVEYS] list error:', e.message);
+        res.status(500).json({ success: false, message: 'Could not load surveys.' });
+    }
 });
+
+// Auto-campaigns used to run ONLY when this endpoint was called, and the
+// comment above says the follow-ups page calls it — but nothing in the admin
+// portal ever did, so enrolled leads never received a single automated email.
+// Run it on the server, every hour, with a response stub. The SQL above
+// already decides who is due, so running it often cannot double-send.
+const __autoCampaignRes = { status() { return this; }, json(o) { if (o && o.sent) console.log(`[AUTO-CAMPAIGNS] scheduler sent ${o.sent}`); return this; } };
+setTimeout(() => runDueAutoCampaigns({}, __autoCampaignRes).catch(() => {}), 90 * 1000);
+setInterval(() => runDueAutoCampaigns({}, __autoCampaignRes).catch(() => {}), 60 * 60 * 1000);
 
 // ========================================
 // PUBLIC UNSUBSCRIBE ENDPOINT (no auth required)
@@ -26384,6 +26432,7 @@ initPortal({
     // so a direct reference here would be undefined. The wrapper resolves when a
     // service request is actually submitted, by which time it exists.
     onServiceRequestCreated: (args) => lifecycle.onServiceRequestCreated(args),
+    onPaymentReceived: (args) => lifecycle.onPaymentReceived(args),
     issueLoginCode: (args) => lifecycle.issueLoginCode(args),
     verifyLoginCode: (args) => lifecycle.verifyLoginCode(args),
     issueTrustToken: (args) => lifecycle.issueTrustToken(args),

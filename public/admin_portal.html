@@ -12,10 +12,10 @@
     <style>
 :root {
     /* Brand Colors - DIAMONDBACK */
-    --brand-primary: #D4A574;
-    --brand-gold: #D4A574;
-    --brand-gold-light: #E5C4A0;
-    --brand-gold-dark: #B88F5F;
+    --brand-primary: #f4c87e;
+    --brand-gold: #f4c87e;
+    --brand-gold-light: #f8dba8;
+    --brand-gold-dark: #c9a35e;
     
     /* Dark Theme Colors */
     --bg-void: #000000;
@@ -23,14 +23,14 @@
     --bg-secondary: #121212;
     --bg-tertiary: #1a1a1a;
     --bg-elevated: #1e1e1e;
-    --bg-hover: rgba(212, 165, 116, 0.08);
+    --bg-hover: rgba(244, 200, 126, 0.08);
     --bg-card: #141414;
     
     /* Borders */
     --border-subtle: rgba(255, 255, 255, 0.06);
     --border-default: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(212, 165, 116, 0.2);
-    --border-accent: rgba(212, 165, 116, 0.4);
+    --border-strong: rgba(244, 200, 126, 0.2);
+    --border-accent: rgba(244, 200, 126, 0.4);
     
     /* Text */
     --text-primary: #ffffff;
@@ -39,14 +39,14 @@
     --text-faint: #4d4d4d;
     
     /* Accent Colors */
-    --accent-primary: #D4A574;
-    --accent-amber: #D4A574;
-    --accent-amber-dim: rgba(212, 165, 116, 0.12);
-    --accent-amber-glow: rgba(212, 165, 116, 0.25);
-    --accent-copper: #B88F5F;
-    --accent-rust: #A67C52;
-    --accent-dim: rgba(212, 165, 116, 0.12);
-    --accent-glow: rgba(212, 165, 116, 0.25);
+    --accent-primary: #f4c87e;
+    --accent-amber: #f4c87e;
+    --accent-amber-dim: rgba(244, 200, 126, 0.12);
+    --accent-amber-glow: rgba(244, 200, 126, 0.25);
+    --accent-copper: #c9a35e;
+    --accent-rust: #b08a45;
+    --accent-dim: rgba(244, 200, 126, 0.12);
+    --accent-glow: rgba(244, 200, 126, 0.25);
     
     /* Status Colors */
     --status-new: #60a5fa;
@@ -79,7 +79,7 @@
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
     --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
-    --shadow-glow: 0 0 40px rgba(212, 165, 116, 0.15);
+    --shadow-glow: 0 0 40px rgba(244, 200, 126, 0.15);
     --sidebar-width: 280px;
     --topbar-height: 70px;
     
@@ -503,24 +503,24 @@ body {
 
 /* Primary Button - Amber/Gold gradient with dark text */
 .btn-primary {
-    background: linear-gradient(135deg, #D4A574 0%, #B88F5F 100%);
+    background: linear-gradient(135deg, #f4c87e 0%, #c9a35e 100%);
     color: #000000;
     border: none;
     font-weight: 700;
-    box-shadow: 0 4px 16px rgba(212,165,116,0.3);
+    box-shadow: 0 4px 16px rgba(244,200,126,0.3);
 }
 
 .btn-primary:hover {
-    background: linear-gradient(135deg, #E5C4A0 0%, #D4A574 100%);
+    background: linear-gradient(135deg, #f8dba8 0%, #f4c87e 100%);
     color: #000000;
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(212,165,116,0.4);
+    box-shadow: 0 6px 20px rgba(244,200,126,0.4);
 }
 
 .btn-primary:active { 
     transform: translateY(0);
-    background: linear-gradient(135deg, #B88F5F 0%, #9A7A4F 100%);
-    box-shadow: 0 2px 8px rgba(212,165,116,0.3);
+    background: linear-gradient(135deg, #c9a35e 0%, #9A7A4F 100%);
+    box-shadow: 0 2px 8px rgba(244,200,126,0.3);
 }
 
 /* Secondary Button - Neutral with good contrast */
@@ -562,9 +562,9 @@ body {
 }
 
 .btn-success:hover {
-    background: #D4A574;
+    background: #f4c87e;
     color: #ffffff;
-    border-color: #D4A574;
+    border-color: #f4c87e;
     transform: translateY(-1px);
 }
 
@@ -577,9 +577,9 @@ body {
 }
 
 .btn-warning:hover {
-    background: #D4A574;
+    background: #f4c87e;
     color: #ffffff;
-    border-color: #B88F5F;
+    border-color: #c9a35e;
     transform: translateY(-1px);
 }
 
@@ -807,7 +807,7 @@ body {
     background: var(--border-strong, rgba(255,255,255,.18));
     border-radius: 5px;
 }
-.table-container::-webkit-scrollbar-thumb:hover { background: var(--accent-amber, #D4A574); }
+.table-container::-webkit-scrollbar-thumb:hover { background: var(--accent-amber, #f4c87e); }
 
 /* Wide tables get a floor width so columns stay readable and the container
    scrolls, rather than every column squashing until nothing can be read. */
@@ -990,7 +990,7 @@ body {
 }
 
 .priority-high { background: rgba(239,68,68,0.15); color: #ef4444; font-weight: 700; }
-.priority-medium { background: rgba(212,165,116,0.15); color: #D4A574; font-weight: 700; }
+.priority-medium { background: rgba(244,200,126,0.15); color: #f4c87e; font-weight: 700; }
 .priority-low { background: rgba(113,113,122,0.15); color: #71717a; font-weight: 700; }
 
 /* ========================================
@@ -3660,7 +3660,7 @@ body.graffiti-mode .sidebar::after {
    The messenger JS block was ported into this portal without its stylesheet —
    none of these classes had a single rule, so opening Messages dumped the raw
    panel markup down the page instead of showing a dialog. This is that missing
-   stylesheet, written against the portal's own variables (gold #D4A574 on
+   stylesheet, written against the portal's own variables (gold #f4c87e on
    near-black) with body.light-mode overrides in the same per-component style
    the rest of the file uses.
    ========================================================================== */
@@ -3703,16 +3703,16 @@ body.graffiti-mode .sidebar::after {
     background:var(--bg-void,#000); color:var(--text-primary,#fff);
     border:1px solid var(--border-default,rgba(255,255,255,.1)); border-radius:8px;
 }
-.msg-search:focus{ outline:none; border-color:var(--accent-amber,#D4A574); }
+.msg-search:focus{ outline:none; border-color:var(--accent-amber,#f4c87e); }
 .msg-list{ flex:1; overflow-y:auto; min-height:0; }
 
 .msg-convo{
     display:flex; gap:11px; align-items:flex-start; padding:12px 15px; cursor:pointer;
     border-bottom:1px solid var(--border-subtle,rgba(255,255,255,.05)); transition:background .15s ease;
 }
-.msg-convo:hover{ background:var(--bg-hover,rgba(212,165,116,.08)); }
-.msg-convo.active{ background:var(--accent-amber-dim,rgba(212,165,116,.12)); }
-.msg-convo.unread .msg-convo-name{ color:var(--accent-amber,#D4A574); }
+.msg-convo:hover{ background:var(--bg-hover,rgba(244,200,126,.08)); }
+.msg-convo.active{ background:var(--accent-amber-dim,rgba(244,200,126,.12)); }
+.msg-convo.unread .msg-convo-name{ color:var(--accent-amber,#f4c87e); }
 .msg-avatar{
     width:36px; height:36px; flex-shrink:0; border-radius:50%;
     display:flex; align-items:center; justify-content:center;
@@ -3730,7 +3730,7 @@ body.graffiti-mode .sidebar::after {
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .msg-unread-dot{
-    width:8px; height:8px; border-radius:50%; background:var(--accent-amber,#D4A574);
+    width:8px; height:8px; border-radius:50%; background:var(--accent-amber,#f4c87e);
     flex-shrink:0; margin-top:13px;
 }
 
@@ -3753,7 +3753,7 @@ body.graffiti-mode .sidebar::after {
     max-width:74%; padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.5;
     word-wrap:break-word; white-space:pre-wrap;
 }
-.msg-bubble.me{ align-self:flex-end; background:var(--accent-amber,#D4A574); color:#0a0a0a; border-bottom-right-radius:4px; }
+.msg-bubble.me{ align-self:flex-end; background:var(--accent-amber,#f4c87e); color:#0a0a0a; border-bottom-right-radius:4px; }
 .msg-bubble.them{
     align-self:flex-start; background:var(--bg-tertiary,#1a1a1a); color:var(--text-primary,#fff);
     border:1px solid var(--border-subtle,rgba(255,255,255,.06)); border-bottom-left-radius:4px;
@@ -3767,12 +3767,12 @@ body.graffiti-mode .sidebar::after {
 }
 .msg-req-card{
     align-self:flex-start; max-width:82%; margin:6px 0 10px; padding:12px 14px;
-    background:var(--bg-tertiary,#1a1a1a); border:1px solid var(--border-strong,rgba(212,165,116,.2));
+    background:var(--bg-tertiary,#1a1a1a); border:1px solid var(--border-strong,rgba(244,200,126,.2));
     border-radius:10px;
 }
 .msg-req-card .rh{
     font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase;
-    color:var(--accent-amber,#D4A574); margin-bottom:7px;
+    color:var(--accent-amber,#f4c87e); margin-bottom:7px;
 }
 .msg-req-card .row{ font-size:12.5px; color:var(--text-secondary,#b4b4b4); padding:3px 0; }
 
@@ -3785,12 +3785,12 @@ body.graffiti-mode .sidebar::after {
     background:var(--bg-void,#000); color:var(--text-primary,#fff);
     border:1px solid var(--border-default,rgba(255,255,255,.1)); border-radius:9px;
 }
-.msg-composer textarea:focus{ outline:none; border-color:var(--accent-amber,#D4A574); }
+.msg-composer textarea:focus{ outline:none; border-color:var(--accent-amber,#f4c87e); }
 .msg-send{
     padding:11px 20px; border:none; border-radius:9px; cursor:pointer;
-    background:var(--accent-amber,#D4A574); color:#0a0a0a; font:inherit; font-size:14px; font-weight:700;
+    background:var(--accent-amber,#f4c87e); color:#0a0a0a; font:inherit; font-size:14px; font-weight:700;
 }
-.msg-send:hover{ background:var(--brand-gold-light,#E5C4A0); }
+.msg-send:hover{ background:var(--brand-gold-light,#f8dba8); }
 .msg-send:disabled{ opacity:.5; cursor:not-allowed; }
 
 .msg-empty{
@@ -3820,7 +3820,7 @@ body.light-mode .msg-thread-title{ color:#1a1a1a; }
 body.light-mode .msg-search,
 body.light-mode .msg-composer textarea{ background:#ffffff; color:#1a1a1a; border-color:rgba(0,0,0,.14); }
 body.light-mode .msg-convo{ border-bottom-color:rgba(0,0,0,.06); }
-body.light-mode .msg-convo:hover{ background:rgba(212,165,116,.1); }
+body.light-mode .msg-convo:hover{ background:rgba(244,200,126,.1); }
 body.light-mode .msg-thread-pane{ background:#ffffff; }
 body.light-mode .msg-thread-head,
 body.light-mode .msg-composer{ background:#f8f9fa; border-color:rgba(0,0,0,.08); }
@@ -3830,6 +3830,178 @@ body.light-mode .msg-req-card .row{ color:#495057; }
 body.light-mode .msg-meta{ color:#adb5bd; }
 @media (prefers-reduced-motion:reduce){ .msg-convo{ transition:none; } }
 </style>
+
+<!-- Diamondback Coding site theme: maps this app onto the marketing site's ink, gold and Inter design tokens. Colors and type only. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
+<style id="db-theme">
+html:root {
+  --bg-void: #050506; --bg-primary: #050506; --bg-secondary: #0d0d0f; --bg-tertiary: #17171a;
+  --bg-elevated: #1b1b1f; --bg-card: #141516;
+  --text-secondary: rgba(255,255,255,0.68); --text-muted: rgba(255,255,255,0.5);
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+body, button, input, select, textarea { font-family: var(--font-display); }
+</style>
+<style id="db-skin">
+/* Diamondback admin skin: matches the marketing site (ink, gold, Inter, letter-spaced labels).
+   Colour rules are scoped to the default dark theme so Light and Graffiti modes keep working. */
+:root{
+  --db-ink:#050506; --db-ink-2:#0b0b0d; --db-panel:#0f0f11; --db-panel-2:#141417;
+  --db-line:rgba(255,255,255,.075); --db-line-2:rgba(255,255,255,.13);
+  --db-gold:#f4c87e; --db-gold-2:#c9a35e; --db-gold-dim:rgba(244,200,126,.1);
+  --sidebar-width:268px; --topbar-height:78px;
+}
+body{ -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01"; }
+
+/* ---------- layout + type (all themes) ---------- */
+.page-title{ font-size:24px; font-weight:700; letter-spacing:-.025em; }
+@media (min-width:1025px){ .topbar{ padding:0 40px; } }
+.stats-grid{ grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; }
+.stat-card{ border-radius:18px; padding:22px 22px 20px; }
+.stat-label{ font-size:10.5px !important; font-weight:600 !important; letter-spacing:.16em !important; text-transform:uppercase; }
+.stat-value{ font-family:'Inter',-apple-system,sans-serif !important; font-weight:700 !important; font-size:34px !important;
+  letter-spacing:-.035em !important; font-variant-numeric:tabular-nums; line-height:1.1; }
+.stat-change{ font-size:12px; }
+.card,.table-container{ border-radius:18px; }
+.modal{ border-radius:22px; }
+.data-table th{ font-size:10.5px !important; font-weight:600 !important; letter-spacing:.14em !important; text-transform:uppercase; }
+.nav-section-title{ font-size:10px !important; letter-spacing:.2em !important; font-weight:600 !important; }
+.nav-item{ border-radius:10px; padding:11px 14px; font-size:13.5px; }
+.btn-primary,.btn-secondary,.btn-danger,.btn-success{ border-radius:10px; letter-spacing:.02em; }
+.btn-primary{ text-transform:uppercase; letter-spacing:.1em; font-size:11.5px; font-weight:700; }
+.status-badge{ letter-spacing:.08em; font-size:10.5px; }
+
+/* ---------- default dark theme colours ---------- */
+body:not(.light-mode):not(.graffiti-mode){ background:var(--db-ink); }
+body:not(.light-mode):not(.graffiti-mode) .main-content{
+  background:
+    radial-gradient(900px 420px at 88% -120px, rgba(244,200,126,.10), transparent 70%),
+    radial-gradient(600px 300px at 30% -200px, rgba(201,163,94,.06), transparent 70%),
+    var(--db-ink);
+}
+
+/* sidebar */
+body:not(.light-mode):not(.graffiti-mode) .sidebar{
+  background:linear-gradient(180deg,#0a0a0c 0%,#070708 100%);
+  border-right:1px solid var(--db-line);
+}
+body:not(.light-mode):not(.graffiti-mode) .sidebar-header{ border-bottom:1px solid var(--db-line); }
+body:not(.light-mode):not(.graffiti-mode) .nav-section-title{ color:rgba(255,255,255,.34); }
+body:not(.light-mode):not(.graffiti-mode) .nav-item{ color:rgba(255,255,255,.62); }
+body:not(.light-mode):not(.graffiti-mode) .nav-item:hover{ background:rgba(255,255,255,.04); color:#fff; }
+body:not(.light-mode):not(.graffiti-mode) .nav-item.active{
+  background:linear-gradient(90deg,rgba(244,200,126,.14),rgba(244,200,126,.03));
+  color:var(--db-gold); box-shadow:inset 0 0 0 1px rgba(244,200,126,.16);
+}
+body:not(.light-mode):not(.graffiti-mode) .nav-badge{ background:var(--db-gold); color:var(--db-ink); font-weight:700; }
+body:not(.light-mode):not(.graffiti-mode) .sidebar-footer{ background:transparent; border-top:1px solid var(--db-line); }
+body:not(.light-mode):not(.graffiti-mode) .user-card{ background:var(--db-panel); border:1px solid var(--db-line); border-radius:14px; }
+body:not(.light-mode):not(.graffiti-mode) .user-card:hover{ border-color:rgba(244,200,126,.3); }
+
+/* topbar */
+body:not(.light-mode):not(.graffiti-mode) .topbar{
+  background:rgba(5,5,6,.72); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid var(--db-line);
+}
+
+/* stat cards */
+body:not(.light-mode):not(.graffiti-mode) .stat-card{
+  background:linear-gradient(180deg,var(--db-panel-2) 0%,var(--db-panel) 100%);
+  border:1px solid var(--db-line);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 20px 40px -24px rgba(0,0,0,.8);
+}
+body:not(.light-mode):not(.graffiti-mode) .stat-card::after{
+  content:""; position:absolute; left:22px; right:22px; top:0; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(244,200,126,.45),transparent); opacity:0; transition:opacity .3s;
+}
+body:not(.light-mode):not(.graffiti-mode) .stat-card:hover{ border-color:rgba(244,200,126,.22); transform:translateY(-2px); }
+body:not(.light-mode):not(.graffiti-mode) .stat-card:hover::after{ opacity:1; }
+body:not(.light-mode):not(.graffiti-mode) .stat-label{ color:rgba(255,255,255,.5) !important; }
+body:not(.light-mode):not(.graffiti-mode) .stat-value{
+  background:none !important; -webkit-text-fill-color:#fff !important; color:#fff !important;
+}
+body:not(.light-mode):not(.graffiti-mode) .stat-icon{
+  border-radius:12px; background:rgba(255,255,255,.04) !important; border:1px solid var(--db-line);
+}
+body:not(.light-mode):not(.graffiti-mode) .stat-icon svg{ color:var(--db-gold) !important; stroke:var(--db-gold); }
+
+/* cards, tables */
+body:not(.light-mode):not(.graffiti-mode) .card,
+body:not(.light-mode):not(.graffiti-mode) .table-container{
+  background:var(--db-panel); border:1px solid var(--db-line);
+  box-shadow:0 1px 0 rgba(255,255,255,.035) inset;
+}
+body:not(.light-mode):not(.graffiti-mode) .data-table th{
+  background:rgba(255,255,255,.02) !important; color:rgba(255,255,255,.42) !important;
+  border-bottom:1px solid var(--db-line) !important;
+}
+body:not(.light-mode):not(.graffiti-mode) .data-table td{ border-bottom:1px solid rgba(255,255,255,.05); }
+body:not(.light-mode):not(.graffiti-mode) .data-table tbody tr{ transition:background .15s; }
+body:not(.light-mode):not(.graffiti-mode) .data-table tbody tr:hover{ background:rgba(244,200,126,.035); }
+
+/* buttons */
+body:not(.light-mode):not(.graffiti-mode) .btn-primary{
+  background:var(--db-gold) !important; color:var(--db-ink) !important; border:1px solid var(--db-gold) !important;
+  box-shadow:0 10px 30px -12px rgba(244,200,126,.55);
+}
+body:not(.light-mode):not(.graffiti-mode) .btn-primary:hover{ background:#f8d697 !important; transform:translateY(-1px); }
+body:not(.light-mode):not(.graffiti-mode) .btn-primary svg{ color:var(--db-ink); stroke:currentColor; }
+body:not(.light-mode):not(.graffiti-mode) .btn-secondary{
+  background:rgba(255,255,255,.03) !important; color:#fff !important; border:1px solid var(--db-line-2) !important;
+}
+body:not(.light-mode):not(.graffiti-mode) .btn-secondary:hover{ border-color:rgba(244,200,126,.5) !important; color:var(--db-gold) !important; }
+
+/* modals + forms */
+body:not(.light-mode):not(.graffiti-mode) .modal{
+  background:linear-gradient(180deg,#111114 0%,#0b0b0d 100%); border:1px solid var(--db-line-2);
+  box-shadow:0 40px 120px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(244,200,126,.05);
+}
+body:not(.light-mode):not(.graffiti-mode) .modal-header{ border-bottom:1px solid var(--db-line); }
+body:not(.light-mode):not(.graffiti-mode) .form-input,
+body:not(.light-mode):not(.graffiti-mode) .form-select,
+body:not(.light-mode):not(.graffiti-mode) .form-textarea{
+  background:#0a0a0c; border:1px solid var(--db-line-2); border-radius:10px;
+}
+body:not(.light-mode):not(.graffiti-mode) .form-input:focus,
+body:not(.light-mode):not(.graffiti-mode) .form-select:focus,
+body:not(.light-mode):not(.graffiti-mode) .form-textarea:focus{
+  border-color:rgba(244,200,126,.6); box-shadow:0 0 0 4px rgba(244,200,126,.12); outline:none;
+}
+body:not(.light-mode):not(.graffiti-mode) .form-label{ letter-spacing:.12em; text-transform:uppercase; font-size:10.5px; color:rgba(255,255,255,.55); }
+
+/* tabs */
+body:not(.light-mode):not(.graffiti-mode) .tab.active{ color:var(--db-gold); border-color:var(--db-gold); }
+
+/* scrollbars */
+body:not(.light-mode):not(.graffiti-mode) ::-webkit-scrollbar{ width:10px; height:10px; }
+body:not(.light-mode):not(.graffiti-mode) ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.1); border-radius:10px; border:2px solid var(--db-ink); }
+body:not(.light-mode):not(.graffiti-mode) ::-webkit-scrollbar-thumb:hover{ background:rgba(244,200,126,.4); }
+
+/* table density + no clipped columns */
+.table-container{ overflow-x:auto; }
+.data-table td{ padding:14px 16px; }
+.data-table th{ padding-left:16px; padding-right:16px; }
+.data-table td:first-child{ white-space:nowrap; color:#fff; font-weight:500; }
+body.light-mode .data-table td:first-child, body.graffiti-mode .data-table td:first-child{ color:inherit; }
+body:not(.light-mode):not(.graffiti-mode) .sidebar::before{ opacity:.16; }
+@media (max-width:1520px){ div[style*="grid-template-columns: 2fr 1fr"]{ grid-template-columns:1fr !important; } }
+/* search field: keep text clear of the icon */
+.search-box .search-input{ padding-left:46px !important; border-radius:12px; }
+body:not(.light-mode):not(.graffiti-mode) .search-box .search-input{ background:var(--db-panel); border:1px solid var(--db-line-2); }
+body:not(.light-mode):not(.graffiti-mode) .search-box .search-input:focus{ border-color:rgba(244,200,126,.6); box-shadow:0 0 0 4px rgba(244,200,126,.12); }
+/* light mode: modal text was white-on-white in the original */
+body.light-mode .modal{ background:#fff; border-color:rgba(0,0,0,.08); }
+body.light-mode .modal-title, body.light-mode .modal h2, body.light-mode .modal h3{ color:#111 !important; }
+body.light-mode .form-label{ color:#555 !important; }
+@media (max-width:768px){
+  .topbar{ padding:12px 14px 12px 70px !important; gap:10px; }
+  .page-title{ font-size:19px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .topbar-actions{ overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; min-width:0; max-width:58vw; }
+  .topbar-actions::-webkit-scrollbar{ display:none; }
+  .topbar-actions .btn{ flex-shrink:0; padding:8px 12px; font-size:12px; }
+}
+</style>
+
 </head>
 <body>
 <!-- Sidebar -->
@@ -4929,7 +5101,15 @@ async function renderSection(section) {
         recruitment: 'Recruitment',
         calendar: 'Booking Calendar',
         schedule: 'Schedule',
-        team: 'Team Performance'
+        team: 'Team Performance',
+        marketing: 'Marketing',
+        clientPortal: 'Client Portal',
+        serviceRequests: 'Service Requests',
+        salesAgreements: 'Sales Agreements',
+        surveys: 'Surveys',
+        subscriptions: 'Subscriptions',
+        setupCalls: 'Setup Calls',
+        support: 'Support Tickets'
     };
     
     const pageTitleEl = document.getElementById('pageTitle');
@@ -13939,13 +14119,13 @@ function printInvoice() {
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #1a1a1a; background: #fff; }
                 .container { max-width: 800px; margin: 0 auto; }
-                .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 30px; border-bottom: 4px solid #D4A574; margin-bottom: 30px; }
+                .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 30px; border-bottom: 4px solid #f4c87e; margin-bottom: 30px; }
                 .company-info h1 { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
                 .company-info p { color: #666; font-size: 13px; }
-                .invoice-title { font-size: 32px; font-weight: 800; color: #D4A574; }
+                .invoice-title { font-size: 32px; font-weight: 800; color: #f4c87e; }
                 .invoice-number { font-size: 14px; color: #666; }
                 .parties { display: flex; justify-content: space-between; margin-bottom: 30px; }
-                .party-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D4A574; margin-bottom: 8px; }
+                .party-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #f4c87e; margin-bottom: 8px; }
                 .party-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
                 .party-details { font-size: 13px; color: #555; line-height: 1.6; }
                 .dates { display: flex; gap: 30px; margin-bottom: 30px; }
@@ -13959,7 +14139,7 @@ function printInvoice() {
                 .total-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
                 .total-label { width: 150px; text-align: right; padding-right: 20px; color: #666; }
                 .total-value { width: 100px; text-align: right; font-weight: 600; }
-                .grand-total { font-size: 24px; color: #D4A574; font-weight: 800; border-top: 2px solid #D4A574; padding-top: 12px; margin-top: 12px; }
+                .grand-total { font-size: 24px; color: #f4c87e; font-weight: 800; border-top: 2px solid #f4c87e; padding-top: 12px; margin-top: 12px; }
                 @media print { body { padding: 20px; } }
             </style>
         </head>
@@ -16332,19 +16512,19 @@ function exportTimelineAsPDF() {
         timeline.packages.forEach(function(key) {
             if (servicePackages[key]) {
                 const pkg = servicePackages[key];
-                packagesListHtml += '<div style="display: inline-block; background: #f8f9fa; border: 1px solid #D4A574; color: #000; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 0 8px 8px 0;">' + pkg.name + (pkg.isFree ? ' <span style="color: #D4A574;">(FREE)</span>' : '') + '</div>';
+                packagesListHtml += '<div style="display: inline-block; background: #f8f9fa; border: 1px solid #f4c87e; color: #000; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 0 8px 8px 0;">' + pkg.name + (pkg.isFree ? ' <span style="color: #f4c87e;">(FREE)</span>' : '') + '</div>';
             }
         });
         
         // Build standardized phases
         let standardPhasesHtml = '<div style="margin-bottom: 40px;">' +
-            '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #D4A574;">WEBSITE DEVELOPMENT PROCESS</div>';
+            '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #f4c87e;">WEBSITE DEVELOPMENT PROCESS</div>';
 
         standardWebsitePhases.forEach(function(phase, index) {
-            standardPhasesHtml += '<div style="margin-bottom: 24px; background: #f8f9fa; padding: 20px; border-left: 4px solid #D4A574; border-radius: 4px;">';
+            standardPhasesHtml += '<div style="margin-bottom: 24px; background: #f8f9fa; padding: 20px; border-left: 4px solid #f4c87e; border-radius: 4px;">';
             standardPhasesHtml += '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">';
             standardPhasesHtml += '<div style="display: flex; align-items: center; gap: 10px;">';
-            standardPhasesHtml += '<span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #D4A574; color: white; border-radius: 50%; font-size: 13px; font-weight: 700;">' + (index + 1) + '</span>';
+            standardPhasesHtml += '<span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #f4c87e; color: white; border-radius: 50%; font-size: 13px; font-weight: 700;">' + (index + 1) + '</span>';
             standardPhasesHtml += '<span style="font-size: 15px; font-weight: 700; color: #000;">' + phase.name + '</span></div>';
             standardPhasesHtml += '<span style="font-size: 12px; color: #666; background: white; padding: 6px 12px; border-radius: 4px; border: 1px solid #ddd;">' + phase.duration + '</span></div>';
             standardPhasesHtml += '<ul style="list-style: none; padding: 0; margin: 12px 0 0 0;">';
@@ -16368,7 +16548,7 @@ function exportTimelineAsPDF() {
             if (!pkg) return;
             
             phasesHtml += '<div style="margin-bottom: 30px; background: white; border: 1px solid #e0e0e0; border-radius: 4px; overflow: hidden;">';
-            phasesHtml += '<div style="background: #D4A574; color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">';
+            phasesHtml += '<div style="background: #f4c87e; color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">';
             phasesHtml += '<div><div style="font-size: 16px; font-weight: 700;">' + pkg.name + '</div>';
             phasesHtml += '<div style="font-size: 12px; opacity: 0.95; margin-top: 2px;">' + pkg.description + '</div></div>';
             phasesHtml += '<div style="text-align: right;"><div style="font-size: 10px; text-transform: uppercase; opacity: 0.9;">Duration</div>';
@@ -16387,7 +16567,7 @@ function exportTimelineAsPDF() {
                     
                     phase.tasks.forEach(function(task) {
                         phasesHtml += '<li style="padding: 6px 0; padding-left: 24px; position: relative; font-size: 12px; color: #444; line-height: 1.5;">';
-                        phasesHtml += '<span style="position: absolute; left: 4px; top: 6px; color: #D4A574; font-weight: bold;">•</span>';
+                        phasesHtml += '<span style="position: absolute; left: 4px; top: 6px; color: #f4c87e; font-weight: bold;">•</span>';
                         phasesHtml += task + '</li>';
                     });
                     
@@ -16399,7 +16579,7 @@ function exportTimelineAsPDF() {
             // Features list
             if (pkg.features) {
                 phasesHtml += '<div style="margin-top: 16px; padding-top: 16px; border-top: 2px solid #f0f0f0;">';
-                phasesHtml += '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D4A574; margin-bottom: 12px;">INCLUDED FEATURES</div>';
+                phasesHtml += '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #f4c87e; margin-bottom: 12px;">INCLUDED FEATURES</div>';
                 phasesHtml += '<div style="display: flex; flex-wrap: wrap; gap: 6px;">';
                 pkg.features.forEach(function(feature) {
                     phasesHtml += '<span style="background: #f8f9fa; color: #333; padding: 4px 10px; border-radius: 3px; font-size: 10px; border: 1px solid #e0e0e0;">' + feature + '</span>';
@@ -16439,8 +16619,8 @@ function exportTimelineAsPDF() {
         // Maintenance section
         let maintenanceHtml = '';
         if (timeline.maintenanceIncluded && timeline.maintenanceIncluded !== 'no') {
-            maintenanceHtml = '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #D4A574; border-radius: 4px; margin-bottom: 30px;">';
-            maintenanceHtml += '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 12px; text-transform: uppercase;">Maintenance & Support Terms</div>';
+            maintenanceHtml = '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #f4c87e; border-radius: 4px; margin-bottom: 30px;">';
+            maintenanceHtml += '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 12px; text-transform: uppercase;">Maintenance & Support Terms</div>';
             
             if (timeline.maintenanceIncluded === 'free') {
                 maintenanceHtml += '<div style="font-size: 14px; font-weight: 600; color: #000; margin-bottom: 10px;">FREE Maintenance';
@@ -16464,8 +16644,8 @@ function exportTimelineAsPDF() {
             }
             maintenanceHtml += '</div></div>';
         } else if (longestSupportPeriod > 0) {
-            maintenanceHtml = '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #D4A574; border-radius: 4px; margin-bottom: 30px;">';
-            maintenanceHtml += '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 12px; text-transform: uppercase;">Post-Launch Support</div>';
+            maintenanceHtml = '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #f4c87e; border-radius: 4px; margin-bottom: 30px;">';
+            maintenanceHtml += '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 12px; text-transform: uppercase;">Post-Launch Support</div>';
             maintenanceHtml += '<div style="font-size: 14px; font-weight: 600; color: #000; margin-bottom: 10px;">' + longestSupportPeriod + ' Days of FREE Priority Support Included</div>';
             maintenanceHtml += '<div style="font-size: 12px; color: #444; line-height: 1.6;">Following project launch, you will receive ' + longestSupportPeriod + ' days of free priority support including bug fixes, technical assistance, and minor adjustments.</div></div>';
         }
@@ -16474,7 +16654,7 @@ function exportTimelineAsPDF() {
         let scopeHtml = '';
         if (timeline.scope) {
             scopeHtml = '<div style="background: #f8f9fa; padding: 18px; border: 1px solid #e0e0e0; border-radius: 4px; margin-bottom: 30px;">';
-            scopeHtml += '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D4A574; margin-bottom: 8px;">Project Scope / Special Requirements</div>';
+            scopeHtml += '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #f4c87e; margin-bottom: 8px;">Project Scope / Special Requirements</div>';
             scopeHtml += '<p style="font-size: 12px; color: #444; margin: 0; line-height: 1.6;">' + timeline.scope + '</p></div>';
         }
         
@@ -16521,8 +16701,8 @@ function exportTimelineAsPDF() {
                     '</div>' +
                     
                     // AGREEMENT OVERVIEW
-                    '<div style="background: #f8f9fa; padding: 24px; border-left: 4px solid #D4A574; border-radius: 4px; margin-bottom: 40px;">' +
-                        '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #D4A574; margin-bottom: 12px;">Agreement Overview</div>' +
+                    '<div style="background: #f8f9fa; padding: 24px; border-left: 4px solid #f4c87e; border-radius: 4px; margin-bottom: 40px;">' +
+                        '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #f4c87e; margin-bottom: 12px;">Agreement Overview</div>' +
                         '<div style="font-size: 12px; color: #444; line-height: 1.7;">This Service Level Agreement ("Agreement") is entered into as of <strong>' + companySignatureDate + '</strong> by and between <strong>DIAMONDBACK</strong> ("Provider"), a Texas-based web development company, and <strong>' + timeline.clientName + (timeline.clientCompany ? ' / ' + timeline.clientCompany : '') + '</strong> ("Client").</div>' +
                     '</div>' +
                     
@@ -16530,7 +16710,7 @@ function exportTimelineAsPDF() {
                     '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 40px;">' +
                         // PROVIDER
                         '<div style="background: white; border: 2px solid #e0e0e0; border-radius: 4px; padding: 24px;">' +
-                            '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #D4A574; margin-bottom: 12px;">Service Provider</div>' +
+                            '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #f4c87e; margin-bottom: 12px;">Service Provider</div>' +
                             '<div style="font-size: 16px; font-weight: 700; color: #000; margin-bottom: 8px;">DIAMONDBACK</div>' +
                             '<div style="font-size: 11px; color: #666; line-height: 1.6; margin-bottom: 16px;">' +
                                 '5000 Plaza on the Lake, Suite 100 PMB 2017<br>' +
@@ -16540,8 +16720,8 @@ function exportTimelineAsPDF() {
                             '</div>' +
                             '<div style="background: #f8f9fa; padding: 16px; border-radius: 4px; border: 1px solid #e0e0e0;">' +
                                 '<div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #666; margin-bottom: 8px;">Authorized Signature</div>' +
-                                '<div style="font-family: Brush Script MT, cursive; font-size: 28px; color: #D4A574; margin-bottom: 4px; line-height: 1;">DIAMONDBACK</div>' +
-                                '<div style="height: 1px; background: #D4A574; margin: 8px 0;"></div>' +
+                                '<div style="font-family: Brush Script MT, cursive; font-size: 28px; color: #f4c87e; margin-bottom: 4px; line-height: 1;">DIAMONDBACK</div>' +
+                                '<div style="height: 1px; background: #f4c87e; margin: 8px 0;"></div>' +
                                 '<div style="font-size: 10px; color: #666;">Date: ' + companySignatureDate + '</div>' +
                                 '<div style="font-size: 9px; color: #999; margin-top: 4px;">Digitally Authorized Representative</div>' +
                             '</div>' +
@@ -16549,7 +16729,7 @@ function exportTimelineAsPDF() {
                         
                         // CLIENT
                         '<div style="background: white; border: 2px solid #e0e0e0; border-radius: 4px; padding: 24px;">' +
-                            '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #D4A574; margin-bottom: 12px;">Client</div>' +
+                            '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #f4c87e; margin-bottom: 12px;">Client</div>' +
                             '<div style="font-size: 16px; font-weight: 700; color: #000; margin-bottom: 8px;">' + timeline.clientName + '</div>' +
                             '<div style="font-size: 11px; color: #666; line-height: 1.6; margin-bottom: 16px;">' +
                                 (timeline.clientCompany ? timeline.clientCompany + '<br>' : '') +
@@ -16557,7 +16737,7 @@ function exportTimelineAsPDF() {
                                 (timeline.clientPhone || '') + (timeline.clientAddress ? '<br>' : '') +
                                 (timeline.clientAddress ? timeline.clientAddress.replace(/\n/g, '<br>') : '') +
                             '</div>' +
-                            '<div style="background: white; padding: 16px; border-radius: 4px; border: 2px dashed #D4A574;">' +
+                            '<div style="background: white; padding: 16px; border-radius: 4px; border: 2px dashed #f4c87e;">' +
                                 '<div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #666; margin-bottom: 8px;">Client Signature Required</div>' +
                                 '<div style="height: 50px; border-bottom: 2px solid #000; margin-bottom: 8px;"></div>' +
                                 '<div style="font-size: 10px; color: #666;">Date: _______________</div>' +
@@ -16568,7 +16748,7 @@ function exportTimelineAsPDF() {
                     
                     // PROJECT DETAILS (4 BOXES)
                     '<div style="margin-bottom: 40px;">' +
-                        '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #D4A574;">PROJECT DETAILS</div>' +
+                        '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #f4c87e;">PROJECT DETAILS</div>' +
                         '<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">' +
                             '<div style="background: #f8f9fa; padding: 18px; border-radius: 4px; border: 1px solid #e0e0e0;">' +
                                 '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 6px;">Project Name</div>' +
@@ -16578,7 +16758,7 @@ function exportTimelineAsPDF() {
                                 '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 6px;">Start Date</div>' +
                                 '<div style="font-size: 15px; font-weight: 700; color: #000; font-family: monospace;">' + formatDate(timeline.startDate) + '</div>' +
                             '</div>' +
-                            '<div style="background: #D4A574; padding: 18px; border-radius: 4px;">' +
+                            '<div style="background: #f4c87e; padding: 18px; border-radius: 4px;">' +
                                 '<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: rgba(255,255,255,0.9); margin-bottom: 6px;">Total Investment</div>' +
                                 '<div style="font-size: 22px; font-weight: 800; color: white; font-family: monospace;">' + (timeline.isFreeProject ? 'FREE' : '$' + totalPrice.toLocaleString()) + '</div>' +
                             '</div>' +
@@ -16591,7 +16771,7 @@ function exportTimelineAsPDF() {
                     
                     // SELECTED SERVICES
                     '<div style="margin-bottom: 40px;">' +
-                        '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #D4A574;">SELECTED SERVICES</div>' +
+                        '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #f4c87e;">SELECTED SERVICES</div>' +
                         '<div>' + packagesListHtml + '</div>' +
                     '</div>' +
                     
@@ -16602,22 +16782,22 @@ function exportTimelineAsPDF() {
                     
                     // SERVICE LEVEL COMMITMENTS
                     '<div style="margin-bottom: 40px;">' +
-                        '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #D4A574;">SERVICE LEVEL COMMITMENTS</div>' +
+                        '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #f4c87e;">SERVICE LEVEL COMMITMENTS</div>' +
                         '<div style="display: grid; gap: 16px;">' +
                             '<div style="display: flex; gap: 12px; align-items: start;">' +
-                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #D4A574; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">1</div>' +
+                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #f4c87e; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">1</div>' +
                                 '<div><div style="font-size: 13px; font-weight: 700; color: #000; margin-bottom: 4px;">Timeline Adherence</div><div style="font-size: 12px; color: #666; line-height: 1.5;">Provider commits to delivering all project phases within specified timeframes, subject to timely Client feedback and approval.</div></div>' +
                             '</div>' +
                             '<div style="display: flex; gap: 12px; align-items: start;">' +
-                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #D4A574; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">2</div>' +
+                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #f4c87e; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">2</div>' +
                                 '<div><div style="font-size: 13px; font-weight: 700; color: #000; margin-bottom: 4px;">Communication Response Time</div><div style="font-size: 12px; color: #666; line-height: 1.5;">Provider will respond to Client inquiries within 24 business hours during regular business hours (Mon-Fri, 8 AM - 5 PM CST).</div></div>' +
                             '</div>' +
                             '<div style="display: flex; gap: 12px; align-items: start;">' +
-                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #D4A574; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">3</div>' +
+                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #f4c87e; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">3</div>' +
                                 '<div><div style="font-size: 13px; font-weight: 700; color: #000; margin-bottom: 4px;">Quality Assurance</div><div style="font-size: 12px; color: #666; line-height: 1.5;">All deliverables undergo comprehensive testing across major browsers and devices before client review.</div></div>' +
                             '</div>' +
                             '<div style="display: flex; gap: 12px; align-items: start;">' +
-                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #D4A574; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">4</div>' +
+                                '<div style="flex-shrink: 0; width: 32px; height: 32px; background: #f4c87e; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">4</div>' +
                                 '<div><div style="font-size: 13px; font-weight: 700; color: #000; margin-bottom: 4px;">Post-Launch Support</div><div style="font-size: 12px; color: #666; line-height: 1.5;">Free priority support period begins immediately after launch (duration specified in selected package).</div></div>' +
                             '</div>' +
                         '</div>' +
@@ -16625,7 +16805,7 @@ function exportTimelineAsPDF() {
                     
                     // DETAILED TIMELINE
                     '<div style="margin-bottom: 40px;">' +
-                        '<div style="font-size: 13px; font-weight: 700; color: #D4A574; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #D4A574;">DETAILED PROJECT TIMELINE</div>' +
+                        '<div style="font-size: 13px; font-weight: 700; color: #f4c87e; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #f4c87e;">DETAILED PROJECT TIMELINE</div>' +
                         phasesHtml +
                     '</div>' +
                     
@@ -16647,14 +16827,14 @@ function exportTimelineAsPDF() {
                     
                     // GOVERNING LAW
                     '<div style="background: #fff; padding: 20px; border: 2px solid #e0e0e0; border-radius: 4px; margin-bottom: 30px;">' +
-                        '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #D4A574; margin-bottom: 8px;">Governing Law</div>' +
+                        '<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #f4c87e; margin-bottom: 8px;">Governing Law</div>' +
                         '<div style="font-size: 11px; color: #666; line-height: 1.6;">This Agreement shall be governed by and construed in accordance with the laws of the State of Texas, without regard to its conflict of law provisions. Any disputes arising from this Agreement shall be resolved in the state or federal courts located in Texas.</div>' +
                     '</div>' +
                     
-                    (timeline.notes ? '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #D4A574; border-radius: 4px; margin-bottom: 30px;"><div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #D4A574; margin-bottom: 8px;">Additional Notes</div><div style="font-size: 12px; color: #444; line-height: 1.6;">' + timeline.notes + '</div></div>' : '') +
+                    (timeline.notes ? '<div style="background: #f8f9fa; padding: 20px; border: 1px solid #e0e0e0; border-left: 4px solid #f4c87e; border-radius: 4px; margin-bottom: 30px;"><div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #f4c87e; margin-bottom: 8px;">Additional Notes</div><div style="font-size: 12px; color: #444; line-height: 1.6;">' + timeline.notes + '</div></div>' : '') +
                     
                     // SIGNATURE REMINDER
-                    '<div style="background: linear-gradient(135deg, #D4A574 0%, #B88F5F 100%); color: white; padding: 24px; border-radius: 4px; text-align: center; margin-bottom: 40px;">' +
+                    '<div style="background: linear-gradient(135deg, #f4c87e 0%, #c9a35e 100%); color: white; padding: 24px; border-radius: 4px; text-align: center; margin-bottom: 40px;">' +
                         '<div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">⚠️ CLIENT SIGNATURE REQUIRED</div>' +
                         '<div style="font-size: 12px; opacity: 0.95; line-height: 1.5;">Please sign and date this SLA in the Client section above. This document becomes legally binding once both parties have signed.</div>' +
                     '</div>' +
@@ -17626,8 +17806,8 @@ function renderPipeline(content) {
             </div>
         </div>
         <div class="stat-value">
-            ${statsData.stats.won_deals && statsData.stats.total_deals ? 
-                ((statsData.stats.won_deals / statsData.stats.total_deals) * 100).toFixed(1) : 0}%
+            ${Number(statsData.stats.won_deals) > 0 && Number(statsData.stats.total_deals) > 0 ?
+                ((Number(statsData.stats.won_deals) / Number(statsData.stats.total_deals)) * 100).toFixed(1) : 0}%
         </div>
         <div class="stat-change">${statsData.stats.won_deals || 0} won / ${statsData.stats.lost_deals || 0} lost</div>
     </div>
@@ -21102,11 +21282,11 @@ function renderRecruitmentUI(content) {
             </div>
             <div class="stat-value">${totalApps}</div>
         </div>
-        <div class="stat-card" style="border-top:3px solid #D4A574;">
+        <div class="stat-card" style="border-top:3px solid #f4c87e;">
             <div class="stat-header"><span class="stat-label">New (Unreviewed)</span>
-                <div class="stat-icon" style="background:rgba(212,165,116,0.12);color:#D4A574;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <div class="stat-icon" style="background:rgba(244,200,126,0.12);color:#f4c87e;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
             </div>
-            <div class="stat-value" style="color:#D4A574;">${newApps}</div>
+            <div class="stat-value" style="color:#f4c87e;">${newApps}</div>
         </div>
         <div class="stat-card">
             <div class="stat-header"><span class="stat-label">Hired</span>
@@ -21218,12 +21398,12 @@ function renderJobsTable(jobs) {
                     <td style="font-weight:600;font-size:14px;">${j.title}</td>
                     <td style="font-size:13px;color:var(--text-secondary);">${j.department}</td>
                     <td style="font-size:13px;color:var(--text-secondary);">${j.type} · ${j.location}</td>
-                    <td><span style="display:inline-block;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;background:${j.published ? 'rgba(212,165,116,0.12)' : 'rgba(113,113,122,0.15)'};color:${j.published ? '#D4A574' : '#71717a'};">${j.published ? 'Published' : 'Draft'}</span></td>
+                    <td><span style="display:inline-block;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;background:${j.published ? 'rgba(244,200,126,0.12)' : 'rgba(113,113,122,0.15)'};color:${j.published ? '#f4c87e' : '#71717a'};">${j.published ? 'Published' : 'Draft'}</span></td>
                     <td style="font-size:14px;font-weight:600;color:var(--accent-amber);">${appCount}</td>
                     <td>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                             <button class="btn btn-secondary" style="padding:6px 10px;font-size:11px;" onclick="openJobModal(${j.id})">Edit</button>
-                            <button class="btn btn-secondary" style="padding:6px 10px;font-size:11px;background:${j.published ? 'rgba(239,68,68,0.1)' : 'rgba(212,165,116,0.1)'};color:${j.published ? '#ef4444' : '#D4A574'};" onclick="toggleJobPublished(${j.id}, ${j.published})">
+                            <button class="btn btn-secondary" style="padding:6px 10px;font-size:11px;background:${j.published ? 'rgba(239,68,68,0.1)' : 'rgba(244,200,126,0.1)'};color:${j.published ? '#ef4444' : '#f4c87e'};" onclick="toggleJobPublished(${j.id}, ${j.published})">
                                 ${j.published ? 'Unpublish' : 'Publish'}
                             </button>
                             <button class="btn btn-secondary" style="padding:6px 10px;font-size:11px;color:#ef4444;" onclick="deleteJob(${j.id})">Delete</button>
@@ -21237,11 +21417,11 @@ function renderJobsTable(jobs) {
 }
 
 function getAppStatusBg(s) {
-    const map = { new:'rgba(212,165,116,0.12)', reviewing:'rgba(245,158,11,0.12)', interviewing:'rgba(59,130,246,0.12)', hired:'rgba(212,165,116,0.2)', rejected:'rgba(239,68,68,0.12)', on_hold:'rgba(113,113,122,0.15)' };
+    const map = { new:'rgba(244,200,126,0.12)', reviewing:'rgba(245,158,11,0.12)', interviewing:'rgba(59,130,246,0.12)', hired:'rgba(244,200,126,0.2)', rejected:'rgba(239,68,68,0.12)', on_hold:'rgba(113,113,122,0.15)' };
     return map[s] || 'rgba(113,113,122,0.15)';
 }
 function getAppStatusColor(s) {
-    const map = { new:'#D4A574', reviewing:'#f59e0b', interviewing:'#3b82f6', hired:'#B88F5F', rejected:'#ef4444', on_hold:'#71717a' };
+    const map = { new:'#f4c87e', reviewing:'#f59e0b', interviewing:'#3b82f6', hired:'#c9a35e', rejected:'#ef4444', on_hold:'#71717a' };
     return map[s] || '#71717a';
 }
 
@@ -22445,8 +22625,8 @@ function saPreviewAgreement() {
     const html = `
       <div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);">
         <div style="background:#0a0a0a;padding:22px 26px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:flex-start;">
-           <div><div style="color:#c9a14a;font-size:18px;font-weight:800;letter-spacing:1px;">DIAMONDBACK CERAMIC COATING</div>
-           <div style="color:#cfc6b4;font-size:11px;margin-top:3px;">Ceramic Coating • Paint Correction • Detailing — Rockwall &amp; Dallas, TX</div></div>
+           <div><div style="color:#c9a14a;font-size:18px;font-weight:800;letter-spacing:1px;">DIAMONDBACK CODING</div>
+           <div style="color:#cfc6b4;font-size:11px;margin-top:3px;">Web Design • SEO • Custom CRM Development — Austin, TX</div></div>
            <button onclick="closeSalesAgreementPreview()" style="background:none;border:none;color:#bbb;font-size:26px;cursor:pointer;line-height:1;">&times;</button>
         </div>
         <div style="padding:26px;">
@@ -23042,11 +23222,11 @@ async function deleteSalesAgreement(id) {
 
         const n = convoCounts();
         const chip = (key, label, count) =>
-            `<button onclick="__msgFilter('${key}')" style="padding:5px 11px;border-radius:14px;border:1px solid ${MSG.filter===key?'var(--accent-amber,#D4A574)':'var(--border-default,rgba(255,255,255,.14))'};background:${MSG.filter===key?'var(--accent-amber-dim,rgba(212,165,116,.16))':'transparent'};color:${MSG.filter===key?'var(--accent-amber,#D4A574)':'var(--text-muted,#a0a0a0)'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${label}${count!=null?` ${count}`:''}</button>`;
+            `<button onclick="__msgFilter('${key}')" style="padding:5px 11px;border-radius:14px;border:1px solid ${MSG.filter===key?'var(--accent-amber,#f4c87e)':'var(--border-default,rgba(255,255,255,.14))'};background:${MSG.filter===key?'var(--accent-amber-dim,rgba(244,200,126,.16))':'transparent'};color:${MSG.filter===key?'var(--accent-amber,#f4c87e)':'var(--text-muted,#a0a0a0)'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${label}${count!=null?` ${count}`:''}</button>`;
 
         const bar = `<div style="display:flex;gap:6px;padding:10px 12px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.06)">
               ${chip('all','All',n.all)}${chip('customers','Customers',n.customers)}${chip('leads','Leads',n.leads)}${chip('unread','Unread',n.unread)}
-              <button onclick="__msgToggleAll()" title="Include people you haven't messaged yet" style="margin-left:auto;padding:5px 11px;border-radius:14px;border:1px dashed ${MSG.showAll?'var(--accent-amber,#D4A574)':'var(--border-default,rgba(255,255,255,.18))'};background:transparent;color:${MSG.showAll?'var(--accent-amber,#D4A574)':'var(--text-muted,#8a8a8a)'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${MSG.showAll?'✓ Everyone':'+ Everyone'}</button>
+              <button onclick="__msgToggleAll()" title="Include people you haven't messaged yet" style="margin-left:auto;padding:5px 11px;border-radius:14px;border:1px dashed ${MSG.showAll?'var(--accent-amber,#f4c87e)':'var(--border-default,rgba(255,255,255,.18))'};background:transparent;color:${MSG.showAll?'var(--accent-amber,#f4c87e)':'var(--text-muted,#8a8a8a)'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">${MSG.showAll?'✓ Everyone':'+ Everyone'}</button>
             </div>`;
 
         if (!convos.length) {
@@ -23064,7 +23244,7 @@ async function deleteSalesAgreement(id) {
             return `<div class="msg-convo ${String(c.lead_id) === String(MSG.activeLead) ? 'active' : ''} ${unread ? 'unread' : ''}" onclick="__openThread(${c.lead_id})">
                 <div class="msg-avatar" style="background:${avatarColor(c.name)}">${esc(initials(c.name))}</div>
                 <div class="msg-convo-body">
-                    <div class="msg-convo-top"><span class="msg-convo-name">${esc(c.name || 'Unknown')}${(c.is_customer===true||c.kind==='customer')?'<span style="margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 5px;border-radius:3px;background:var(--accent-amber-dim,rgba(212,165,116,.16));color:var(--accent-amber,#D4A574);vertical-align:middle">CUSTOMER</span>':'<span style="margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 5px;border-radius:3px;background:rgba(96,165,250,.16);color:#60a5fa;vertical-align:middle">LEAD</span>'}</span><span class="msg-convo-time">${esc(when(c.last_at))}</span></div>
+                    <div class="msg-convo-top"><span class="msg-convo-name">${esc(c.name || 'Unknown')}${(c.is_customer===true||c.kind==='customer')?'<span style="margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 5px;border-radius:3px;background:var(--accent-amber-dim,rgba(244,200,126,.16));color:var(--accent-amber,#f4c87e);vertical-align:middle">CUSTOMER</span>':'<span style="margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 5px;border-radius:3px;background:rgba(96,165,250,.16);color:#60a5fa;vertical-align:middle">LEAD</span>'}</span><span class="msg-convo-time">${esc(when(c.last_at))}</span></div>
                     <div class="msg-convo-preview">${esc(preview).slice(0, 64)}</div>
                 </div>
                 ${unread ? `<span class="msg-unread-dot"></span>` : ''}
@@ -24748,7 +24928,7 @@ async function renderProjectUpdates(content){
       <td><span class="dbm-pill ${done ? 'active' : 'pending'}">${dbmEsc(String(p.status || '').replace(/_/g,' '))}</span></td>
       <td style="min-width:130px">
         <div style="height:6px;border-radius:4px;background:#2a2a2a;overflow:hidden">
-          <div style="height:100%;width:${pct}%;background:${done ? '#10b981' : 'var(--accent-amber,#D4A574)'}"></div>
+          <div style="height:100%;width:${pct}%;background:${done ? '#10b981' : 'var(--accent-amber,#f4c87e)'}"></div>
         </div>
         <div style="color:#8a8a8a;font-size:11px;margin-top:4px">${pct}% · ${closed}/${total} milestones</div>
       </td>

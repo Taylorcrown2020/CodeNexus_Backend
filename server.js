@@ -966,7 +966,7 @@ ${ctaLabel && ctaUrl ? `
 // Pool + schema bootstrap live in db.js. ensureSchema() must run before
 // initializeDatabase() (see startServer below) because initializeDatabase's
 // first statements ALTER tables it assumes already exist.
-const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db.js.js');
+const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db');
 
 // Test database connection
 pool.connect((err, client, release) => {

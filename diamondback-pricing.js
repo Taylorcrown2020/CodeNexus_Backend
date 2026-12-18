@@ -36,7 +36,28 @@
 
 // Texas state + local. The document states the rate it was signed under, and
 // plans store their own, so changing this does not retroactively move anyone.
-const DEFAULT_TAX_RATE = Number(process.env.SALES_TAX_RATE || 0.0825);
+//
+// ONE tax setting for the whole platform. It used to be read three ways:
+// this file wanted SALES_TAX_RATE as a fraction (0.0825), the portal wanted the
+// same variable as a percent (8.25), and the document renderer read a third
+// variable, SALES_TAX_RATE_PCT. Setting any of them broke the others. Now it is
+// read here once and accepted in either form: 8.25 and 0.0825 both mean 8.25%.
+function normalizeTaxPct(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n < 0) return null;
+    return n > 0 && n < 1 ? Math.round(n * 1000000) / 10000 : n;
+}
+const DEFAULT_TAX_PCT = (() => {
+    for (const key of ['SALES_TAX_RATE', 'SALES_TAX_RATE_PCT']) {
+        const raw = process.env[key];
+        if (raw != null && String(raw).trim() !== '') {
+            const pct = normalizeTaxPct(raw);
+            if (pct != null) return pct;
+        }
+    }
+    return 8.25;
+})();
+const DEFAULT_TAX_RATE = DEFAULT_TAX_PCT / 100;
 
 // Card network rules cap a credit surcharge at the LOWER of 4% (Visa/MC) or
 // your own effective discount rate. 3% is only compliant if you actually pay
@@ -225,6 +246,8 @@ function agreementPricingSentence(plan, interval = 'month') {
 
 module.exports = {
     DEFAULT_TAX_RATE,
+    DEFAULT_TAX_PCT,
+    normalizeTaxPct,
     DEFAULT_FEE_PCT,
     DOMAIN_MAINTENANCE_FEE,
     priceFor,
@@ -234,4 +257,4 @@ module.exports = {
     agreementPricingSentence,
     buildLines,
     round2,
-};
+};

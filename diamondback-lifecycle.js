@@ -113,7 +113,7 @@ module.exports = function initLifecycle({
     // Small helpers
     // ======================================================================
 
-    const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+    const money = (n) => { const v = Number(n || 0); return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     /** Human label for a saved payment method, for use in email copy. */
     const esc0 = (pm) => (!pm ? 'saved payment method'
         : pm.type === 'card'
@@ -376,59 +376,29 @@ module.exports = function initLifecycle({
                    + 'Put an image there, or set LOGO_URL to a full https address.');
     }
 
-    function shell(title, bodyHtml, cta) {
-        return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only">
-<title>${title}</title></head>
-<body style="margin:0;padding:0;background:#f2f3f5;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${String(title).slice(0, 110)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f3f5;padding:32px 16px;">
-<tr><td align="center">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-
-    <!-- logo (omitted entirely when none is configured — a broken image
-         placeholder looks worse than no logo at all) -->
-    <tr><td style="padding:0 4px 18px;">
-      <a href="${SITE}" style="text-decoration:none;">
-        ${LOGO_URL ? `<img src="${LOGO_URL}" alt="Diamondback Coding" width="188"
-             style="display:block;border:0;outline:none;text-decoration:none;
-                    width:188px;max-width:188px;height:auto;">`
-          // No logo configured: a wordmark rather than a broken image icon,
-          // which is also what most recipients see anyway — Gmail and Outlook
-          // block remote images by default until the reader allows them.
-          : `<span style="display:block;font:800 19px/1.2 -apple-system,Segoe UI,Roboto,sans-serif;
-                          letter-spacing:.12em;color:#0d0f12;text-transform:uppercase;">
-               Diamondback Coding</span>`}
-      </a>
-    </td></tr>
-
-    <!-- card -->
-    <tr><td style="background:#ffffff;border-radius:20px;padding:34px 34px 30px;">
-      <h1 style="margin:0 0 18px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:23px;
-                 line-height:1.28;font-weight:700;color:#0d0f12;letter-spacing:-.02em;">${title}</h1>
-      <div style="font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#3f4650;">
-        ${bodyHtml}
-      </div>
-      ${cta ? `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;">
-        <tr><td style="background:#0d0f12;border-radius:12px;">
-          <a href="${cta.url}" style="display:inline-block;padding:14px 28px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;
-             font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">${cta.label}</a>
-        </td></tr>
-      </table>` : ''}
-    </td></tr>
-
-    <!-- footer -->
-    <tr><td style="padding:22px 8px 0;font-family:'Segoe UI',Helvetica,Arial,sans-serif;
-                   font-size:12px;line-height:1.7;color:#7c848f;">
-      Diamondback Coding &middot; 3600 N Capital of Texas Hwy, Building B, Suite 350, Austin, TX 78746<br>
-      <a href="mailto:contact@diamondbackcoding.com" style="color:#0d0f12;text-decoration:none;font-weight:600;">contact@diamondbackcoding.com</a>
-    </td></tr>
-
-  </table>
-</td></tr></table>
-</body></html>`;
+    // One email design for the whole platform: diamondback-email.js. It is the
+    // email form of the document customers see in their portal.
+    const emailDesign = require('./diamondback-email.js');
+    function eyebrowFor(kind) {
+        const k = String(kind || '');
+        if (/sla|agreement|sign/.test(k)) return 'Your agreement';
+        if (/receipt|paid|payment_received/.test(k)) return 'Payment received';
+        if (/dunning|overdue|past_due|late|failed|arrear/.test(k)) return 'Action needed';
+        if (/invoice|deposit|balance|billing|charge/.test(k)) return 'Billing';
+        if (/maintenance|plan|renewal|domain|subscription/.test(k)) return 'Your plan';
+        if (/project|milestone|timeline|launch/.test(k)) return 'Your project';
+        if (/message/.test(k)) return 'New message';
+        return 'Diamondback Coding';
+    }
+    function shell(title, bodyHtml, cta, kind) {
+        return emailDesign.layout({
+            preheader: String(title || '').replace(/<[^>]+>/g, ''),
+            eyebrow: eyebrowFor(kind),
+            title: String(title || '').replace(/<[^>]+>/g, ''),
+            body: `<div style="font-family:${emailDesign.FONT};font-size:15.5px;line-height:1.7;color:${emailDesign.BRAND.body};">${bodyHtml}</div>`,
+            cta: cta && cta.url ? cta : null,
+            reason: 'You received this because you have an account with Diamondback Coding.',
+        });
     }
 
     /**
@@ -436,16 +406,7 @@ module.exports = function initLifecycle({
      * were inlined all over this file, so the palette lives in one place.
      */
     function rows(pairs) {
-        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                 style="margin:0 0 16px;background:#f7f8f9;border-radius:12px;">` +
-            pairs.filter(Boolean).map(([k, v], i, arr) => `
-            <tr>
-              <td style="padding:11px 16px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;color:#7c848f;
-                         ${i < arr.length - 1 ? 'border-bottom:1px solid #eef0f3;' : ''}">${k}</td>
-              <td align="right" style="padding:11px 16px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;
-                         font-weight:600;color:#0d0f12;
-                         ${i < arr.length - 1 ? 'border-bottom:1px solid #eef0f3;' : ''}">${v}</td>
-            </tr>`).join('') + `</table>`;
+        return emailDesign.summary((pairs || []).filter(Boolean).map(([k, v]) => [String(k).replace(/<[^>]+>/g, ''), v, { html: true }]));
     }
 
     /**
@@ -487,7 +448,7 @@ module.exports = function initLifecycle({
         leadId = lead.id;
 
         const results = {};
-        const html = bodyHtml.trim().startsWith('<!DOCTYPE') ? bodyHtml : shell(subject, bodyHtml, cta);
+        const html = bodyHtml.trim().startsWith('<!DOCTYPE') ? bodyHtml : shell(subject, bodyHtml, cta, kind);
 
         // ---- portal message ------------------------------------------------
         if (channels.includes('portal')) {
@@ -962,17 +923,51 @@ module.exports = function initLifecycle({
             return { sent: false };
         }
 
-        const total = await agreementTotal(agreementId, a);
+        // The email carries the agreement itself: the same document the
+        // customer sees in their portal and downloads as a PDF, rendered by
+        // the same module. Signing still happens in the portal.
+        const documents = require('./diamondback-documents.js');
+        let docHtml = '', meta = null, totals = null;
+        try {
+            const items = (await pool.query('SELECT * FROM agreement_items WHERE agreement_id=$1 ORDER BY sort_order, id', [agreementId]).catch(() => ({ rows: [] }))).rows;
+            const stones = (await pool.query('SELECT * FROM agreement_milestones WHERE agreement_id=$1 ORDER BY sort_order, id', [agreementId]).catch(() => ({ rows: [] }))).rows;
+            const plan = (await pool.query('SELECT * FROM maintenance_plans WHERE agreement_id=$1 ORDER BY id DESC LIMIT 1', [agreementId]).catch(() => ({ rows: [] }))).rows[0] || null;
+            const fresh = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [agreementId])).rows[0] || a;
+            const built = documents.buildAgreementDocument({ agreement: fresh, items, milestones: stones, plan,
+                noticeDays: Number(process.env.CANCELLATION_NOTICE_DAYS || 30) });
+            docHtml = documents.renderAgreementHTML(built);
+            meta = built.meta; totals = built.totals;
+        } catch (e) {
+            console.warn('[LIFECYCLE] agreement document for email unavailable:', e.message);
+        }
+        const total = totals && totals.showTax ? totals.total : await agreementTotal(agreementId, a);
+        const E = emailDesign;
+        const first = String((a.customer_name || '').trim().split(/\s+/)[0] || 'there');
+        const summaryRows = [
+            ['Agreement', a.agreement_number || 'Service agreement'],
+            a.package_name ? ['Service', a.package_name] : null,
+            totals && totals.showTax ? ['Subtotal', money(totals.subtotal)] : null,
+            totals && totals.showTax ? [totals.taxLabel, money(totals.tax)] : null,
+            ['Total', money(total), { strong: true }],
+            totals && totals.requiresDeposit ? ['Due on signing', money(totals.showTax ? totals.depositTotal : totals.deposit)] : null,
+            a.est_completion_date ? ['Estimated completion', prettyDate(a.est_completion_date)] : null,
+        ];
+        const fullEmail = E.layout({
+            wide: true,
+            preheader: `Your ${meta ? meta.title.toLowerCase() : 'service agreement'} is ready to review and sign.`,
+            eyebrow: 'Your agreement',
+            title: 'Your agreement is ready to sign',
+            intro: `Hi ${E.esc(first)}, your ${E.esc(meta ? meta.title.toLowerCase() : 'service agreement')}${a.agreement_number ? ` (${E.esc(a.agreement_number)})` : ''} is below in full. Read it through, then sign in your customer portal. It takes about a minute.`,
+            body: E.summary(summaryRows) +
+                  E.button(PORTAL_URL, 'Review and sign', { margin: '4px 0 26px' }) +
+                  (docHtml ? `<div style="border:1px solid ${E.BRAND.edge};border-radius:14px;padding:10px;background:#FAFAF8;">${docHtml}</div>` : ''),
+            cta: { url: PORTAL_URL, label: 'Review and sign' },
+            reason: 'You received this because Diamondback Coding prepared an agreement for you.',
+        });
         await notify({
             leadId: a.lead_id, kind: 'sla_ready_to_sign',
-            subject: 'Your service agreement is ready to sign',
-            bodyHtml: `<p style="margin:0 0 12px">Your service agreement${a.agreement_number ? ` (${a.agreement_number})` : ''} is in your customer portal and ready for signature.</p>
-                <table cellpadding="0" cellspacing="0" style="margin:0 0 16px;width:100%;background:#f7f8f9;border-radius:8px">
-                  ${a.package_name ? `<tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Service</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${a.package_name}</td></tr>` : ''}
-                  <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Total</td><td style="padding:10px 16px;color:#15803d;font-size:16px;font-weight:700">${money(total)}</td></tr>
-                  ${a.est_completion_date ? `<tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Estimated completion</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${prettyDate(a.est_completion_date)}</td></tr>` : ''}
-                </table>
-                <p style="margin:0">Sign in to review the full terms and sign.</p>`,
+            subject: `Ready to sign: ${a.agreement_number || 'your service agreement'}`,
+            bodyHtml: fullEmail,
             smsText: `Diamondback Coding: your service agreement is ready to sign in your portal. You also have a new message there.`,
             channels: ['email', 'sms', 'portal'],
             portalEmailPing: false,
@@ -1572,7 +1567,10 @@ module.exports = function initLifecycle({
             depositInvoice = await createInvoice({
                 leadId: a.lead_id,
                 amount: depositAmount,
-                taxRate: 0,
+                // The deposit is part of the price, so it carries its share of
+                // the tax. It used to be billed at 0% while the balance carried
+                // tax on the balance only, so the deposit's tax was never billed.
+                taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
                 description: `Deposit (${depositPct}%) — ${a.package_name || 'Project'}${a.agreement_number ? ` · ${a.agreement_number}` : ''}`,
                 dueDate: dateOnly(new Date()),      // due on signing
                 estimated: false,
@@ -1590,7 +1588,7 @@ module.exports = function initLifecycle({
         const invoice = await createInvoice({
             leadId: a.lead_id,
             amount: balance,
-            taxRate: a.tax_rate || 0,
+            taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
             description: `${a.package_name || 'Project'}${a.agreement_number ? ` — ${a.agreement_number}` : ''}${wantsDeposit ? ' (balance)' : ''}`,
             dueDate,
             estimated: !!a.est_completion_date,
@@ -1642,12 +1640,16 @@ module.exports = function initLifecycle({
     /** A milestone is completed — tell the customer once. */
     async function onMilestoneCompleted({ milestoneId }) {
         const m = (await pool.query(
-            `SELECT pm.*, cp.lead_id, cp.project_name
+            `SELECT pm.*, cp.lead_id, cp.project_name, cp.status AS project_status
                FROM project_milestones pm
                JOIN client_projects cp ON cp.id = pm.project_id
               WHERE pm.id = $1`, [milestoneId]
         )).rows[0];
         if (!m) throw new Error('Milestone not found');
+        // Never email a customer "milestone complete" for a project that was cancelled.
+        if (['cancelled', 'canceled'].includes(String(m.project_status || '').toLowerCase())) {
+            throw new Error('This project was cancelled, so its milestones can no longer be completed.');
+        }
 
         if (!(await claimStage(m.lead_id, 'milestone_completed', `milestone_completed:${milestoneId}`,
                                { entityType: 'milestone', entityId: milestoneId }))) {
@@ -3669,7 +3671,13 @@ module.exports = function initLifecycle({
                  b.est_completion_date || null,
                  b.status || 'draft',
                  b.terms || null, b.notes || null, b.intro || null,
-                 Number(b.tax_rate) || 0,
+                 // Sales tax applies unless this agreement says otherwise. A blank
+                 // field used to mean 0%, so every agreement went out untaxed and
+                 // its invoices understated what checkout then charged. An explicit
+                 // 0 is still honoured for tax-exempt customers.
+                 (b.tax_rate === undefined || b.tax_rate === null || b.tax_rate === '')
+                     ? pricing.DEFAULT_TAX_PCT
+                     : (pricing.normalizeTaxPct(b.tax_rate) ?? pricing.DEFAULT_TAX_PCT),
                  Number(b.net_days) || 14]
             );
             const agreement = ins.rows[0];
@@ -3772,6 +3780,10 @@ module.exports = function initLifecycle({
                              'tax_rate','net_days'];
             const sets = [];
             const vals = [];
+            if (b.tax_rate !== undefined && b.tax_rate !== '' && b.tax_rate !== null) {
+                const pct = pricing.normalizeTaxPct(b.tax_rate);
+                b.tax_rate = pct == null ? pricing.DEFAULT_TAX_PCT : pct;
+            }
             for (const k of allowed) {
                 if (b[k] !== undefined) { vals.push(b[k] === '' ? null : b[k]); sets.push(`${k} = $${vals.length}`); }
             }
@@ -3780,7 +3792,7 @@ module.exports = function initLifecycle({
             vals.push(req.params.id);
             const upd = await pool.query(
                 `UPDATE sales_agreements SET ${sets.join(', ')}, updated_at = NOW()
-                  WHERE id = ${vals.length} RETURNING *`,
+                  WHERE id = $${vals.length} RETURNING *`,
                 vals
             );
 
@@ -4056,6 +4068,10 @@ module.exports = function initLifecycle({
     // ---- admin: projects needing updates ---------------------------------
     // Every signed customer project, newest activity first. This is the feed the
     // admin Project Timeline tab renders.
+    function isCancelledProject(p) {
+        return ['cancelled', 'canceled'].includes(String((p && p.status) || '').toLowerCase());
+    }
+
     app.get('/api/admin/projects', authenticateToken, async (req, res) => {
         try {
             const r = await pool.query(
@@ -4064,11 +4080,13 @@ module.exports = function initLifecycle({
                         (SELECT COUNT(*)::int FROM project_milestones pm WHERE pm.project_id = cp.id) AS total_milestones,
                         (SELECT COUNT(*)::int FROM project_milestones pm WHERE pm.project_id = cp.id AND pm.status='completed') AS done_milestones,
                         (SELECT MAX(created_at) FROM project_updates pu WHERE pu.project_id = cp.id) AS last_update_at,
-                        (SELECT COUNT(*)::int FROM project_updates pu WHERE pu.project_id = cp.id) AS update_count
+                        (SELECT COUNT(*)::int FROM project_updates pu WHERE pu.project_id = cp.id) AS update_count,
+                        (LOWER(COALESCE(cp.status,'')) IN ('cancelled','canceled')) AS is_cancelled
                    FROM client_projects cp
                    JOIN leads l ON l.id = cp.lead_id
                    LEFT JOIN sales_agreements sa ON sa.id = cp.agreement_id
-                  ORDER BY CASE WHEN cp.status = 'completed' THEN 1 ELSE 0 END,
+                  ORDER BY CASE WHEN LOWER(COALESCE(cp.status,'')) IN ('cancelled','canceled') THEN 2
+                                WHEN cp.status = 'completed' THEN 1 ELSE 0 END,
                            COALESCE((SELECT MAX(created_at) FROM project_updates pu WHERE pu.project_id = cp.id),
                                     cp.created_at) DESC`
             );
@@ -4087,6 +4105,7 @@ module.exports = function initLifecycle({
                 [req.params.id]
             )).rows[0];
             if (!proj) return res.status(404).json({ success: false, message: 'Project not found.' });
+            proj.is_cancelled = isCancelledProject(proj);
             const milestones = (await pool.query(
                 'SELECT * FROM project_milestones WHERE project_id=$1 ORDER BY order_index, id', [req.params.id]
             )).rows;
@@ -4145,11 +4164,18 @@ module.exports = function initLifecycle({
                    FROM client_projects cp
                    LEFT JOIN sales_agreements sa ON sa.id = cp.agreement_id
                   WHERE cp.lead_id = $1
-                  ORDER BY CASE WHEN cp.status='completed' THEN 1 ELSE 0 END, cp.created_at DESC`,
+                  ORDER BY CASE WHEN LOWER(COALESCE(cp.status,'')) IN ('cancelled','canceled') THEN 2
+                                WHEN cp.status='completed' THEN 1 ELSE 0 END, cp.created_at DESC`,
                 [leadId]
             )).rows;
 
             for (const p of projects) {
+                // A cancelled project has no work left: no milestones, no progress.
+                if (isCancelledProject(p)) {
+                    p.is_cancelled = true;
+                    p.milestones = []; p.updates = []; p.progress_pct = 0; p.milestones_done = 0;
+                    continue;
+                }
                 p.milestones = (await pool.query(
                     'SELECT id, title, description, status, order_index, completed_at FROM project_milestones WHERE project_id=$1 ORDER BY order_index, id',
                     [p.id]
@@ -7004,7 +7030,9 @@ module.exports = function initLifecycle({
                      `accepting the card. You can switch payment method at any time in your portal to avoid it.\n\n` +
                      `If the amount or schedule ever changes we will tell you in writing at least ten (10) days beforehand, and ` +
                      `a change in price requires a new signed agreement from you.`,
-                     unit, day, dateOnly(firstCharge), quote.taxRate, creditQuote.feePct]
+                     // sales_agreements.tax_rate is a percent (NUMERIC 5,2); the quote is a
+                     // fraction, and 0.0825 was being stored as 0.08.
+                     unit, day, dateOnly(firstCharge), Math.round(quote.taxRate * 1000000) / 10000, creditQuote.feePct]
                 );
                 agreement = ag.rows[0];
                 await pool.query('UPDATE maintenance_plans SET agreement_id=$2 WHERE id=$1', [plan.id, agreement.id]);
@@ -7650,4 +7678,4 @@ module.exports = function initLifecycle({
         agreementTotal,
         TRANSACTIONAL_TYPES,
     };
-};
+};

@@ -353,6 +353,7 @@ body[data-theme="forest"] .login{background:var(--canvas)}
 .sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
   background:rgba(13,15,18,.42);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .22s}
 .sheet.on{opacity:1;visibility:visible}
+.sheet-box:has(.doc-scroll){max-width:780px}
 .sheet-box{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--surface);
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:10px 22px calc(26px + env(safe-area-inset-bottom));
   transform:translateY(24px);transition:transform .22s;box-shadow:var(--shadow-lg)}
@@ -402,6 +403,7 @@ body[data-theme="forest"] .login{background:var(--canvas)}
 /* ------------------------------------------------------------- CARD ENTRY */
 #cardMount{background:var(--surface-2);border-radius:var(--r);padding:15px;margin-bottom:4px}
 .pay-summary{background:var(--surface-2);border-radius:var(--r);padding:15px 16px;margin-bottom:16px}
+.pay-note{font-size:12.5px;color:var(--muted);margin:12px 2px 0;line-height:1.5}
 .pay-summary .r{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;color:var(--ink-2)}
 .pay-summary .r.total{font-weight:800;font-size:16px;color:var(--ink);padding-top:10px;margin-top:6px;
   border-top:1px solid var(--line)}
@@ -427,6 +429,7 @@ body[data-theme="forest"] .login{background:var(--canvas)}
    it with a scrollbar. */
 .doc-scroll{margin:0;padding:0;overflow:visible;max-width:100%}
 .doc-scroll table{width:100%!important;max-width:100%!important;table-layout:fixed}
+.doc-scroll table.dbdoc-brand{width:auto!important;table-layout:auto}
 .doc-scroll td,.doc-scroll th{word-break:break-word;overflow-wrap:anywhere}
 @media(max-width:380px){
   .doc-scroll table,.doc-scroll tbody,.doc-scroll tr,.doc-scroll td,.doc-scroll th{
@@ -769,7 +772,7 @@ async function api(path, opts = {}){
   const r = await fetch(API + path, {headers: headers(), ...opts});
   if(r.status === 401 || r.status === 403){ signOut(); throw new Error('Session expired. Please sign in again.'); }
   let d = null; try{ d = await r.json(); }catch(_){}
-  if(!r.ok) throw new Error((d && (d.message || d.error)) || ('Request failed (' + r.status + ')'));
+  if(!r.ok){ const err = new Error((d && (d.message || d.error)) || ('Request failed (' + r.status + ')')); err.data = d; err.status = r.status; throw err; }
   return d || {};
 }
 const post = (path, body, method) =>
@@ -1369,6 +1372,7 @@ const holdText = i =>
   : (i.obligation === 'on_completion' ? 'Due on completion' : 'Not due yet');
 
 function invRow(i){
+  window.__portalInvoices = (window.__portalInvoices || []).filter(x => x.id !== i.id).concat([i]);
   const paid = i.status === 'paid';
   const overdue = !paid && isDueNow(i) && i.due_date && new Date(i.due_date) < new Date()
     && !['void','cancelled','refunded','draft'].includes(i.status);
@@ -1388,6 +1392,7 @@ function invRow(i){
         : (!isDueNow(i) ? holdText(i) + (i.due_date && i.hold_reason !== 'awaiting_signature' ? ' · est. ' + fmtShort(i.due_date) : '')
         : (i.due_date ? (overdue ? 'Overdue ' : 'Due ') + fmtShort(i.due_date) : 'Due now'))) + '</span></div>' +
     '<div class="row-end"><b>' + money(i.total_amount) + '</b>' +
+      '<button class="btn btn-ghost btn-sm" style="margin-top:5px" onclick="openInvoice(' + i.id + ')">View</button>' +
       (paid ? '<span class="pos">Paid</span>'
             : (isDueNow(i)
                 // Pay is only offered when the server says it's payable.
@@ -1673,6 +1678,12 @@ async function vProject(){
 
   M().innerHTML = '<h1 class="view-h">Project</h1><p class="view-sub">Where things stand.</p>' +
     TIMELINE.map(p => {
+      if (p.is_cancelled || ['cancelled','canceled'].includes(String(p.status || '').toLowerCase())) {
+        return '<div class="card" style="opacity:.75">' +
+          '<div class="card-h"><h3>' + esc(p.project_name || 'Project') + '</h3><span class="tag grey">Cancelled</span></div>' +
+          '<p style="font-size:14px;color:var(--muted);margin:6px 0 0">This project was cancelled, so there are no milestones left on it. Questions? Send us a message any time.</p>' +
+        '</div>';
+      }
       const done = p.status === 'completed';
       const pct = Number(p.progress_pct || 0);
       const ms = p.milestones || [];
@@ -1820,6 +1831,31 @@ async function downloadDoc(path, fallbackName, okMessage, btn){
 function downloadAgreement(id, btn){
   return downloadDoc('/api/portal/sales-agreements/' + id + '/pdf',
                      'Agreement-' + id + '.pdf', 'Agreement downloaded.', btn);
+}
+
+/* The invoice itself: the same document the email and the PDF carry. */
+async function openInvoice(id){
+  sheet('<h2 class="sheet-h">Invoice</h2><p class="sheet-sub">Loading&hellip;</p><div class="doc-loading">One moment.</div>');
+  let d;
+  try{ d = await api('/api/portal/invoices/' + id + '/document'); }
+  catch(e){
+    return sheet('<h2 class="sheet-h">Invoice</h2><div class="alert alert-err">' + esc(e.message || 'Could not load this invoice.') + '</div>' +
+      '<div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet()">Close</button></div>');
+  }
+  const inv = d.invoice || {};
+  const cached = (window.__portalInvoices || []).find(x => x.id === id);
+  const canPay = cached ? (cached.status !== 'paid' && isDueNow(cached)) : false;
+  sheet('<h2 class="sheet-h">Invoice ' + esc(inv.number || '') + '</h2>' +
+    '<p class="sheet-sub">' + (String(inv.status).toLowerCase() === 'paid' ? 'Paid. Thank you.' : 'Your full invoice.') + '</p>' +
+    '<div class="doc-scroll">' + d.html + '</div>' +
+    '<div class="sheet-actions">' +
+      '<button class="btn btn-ghost" onclick="downloadInvoice(' + id + ',this)">Download PDF</button>' +
+      (canPay ? '<button class="btn btn-primary" onclick="closeSheet();openPay(' + id + ')">Pay</button>'
+              : '<button class="btn btn-primary" onclick="closeSheet()">Done</button>') +
+    '</div>');
+}
+function downloadInvoice(id, btn){
+  return downloadDoc('/api/portal/invoices/' + id + '/pdf', 'Invoice-' + id + '.pdf', 'Invoice downloaded.', btn);
 }
 
 /* Receipts, by payment. Every cleared payment has one. */
@@ -2267,60 +2303,116 @@ async function openPay(invoiceId, opts){
       return;
     }
   }
+  /* Two steps, so the customer always sees the exact amount before paying:
+     1. enter card or bank details, press Review total. Nothing is charged; the
+        server checks the card type and quotes the total (3% fee only on a
+        credit card; debit, prepaid and bank payments have none);
+     2. press Pay <exact total>. The server charges that amount and no other. */
+  const invTotal = inv ? Number(inv.total_amount) || 0 : 0;
+  const sumRows = (b) => {
+    const sub = b ? b.subtotal : (inv && inv.subtotal != null ? Number(inv.subtotal) : invTotal);
+    const tax = b ? b.tax : (inv ? Number(inv.tax_amount) || 0 : 0);
+    const rate = b ? b.taxRate : (inv ? Number(inv.tax_rate) || 0 : 0);
+    const disc = b ? b.discount : (inv ? Number(inv.discount_amount) || 0 : 0);
+    const due = b ? b.invoiceTotal : invTotal;
+    let h = '<div class="r"><span>Subtotal</span><span>' + money(sub) + '</span></div>';
+    if(disc > 0) h += '<div class="r"><span>Discount</span><span>&minus;' + money(disc) + '</span></div>';
+    if(tax > 0) h += '<div class="r"><span>Sales tax' + (rate ? ' (' + (+rate) + '%)' : '') + '</span><span>' + money(tax) + '</span></div>';
+    if(b && b.processingFee > 0){
+      h += '<div class="r"><span>Invoice total</span><span>' + money(due) + '</span></div>';
+      h += '<div class="r"><span>' + esc(b.feeLabel || 'Processing fee') + '</span><span>' + money(b.processingFee) + '</span></div>';
+      h += '<div class="r total"><span>Total to pay</span><span>' + money(b.total) + '</span></div>';
+    } else {
+      h += '<div class="r total"><span>' + (b ? 'Total to pay' : 'Total due') + '</span><span>' + money(b ? b.total : due) + '</span></div>';
+    }
+    return h;
+  };
+
   sheet('<h2 class="sheet-h">' + esc(opts.title || ('Pay ' + (inv ? inv.invoice_number : 'invoice'))) + '</h2>' +
     '<p class="sheet-sub">' + esc(opts.subtitle ||
-      'Card and billing details are entered here. Your details go straight to Stripe — we never see or store them.') + '</p>' +
-    (inv ? '<div class="pay-summary">' +
-      '<div class="r"><span>Subtotal</span><span>' + money(inv.subtotal != null ? inv.subtotal : inv.total_amount) + '</span></div>' +
-      (Number(inv.tax_amount) > 0 ? '<div class="r"><span>Tax</span><span>' + money(inv.tax_amount) + '</span></div>' : '') +
-      '<div class="r total"><span>Total due</span><span>' + total + '</span></div></div>' : '') +
+      'Enter your card or bank details, then review the exact total before you pay. Your details go straight to Stripe — we never see or store them.') + '</p>' +
+    '<div class="pay-summary" id="paySummary">' + sumRows(null) + '</div>' +
     '<div id="cardMount"><p style="color:var(--muted);font-size:13.5px;text-align:center;padding:16px 0">Loading secure form…</p></div>' +
+    '<p id="payFeeNote" class="pay-note">Credit card payments include a 3% processing fee. Debit cards and bank payments have no fee.</p>' +
     '<div id="payErr" class="alert alert-err hidden" style="margin-top:14px"></div>' +
     '<div class="sheet-actions">' +
       '<button class="btn btn-ghost" onclick="closeSheet()">Cancel</button>' +
-      '<button class="btn btn-primary" id="payGo" disabled>Pay ' + total + '</button></div>');
+      '<button class="btn btn-primary" id="payGo" disabled>Review total</button></div>');
+
+  const showErr = (m) => { const e = document.getElementById('payErr'); if(e){ e.textContent = m; e.classList.remove('hidden'); } };
+  const hideErr = () => { const e = document.getElementById('payErr'); if(e) e.classList.add('hidden'); };
 
   try{
     const stripe = await stripeJs();
-    const d = await post('/api/portal/invoices/' + invoiceId + '/payment-intent', {});
-    if(!d.clientSecret) throw new Error(d.message || 'Could not start the payment.');
-
-    /* PaymentElement collects card AND full billing address in this sheet.
-       redirect:'if_required' means the customer only leaves if their bank forces
-       a 3-D Secure step — which no integration can skip. */
-    const elements = stripe.elements({clientSecret: d.clientSecret, appearance: ELEMENT_LOOK});
+    const elements = stripe.elements({
+      mode: 'payment', currency: 'usd',
+      amount: Math.max(50, Math.round(invTotal * 100)),
+      paymentMethodCreation: 'manual',
+      appearance: ELEMENT_LOOK
+    });
     const pe = elements.create('payment', {layout:'tabs', fields:{billingDetails:'auto'}});
     pe.mount('#cardMount');
-    pe.on('ready', () => { const b = document.getElementById('payGo'); if(b) b.disabled = false; });
 
-    document.getElementById('payGo').onclick = async () => {
-      const btn = document.getElementById('payGo');
-      const err = document.getElementById('payErr');
-      err.classList.add('hidden');
-      btn.disabled = true; btn.textContent = 'Processing…';
-      const res = await stripe.confirmPayment({elements, redirect:'if_required'});
-      if(res.error){
-        err.textContent = res.error.message; err.classList.remove('hidden');
-        btn.disabled = false; btn.textContent = 'Pay ' + total;
+    let quote = null;          // { pmId, breakdown } once reviewed
+    const btn = () => document.getElementById('payGo');
+    const reset = () => {
+      quote = null;
+      const sum = document.getElementById('paySummary'); if(sum) sum.innerHTML = sumRows(null);
+      const note = document.getElementById('payFeeNote');
+      if(note) note.textContent = 'Credit card payments include a 3% processing fee. Debit cards and bank payments have no fee.';
+      const b = btn(); if(b){ b.textContent = 'Review total'; b.disabled = false; }
+    };
+    pe.on('ready', () => { const b = btn(); if(b) b.disabled = false; });
+    pe.on('change', () => { if(quote) reset(); });
+
+    btn().onclick = async () => {
+      const b = btn(); hideErr();
+      if(!quote){
+        b.disabled = true; b.textContent = 'Checking…';
+        const sub = await elements.submit();
+        if(sub.error){ showErr(sub.error.message); b.disabled = false; b.textContent = 'Review total'; return; }
+        const cp = await stripe.createPaymentMethod({elements});
+        if(cp.error){ showErr(cp.error.message); b.disabled = false; b.textContent = 'Review total'; return; }
+        try{
+          const q = await post('/api/portal/invoices/' + invoiceId + '/quote', {paymentMethodId: cp.paymentMethod.id});
+          quote = { pmId: cp.paymentMethod.id, breakdown: q.breakdown };
+          document.getElementById('paySummary').innerHTML = sumRows(q.breakdown);
+          const note = document.getElementById('payFeeNote');
+          if(note) note.textContent = q.breakdown.feeNote || '';
+          b.textContent = 'Pay ' + money(q.breakdown.total); b.disabled = false;
+        }catch(e){ showErr(e.message); b.disabled = false; b.textContent = 'Review total'; }
         return;
       }
+      b.disabled = true; b.textContent = 'Processing…';
+      let d;
       try{
-        await post('/api/portal/invoices/' + invoiceId + '/confirm-paid',
-          {paymentIntentId: res.paymentIntent && res.paymentIntent.id});
-      }catch(_){}
+        d = await post('/api/portal/invoices/' + invoiceId + '/pay',
+          {paymentMethodId: quote.pmId, expectedTotal: quote.breakdown.total});
+      }catch(e){
+        if(e.data && e.data.code === 'total_changed' && e.data.breakdown){
+          quote.breakdown = e.data.breakdown;
+          document.getElementById('paySummary').innerHTML = sumRows(e.data.breakdown);
+          showErr(e.message);
+          b.textContent = 'Pay ' + money(e.data.breakdown.total); b.disabled = false;
+          return;
+        }
+        showErr(e.message); b.disabled = false; b.textContent = 'Pay ' + money(quote.breakdown.total); return;
+      }
+      if(d.requiresAction && d.clientSecret){
+        const na = await stripe.handleNextAction({clientSecret: d.clientSecret});
+        if(na.error){ showErr(na.error.message); b.disabled = false; b.textContent = 'Pay ' + money(quote.breakdown.total); return; }
+      }
+      try{ await post('/api/portal/invoices/' + invoiceId + '/confirm-paid', {paymentIntentId: d.paymentIntentId}); }catch(_){}
       closeSheet();
       await loadDash().catch(() => {});
-      if(typeof opts.onPaid === 'function'){
-        // e.g. the cancellation that this payment unblocks.
-        await opts.onPaid();
-        return;
-      }
-      toast('Payment received — your receipt is in Receipts & Docs.');
+      if(typeof opts.onPaid === 'function'){ await opts.onPaid(); return; }
+      toast(d.status === 'processing'
+        ? 'Bank payment started. It usually clears in 1–4 business days; your receipt follows.'
+        : 'Payment received — your receipt is in Receipts & Docs.');
       go('billing');
     };
   }catch(e){
-    const err = document.getElementById('payErr');
-    if(err){ err.textContent = e.message; err.classList.remove('hidden'); }
+    showErr(e.message);
     const mount = document.getElementById('cardMount');
     if(mount) mount.innerHTML = '';
   }
@@ -2602,4 +2694,4 @@ async function reinstate(kind, id){
 if(TOKEN && ME) boot(); else document.getElementById('login').style.display = 'flex';
 </script>
 </body>
-</html>
+</html>

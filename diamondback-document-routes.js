@@ -39,6 +39,7 @@ module.exports = function initDocumentRoutes({
     authenticateToken,      // admin/staff
     authenticatePortal,     // customer portal
     resolveLeadId,
+    htmlToPdf = null,        // (html) => Buffer; server.js passes its puppeteer printer
     CANCELLATION_NOTICE_DAYS = Number(process.env.CANCELLATION_NOTICE_DAYS || 30),
 }) {
 
@@ -218,6 +219,175 @@ module.exports = function initDocumentRoutes({
         } catch (e) {
             console.error('[ADMIN DOCUMENT VIEW]', e.message);
             res.status(500).json({ success: false, message: 'Could not load the agreement.' });
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // Draft preview for the admin editor. Builds the document from the form as
+    // it stands (nothing is saved) with the same builder and renderer as the
+    // customer's signing screen, the PDF and the signature snapshot, so the
+    // preview is exactly what the client will see.
+    // ------------------------------------------------------------------
+    // The editor's defaults come from the same settings the server bills with.
+    app.get('/api/admin/pricing-defaults', authenticateToken, (req, res) => {
+        const pricing = require('./diamondback-pricing');
+        res.json({ success: true, taxPct: pricing.DEFAULT_TAX_PCT, cardFeePct: pricing.DEFAULT_FEE_PCT * 100 });
+    });
+
+    app.post('/api/admin/sales-agreements/preview', authenticateToken, async (req, res) => {
+        try {
+            const pricing = require('./diamondback-pricing');
+            const b = req.body || {};
+            let lead = null;
+            if (b.lead_id) {
+                lead = (await pool.query('SELECT id, name, email FROM leads WHERE id = $1', [b.lead_id])).rows[0] || null;
+            }
+            let existing = null;
+            if (b.id) existing = (await pool.query('SELECT * FROM sales_agreements WHERE id = $1', [b.id])).rows[0] || null;
+
+            const items = (Array.isArray(b.items) ? b.items : [])
+                .filter((it) => it && String(it.description || '').trim())
+                .map((it, i) => {
+                    const qty = Number(it.quantity) || 1, unit = Number(it.unit_price) || 0;
+                    return { id: i + 1, description: it.description, detail: it.detail || null,
+                             quantity: qty, unit_price: unit, amount: Math.round(qty * unit * 100) / 100 };
+                });
+            const price = items.length ? items.reduce((t, it) => t + it.amount, 0) : (Number(b.price) || 0);
+            const depositPct = Number(b.deposit_pct) || 0;
+            const taxPct = (b.tax_rate === undefined || b.tax_rate === null || b.tax_rate === '')
+                ? pricing.DEFAULT_TAX_PCT : (pricing.normalizeTaxPct(b.tax_rate) ?? pricing.DEFAULT_TAX_PCT);
+
+            const agreement = {
+                ...(existing || {}),
+                id: existing ? existing.id : 0,
+                agreement_number: existing ? existing.agreement_number : 'Draft — not yet issued',
+                created_at: existing ? existing.created_at : new Date(),
+                customer_name: (lead && lead.name) || b.customer_name || (existing && existing.customer_name) || 'Client name',
+                customer_email: (lead && lead.email) || b.customer_email || (existing && existing.customer_email) || 'client@example.com',
+                service_type: b.service_type || (existing && existing.service_type) || null,
+                package_name: b.package_name || null,
+                project: b.project || null,
+                price,
+                tax_rate: taxPct,
+                require_deposit: !!b.require_deposit,
+                deposit_pct: depositPct,
+                deposit: b.require_deposit ? Math.round(price * depositPct) / 100 : 0,
+                start_date: b.start_date || null,
+                est_completion_date: b.est_completion_date || null,
+                terms: b.terms || null,
+                intro: b.intro || null,
+                net_days: Number(b.net_days) || 14,
+                agreement_kind: 'sla',
+                status: 'draft', signed_at: null, signature_name: null,
+            };
+            const milestones = (Array.isArray(b.milestones) ? b.milestones : [])
+                .filter((m) => m && String(m.title || '').trim())
+                .map((m) => ({ title: m.title, description: m.description || null, due_date: m.due_date || null }));
+
+            const document = buildAgreementDocument({ agreement, items, milestones, plan: null,
+                                                      noticeDays: CANCELLATION_NOTICE_DAYS });
+            res.json({ success: true, html: renderAgreementHTML(document), meta: document.meta, totals: document.totals });
+        } catch (e) {
+            console.error('[AGREEMENT PREVIEW]', e.message);
+            res.status(500).json({ success: false, message: 'Could not build the preview: ' + e.message });
+        }
+    });
+
+    // ======================================================================
+    // INVOICE DOCUMENTS — portal view, admin view, admin draft preview, PDF.
+    // All four render with docs.renderInvoiceHTML, so they cannot disagree.
+    // ======================================================================
+    async function loadInvoiceContext(invoiceId) {
+        const inv = (await pool.query(
+            `SELECT i.*, COALESCE(NULLIF(i.customer_name, ''), l.name) AS customer_name,
+                    COALESCE(NULLIF(i.customer_email, ''), l.email) AS customer_email,
+                    l.company AS company, sa.agreement_number
+               FROM invoices i
+               LEFT JOIN leads l ON l.id = i.lead_id
+               LEFT JOIN sales_agreements sa ON sa.id = i.agreement_id
+              WHERE i.id = $1`, [invoiceId])).rows[0];
+        if (!inv) return null;
+        let items = await safeRows('SELECT * FROM invoice_items WHERE invoice_id = $1 ORDER BY id', [invoiceId], 'invoice_items');
+        if (!items.length && inv.items) {
+            try { items = typeof inv.items === 'string' ? JSON.parse(inv.items) : inv.items; } catch (_) { items = []; }
+        }
+        const pay = (await safeRows(
+            `SELECT paid_at FROM payments WHERE invoice_id = $1 AND COALESCE(status,'succeeded') = 'succeeded' ORDER BY paid_at DESC LIMIT 1`,
+            [invoiceId], 'payments'))[0];
+        return { invoice: inv, items: Array.isArray(items) ? items : [],
+                 opts: { agreementNumber: inv.agreement_number || null, paidAt: (pay && pay.paid_at) || inv.paid_at } };
+    }
+    function invoiceHTML(ctx) { return docs.renderInvoiceHTML(ctx.invoice, ctx.items, ctx.opts); }
+    async function sendInvoicePdf(res, ctx) {
+        if (!htmlToPdf) return res.status(501).json({ success: false, message: 'PDF printing is not available on this server.' });
+        const pdf = await htmlToPdf(docs.documentPage(`Invoice ${ctx.invoice.invoice_number || ''}`, invoiceHTML(ctx)));
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="Invoice-${String(ctx.invoice.invoice_number || ctx.invoice.id).replace(/[^\w-]/g, '')}.pdf"`);
+        res.send(Buffer.from(pdf));
+    }
+
+    app.get('/api/portal/invoices/:id/document', authenticatePortal, async (req, res) => {
+        try {
+            const ctx = await loadInvoiceContext(req.params.id);
+            if (!ctx || !(await assertOwned(req, ctx.invoice))) return res.status(404).json({ success: false, message: 'Invoice not found.' });
+            res.json({ success: true, html: invoiceHTML(ctx), invoice: { id: ctx.invoice.id, number: ctx.invoice.invoice_number, status: ctx.invoice.status } });
+        } catch (e) {
+            console.error('[INVOICE VIEW]', e.message);
+            res.status(500).json({ success: false, message: 'Could not load the invoice.' });
+        }
+    });
+    app.get('/api/portal/invoices/:id/pdf', authenticatePortal, async (req, res) => {
+        try {
+            const ctx = await loadInvoiceContext(req.params.id);
+            if (!ctx || !(await assertOwned(req, ctx.invoice))) return res.status(404).json({ success: false, message: 'Invoice not found.' });
+            await sendInvoicePdf(res, ctx);
+        } catch (e) {
+            console.error('[INVOICE PDF]', e.message);
+            res.status(500).json({ success: false, message: 'Could not create the PDF.' });
+        }
+    });
+    app.get('/api/admin/invoices/:id/document', authenticateToken, async (req, res) => {
+        try {
+            const ctx = await loadInvoiceContext(req.params.id);
+            if (!ctx) return res.status(404).json({ success: false, message: 'Invoice not found.' });
+            res.json({ success: true, html: invoiceHTML(ctx) });
+        } catch (e) {
+            console.error('[ADMIN INVOICE VIEW]', e.message);
+            res.status(500).json({ success: false, message: 'Could not load the invoice.' });
+        }
+    });
+    app.get('/api/admin/invoices/:id/pdf', authenticateToken, async (req, res) => {
+        try {
+            const ctx = await loadInvoiceContext(req.params.id);
+            if (!ctx) return res.status(404).json({ success: false, message: 'Invoice not found.' });
+            await sendInvoicePdf(res, ctx);
+        } catch (e) {
+            console.error('[ADMIN INVOICE PDF]', e.message);
+            res.status(500).json({ success: false, message: 'Could not create the PDF.' });
+        }
+    });
+    // Live preview while an admin builds an invoice (nothing is saved).
+    app.post('/api/admin/invoices/preview', authenticateToken, async (req, res) => {
+        try {
+            const b = req.body || {};
+            let lead = null;
+            if (b.lead_id) lead = (await pool.query('SELECT name, email, company FROM leads WHERE id = $1', [b.lead_id])).rows[0] || null;
+            const items = Array.isArray(b.items) ? b.items : [];
+            const subtotal = items.reduce((t, it) => t + (it.amount != null ? Number(it.amount) : (Number(it.quantity) || 1) * (Number(it.unit_price) || 0)), 0);
+            let rate = Number(b.tax_rate || 0); if (rate > 0 && rate < 1) rate *= 100;
+            const tax = Math.round(subtotal * rate) / 100;
+            const discount = Number(b.discount_amount || 0);
+            const invoice = {
+                invoice_number: b.invoice_number || 'Draft', status: 'draft',
+                issue_date: b.issue_date || new Date(), due_date: b.due_date || null,
+                customer_name: (lead && lead.name) || b.customer_name || 'Customer',
+                customer_email: (lead && lead.email) || b.customer_email || '', company: lead && lead.company,
+                subtotal, tax_rate: rate, tax_amount: tax, discount_amount: discount,
+                total_amount: Math.round((subtotal + tax - discount) * 100) / 100, notes: b.notes || null,
+            };
+            res.json({ success: true, html: docs.renderInvoiceHTML(invoice, items, { draft: true }) });
+        } catch (e) {
+            res.status(500).json({ success: false, message: e.message });
         }
     });
 
@@ -718,4 +888,4 @@ module.exports = function initDocumentRoutes({
     console.log(`[DOCUMENTS] Document + receipt routes mounted. Business address: ${COMPANY.addressOneLine}`);
 
     return { outstandingFor, markPeriodPaid, openNextPeriod, loadAgreementContext, buildFrom };
-};
+};

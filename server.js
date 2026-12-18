@@ -854,119 +854,37 @@ function generateBookingWidgetHTML(leadEmail = '') {
 // Modern email template matching follow-up design
 // Usage: buildEmailHTML(bodyHTML, { eyebrow, headline, ctaLabel, ctaUrl, accentColor, tagline, unsubscribeUrl })
 
+const emailDesign = require('./diamondback-email.js');
+const marketingTemplates = require('./diamondback-marketing.js');
+
+/**
+ * The shared email page, used by 36 senders. Same options as before
+ * (eyebrow, headline, ctaLabel, ctaUrl, unsubscribeUrl); the look now comes
+ * from diamondback-email.js so every email matches the customer portal and
+ * the agreements. accentColor and tagline are accepted and ignored: the old
+ * orange (#FF6B35) was not the brand.
+ */
 function buildEmailHTML(bodyHTML, opts = {}) {
-    const eyebrow = opts.eyebrow || '';
-    const headline = opts.headline || '';
-    const accentColor = opts.accentColor || '#FF6B35';
-    const tagline = opts.tagline || 'YOUR VISION. OUR CODE.';
-    const ctaLabel = opts.ctaLabel || '';
-    const ctaUrl = opts.ctaUrl || '';
-    const unsubscribeUrl = opts.unsubscribeUrl || '';
-    
-    return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Diamondback Coding</title>
-<style>
-@media only screen and (max-width: 620px) {
-  .wrap { width: 100% !important; }
-  .section-pad { padding: 36px 24px !important; }
-  .headline { font-size: 32px !important; }
-  .cta-btn a { font-size: 15px !important; padding: 16px 28px !important; }
-}
-table td { border-collapse: collapse; }
-</style>
-</head>
-<body style="margin:0;padding:0;background:#F7F9FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F7F9FB;">
-<tr><td align="center" style="padding:32px 16px 48px;">
-
-<table class="wrap" width="620" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;">
-
-<!-- HEADER -->
-<tr><td style="background:#FFFFFF;border-radius:3px 3px 0 0;padding:26px 40px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="middle">
-      <span style="font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">DIAMONDBACK CODING</span>
-    </td>
-    <td align="right" valign="middle">
-      <table cellpadding="0" cellspacing="0" border="0" style="background:${accentColor};border-radius:2px;">
-      <tr><td style="padding:6px 14px;">
-        <span style="color:#FFFFFF;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${tagline}</span>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-</td></tr>
-
-<!-- SEPARATOR -->
-<tr><td style="background:#FFFFFF;height:1px;padding:0;"></td></tr>
-
-<!-- CONTENT -->
-<tr><td style="background:#FFFFFF;padding:48px 40px 56px;" class="section-pad">
-  ${eyebrow ? `<p style="margin:0 0 18px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:${accentColor};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${eyebrow}</p>` : ''}
-  ${headline ? `<p class="headline" style="margin:0 0 22px;font-size:42px;font-weight:800;color:#2D3142;line-height:1.08;letter-spacing:-1.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${headline}</p>` : ''}
-  <div style="font-size:15px;font-weight:400;color:#666666;line-height:1.75;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-    ${bodyHTML}
-  </div>
-</td></tr>
-
-${ctaLabel && ctaUrl ? `
-<!-- CTA -->
-<tr><td style="background:#F7F9FB;padding:40px 40px 48px;" class="section-pad">
-  <table cellpadding="0" cellspacing="0" border="0">
-  <tr class="cta-btn"><td style="background:${accentColor};border-radius:3px;">
-    <a href="${ctaUrl}" style="display:block;padding:18px 40px;font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none;letter-spacing:0.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${ctaLabel}</a>
-  </td></tr>
-  </table>
-  <p style="margin:20px 0 0;font-size:13px;color:#999999;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Or reply directly to this email — we read every one.</p>
-</td></tr>
-` : ''}
-
-<!-- FOOTER -->
-<tr><td style="background:#2D3142;padding:32px 40px;border-radius:0 0 3px 3px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="top">
-      <p style="margin:0 0 6px;font-size:11px;font-weight:800;color:#FFFFFF;letter-spacing:2.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Diamondback Coding</p>
-      <p style="margin:0;font-size:12px;color:#B8B8B8;line-height:1.8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-        Web Development &amp; CRM Solutions<br>
-        Austin, TX 78746<br>
-        <a href="tel:+19402178680" style="color:${accentColor};text-decoration:none;">(940) 217-8680</a>
-      </p>
-    </td>
-    <td align="right" valign="top">
-      <p style="margin:0 0 8px;"><a href="https://diamondbackcoding.com" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Website</a></p>
-      <p style="margin:0;"><a href="https://instagram.com/diamondbackcoding" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Instagram</a></p>
-    </td>
-  </tr>
-  ${unsubscribeUrl ? `<tr><td colspan="2" style="padding-top:22px;border-top:1px solid #454B5F;">
-    <p style="margin:0;font-size:11px;color:#7A7F8F;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-      You received this because you previously connected with Diamondback Coding. &nbsp;
-      <a href="${unsubscribeUrl}" style="color:#7A7F8F;text-decoration:underline;">Unsubscribe</a>
-    </p>
-  </td></tr>` : ''}
-  </table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
+    // Older callers pass "sign-off" markup with CSS classes that no longer exist;
+    // drop the wrapper classes so the text still reads normally.
+    const body = String(bodyHTML || '')
+        .replace(/<div class="sign-off">/g, '<div style="margin-top:22px;">')
+        .replace(/<p class="team-name">/g, '<p style="font-weight:700;color:#0B0B0D;margin:0;">');
+    return emailDesign.layout({
+        preheader: opts.preheader || opts.headline || '',
+        eyebrow: opts.eyebrow || '',
+        title: opts.headline ? String(opts.headline).replace(/<[^>]+>/g, '') : '',
+        body: `<div style="font-family:${emailDesign.FONT};font-size:15.5px;line-height:1.7;color:${emailDesign.BRAND.body};">${body}</div>`,
+        cta: opts.ctaLabel && opts.ctaUrl ? { url: opts.ctaUrl, label: opts.ctaLabel } : null,
+        unsubscribeUrl: opts.unsubscribeUrl || null,
+        reason: opts.reason,
+    });
 }
 
 // Pool + schema bootstrap live in db.js. ensureSchema() must run before
 // initializeDatabase() (see startServer below) because initializeDatabase's
 // first statements ALTER tables it assumes already exist.
-const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db');
+const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db.js');
 
 // Test database connection
 pool.connect((err, client, release) => {
@@ -3109,7 +3027,7 @@ app.post('/api/scheduling/webhook', async (req, res) => {
             
             <p>Thank you for scheduling a consultation with Diamondback Coding. We're excited to discuss your project and explore how we can help bring your vision to life.</p>
             
-            <p style="margin: 24px 0; padding: 20px; background: #F7F9FB; border-radius: 6px; border-left: 4px solid #FF6B35;">
+            <p style="margin: 24px 0; padding: 20px; background: #F7F9FB; border-radius: 6px; border-left: 4px solid #7A5A18;">
                 <strong style="display: block; margin-bottom: 8px; color: #2D3142;">Appointment Details</strong>
                 <strong>Date:</strong> ${formattedDate}<br>
                 <strong>Time:</strong> ${formattedTime}<br>
@@ -3125,7 +3043,7 @@ app.post('/api/scheduling/webhook', async (req, res) => {
             </ul>
             
             <p style="margin-top: 24px; text-align: center; font-size: 13px; color: #666;">
-                Need to make changes? Contact us at <a href="tel:+19402178680" style="color: #FF6B35; font-weight: 600;">(940) 217-8680</a> or reply to this email.
+                Need to make changes? Contact us at <a href="tel:+19402178680" style="color:#7A5A18;font-weight:600;">(940) 217-8680</a> or reply to this email.
             </p>
         `, {
             eyebrow: 'APPOINTMENT CONFIRMED',
@@ -3394,7 +3312,7 @@ app.post('/api/appointments/admin-create', authenticateToken, async (req, res) =
                     <p>Hi ${leadName},</p>
                     <p>An appointment has been scheduled for you with Diamondback Coding. We look forward to connecting with you.</p>
 
-                    <p style="margin:24px 0;padding:20px;background:#F7F9FB;border-radius:6px;border-left:4px solid #FF6B35;">
+                    <p style="margin:24px 0;padding:20px;background:#F7F9FB;border-radius:6px;border-left:4px solid #7A5A18;">
                         <strong style="display:block;margin-bottom:10px;color:#2D3142;font-size:15px;">Appointment Details</strong>
                         <strong>Date:</strong> ${fmtDate}<br>
                         <strong>Time:</strong> ${fmtTime} CT<br>
@@ -3407,7 +3325,7 @@ app.post('/api/appointments/admin-create', authenticateToken, async (req, res) =
 
                     <p style="margin-top:24px;font-size:13px;color:#666;text-align:center;">
                         Need to reschedule or have questions?
-                        Call us at <a href="tel:+19402178680" style="color:#FF6B35;font-weight:600;">(940) 217-8680</a>
+                        Call us at <a href="tel:+19402178680" style="color:#7A5A18;font-weight:600;">(940) 217-8680</a>
                         or reply to this email.
                     </p>
                 `, {
@@ -6816,6 +6734,24 @@ app.post('/api/invoices/:id/payment-link', authenticateToken, async (req, res) =
 });
 
 // Add this route with your other API routes
+// Project timeline document: the admin preview and the PDF download use the
+// same template as the PDF attached to the email.
+app.post('/api/admin/timeline/preview', authenticateToken, (req, res) => {
+    try {
+        const t = (req.body && req.body.timeline) || {};
+        res.json({ success: true, html: generateTimelinePDFHTML({ packages: [], ...t }) });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+app.post('/api/admin/timeline/pdf', authenticateToken, async (req, res) => {
+    try {
+        const t = (req.body && req.body.timeline) || {};
+        const pdf = await generatePDFFromHTML(generateTimelinePDFHTML({ packages: [], ...t }));
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="Project-Timeline-${String(t.clientName || 'Client').replace(/[^A-Za-z0-9]+/g, '-')}.pdf"`);
+        res.send(pdf);
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 // REPLACEMENT for /api/email/send-timeline endpoint
 // This matches the Zero Transaction Fees email template style
 
@@ -6869,314 +6805,11 @@ app.post('/api/email/send-timeline', authenticateToken, async (req, res) => {
             roughEstimateText = 'Custom Quote';
         }
 
-        // Generate PDF using PDFKit with NEW template design
-        const doc = new PDFDocument({ 
-            margin: 50, 
-            size: 'LETTER',
-            info: {
-                Title: `SLA - ${timeline.clientName}`,
-                Author: 'Diamondback Coding'
-            }
-        });
-        
-        const pdfBuffers = [];
-        doc.on('data', pdfBuffers.push.bind(pdfBuffers));
-
-        // === PDF CONTENT - NEW DESIGN ===
-        
-        // Header (Gold/Amber bar instead of green)
-        doc.rect(0, 0, doc.page.width, 100).fill('#2C3E50'); // Dark blue-gray
-        doc.fillColor('#FFC15E') // Gold color
-           .fontSize(10)
-           .font('Helvetica-Bold')
-           .text('YOUR VISION. OUR CODE. ENDLESS POSSIBILITIES.', 50, 25);
-        doc.fontSize(11).text('Premium Web Development & CRM Solutions', 50, 42);
-        doc.fillColor('#ffffff')
-           .fontSize(28)
-           .text('Diamondback Coding®', 50, 65, { characterSpacing: 2 });
-
-        // Reset to black text
-        doc.fillColor('#000000');
-        doc.y = 130;
-
-        // Title
-        doc.fontSize(28)
-           .font('Helvetica-Bold')
-           .text('Service Level Agreement', { align: 'center' });
-        doc.moveDown(0.3);
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text('Project Timeline & Terms of Service', { align: 'center' });
-        doc.fillColor('#000000');
-        doc.moveDown(1.5);
-
-        // Client & Project Info Box
-        doc.rect(50, doc.y, 512, 80).fillAndStroke('#F7F9FB', '#E0E0E0');
-        const boxY = doc.y + 15;
-        
-        doc.fontSize(8)
-           .font('Helvetica-Bold')
-           .fillColor('#888888')
-           .text('CLIENT', 70, boxY);
-        doc.fontSize(13)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text(timeline.clientName, 70, boxY + 12);
-        if (timeline.clientCompany) {
-            doc.fontSize(11)
-               .font('Helvetica')
-               .fillColor('#666666')
-               .text(timeline.clientCompany, 70, boxY + 28);
-        }
-        
-        doc.fontSize(8)
-           .font('Helvetica-Bold')
-           .fillColor('#888888')
-           .text('PROJECT', 320, boxY);
-        doc.fontSize(13)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text(timeline.projectName || 'Web Development Project', 320, boxY + 12);
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text(`Start: ${new Date(timeline.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, 320, boxY + 28);
-
-        doc.y = boxY + 80;
-        doc.moveDown(2);
-
-        // Scope of Work Section
-        doc.fontSize(16)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text('1. Scope of Work');
-        doc.moveTo(50, doc.y + 5)
-           .lineTo(200, doc.y + 5)
-           .lineWidth(2)
-           .strokeColor('#FFC15E')
-           .stroke();
-        doc.moveDown(1);
-        
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text(`Diamondback Coding ("Provider") agrees to deliver the following services to ${timeline.clientName}${timeline.clientCompany ? ' / ' + timeline.clientCompany : ''} ("Client"):`, { width: 500 });
-        doc.moveDown(0.5);
-
-        // Deliverables box
-        doc.rect(50, doc.y, 512, 120).fillAndStroke('#FFF9E6', '#E5D4A0');
-        let delivY = doc.y + 15;
-        doc.fontSize(11)
-           .font('Helvetica-Bold')
-           .fillColor('#664D00')
-           .text('Deliverables:', 70, delivY);
-        delivY += 18;
-
-        // List selected packages with features
-        timeline.packages.forEach(key => {
-            const pkg = servicePackages[key];
-            if (pkg) {
-                doc.fontSize(10)
-                   .font('Helvetica')
-                   .fillColor('#664D00')
-                   .text(`• ${pkg.name}`, 80, delivY);
-                delivY += 14;
-                if (pkg.description) {
-                    doc.fontSize(9)
-                       .fillColor('#886600')
-                       .text(`  ${pkg.description}`, 90, delivY, { width: 450 });
-                    delivY += 12;
-                }
-            }
-        });
-
-        doc.y = delivY + 15;
-        doc.moveDown(1.5);
-
-        // Payment Terms Section with ROUGH ESTIMATE
-        doc.fontSize(16)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text('2. Payment Terms');
-        doc.moveTo(50, doc.y + 5)
-           .lineTo(220, doc.y + 5)
-           .lineWidth(2)
-           .strokeColor('#FFC15E')
-           .stroke();
-        doc.moveDown(1);
-
-        // Payment box
-        doc.rect(50, doc.y, 512, 100).fillAndStroke('#FFF9E6', '#E5D4A0');
-        let payY = doc.y + 20;
-        
-        doc.fontSize(10)
-           .font('Helvetica')
-           .fillColor('#664D00')
-           .text('ROUGH ESTIMATE (Subject to Change):', 70, payY);
-        doc.fontSize(16)
-           .font('Helvetica-Bold')
-           .fillColor('#664D00')
-           .text(roughEstimateText, 350, payY, { align: 'right' });
-        
-        payY += 25;
-        doc.moveTo(70, payY)
-           .lineTo(542, payY)
-           .lineWidth(1)
-           .strokeColor('#E5D4A0')
-           .stroke();
-        
-        payY += 15;
-        doc.fontSize(10)
-           .font('Helvetica')
-           .fillColor('#664D00')
-           .text('Payment Terms:', 70, payY);
-        doc.text(timeline.paymentTerms === 'completion' ? '100% Due Upon Completion' : 'Custom Terms', 350, payY, { align: 'right' });
-        
-        doc.fontSize(9)
-           .font('Helvetica')
-           .fillColor('#886600')
-           .text('Final pricing will be determined and invoiced separately. Payment accepted via bank transfer, credit card, or check.', 70, payY + 20, { width: 460 });
-
-        doc.y = payY + 50;
-        doc.moveDown(1.5);
-
-        // Revisions & Support - NO FREE SUPPORT
-        doc.fontSize(16)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text('3. Revisions & Support');
-        doc.moveTo(50, doc.y + 5)
-           .lineTo(260, doc.y + 5)
-           .lineWidth(2)
-           .strokeColor('#FFC15E')
-           .stroke();
-        doc.moveDown(1);
-
-        doc.rect(50, doc.y, 512, 70).fillAndStroke('#FFF9E6', '#E5D4A0');
-        let suppY = doc.y + 15;
-        
-        doc.fontSize(10)
-           .font('Helvetica-Bold')
-           .fillColor('#664D00')
-           .text('Included Revisions:', 70, suppY);
-        doc.fontSize(9)
-           .font('Helvetica')
-           .text('Two rounds of revisions included per milestone. Additional revisions billed separately.', 70, suppY + 15, { width: 460 });
-        
-        suppY += 35;
-        doc.fontSize(10)
-           .font('Helvetica-Bold')
-           .fillColor('#664D00')
-           .text('Post-Launch Support:', 70, suppY);
-        doc.fontSize(9)
-           .font('Helvetica')
-           .text('No free support or maintenance included. Support and maintenance packages available for purchase separately.', 70, suppY + 15, { width: 460 });
-
-        doc.y = suppY + 40;
-        doc.moveDown(1.5);
-
-        // Terms & Conditions
-        doc.fontSize(16)
-           .font('Helvetica-Bold')
-           .fillColor('#2D3142')
-           .text('4. Terms & Conditions');
-        doc.moveTo(50, doc.y + 5)
-           .lineTo(250, doc.y + 5)
-           .lineWidth(2)
-           .strokeColor('#FFC15E')
-           .stroke();
-        doc.moveDown(1);
-
-        const terms = [
-            { title: 'Ownership', text: 'Upon final payment, Client owns all deliverables. Provider retains right to use project in portfolio.' },
-            { title: 'Confidentiality', text: 'Both parties agree to keep proprietary information confidential.' },
-            { title: 'Termination', text: 'Either party may terminate with 14 days written notice. Client responsible for work completed to date.' },
-            { title: 'Delays', text: 'Provider not liable for delays caused by client-side content/feedback delays or force majeure.' },
-            { title: 'Pricing', text: 'The rough estimate provided is subject to change. Final invoice will reflect actual pricing based on scope and requirements.' }
-        ];
-
-        terms.forEach(term => {
-            doc.fontSize(10)
-               .font('Helvetica-Bold')
-               .fillColor('#000000')
-               .text(`${term.title}: `, { continued: true })
-               .font('Helvetica')
-               .fillColor('#666666')
-               .text(term.text, { width: 500 });
-            doc.moveDown(0.8);
-        });
-
-        // Add new page for signatures
-        doc.addPage();
-        doc.y = 100;
-
-        // Signatures
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text('By signing below, both parties agree to the terms outlined in this Service Level Agreement.', { align: 'center' });
-        doc.moveDown(3);
-
-        const sigY = doc.y;
-        const leftSig = 70;
-        const rightSig = 340;
-
-        // Client signature
-        doc.moveTo(leftSig, sigY)
-           .lineTo(leftSig + 200, sigY)
-           .lineWidth(2)
-           .strokeColor('#2D3142')
-           .stroke();
-        doc.fontSize(8)
-           .font('Helvetica-Bold')
-           .fillColor('#888888')
-           .text('CLIENT SIGNATURE', leftSig, sigY + 10);
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text(timeline.clientName, leftSig, sigY + 25);
-        if (timeline.clientCompany) {
-            doc.fontSize(10).text(timeline.clientCompany, leftSig, sigY + 40);
-        }
-
-        // Provider signature
-        doc.moveTo(rightSig, sigY)
-           .lineTo(rightSig + 200, sigY)
-           .lineWidth(2)
-           .strokeColor('#FFC15E')
-           .stroke();
-        doc.fontSize(8)
-           .font('Helvetica-Bold')
-           .fillColor('#888888')
-           .text('PROVIDER SIGNATURE', rightSig, sigY + 10);
-        doc.fontSize(11)
-           .font('Helvetica')
-           .fillColor('#666666')
-           .text('Diamondback Coding', rightSig, sigY + 25);
-        doc.fontSize(10).text('Authorized Representative', rightSig, sigY + 40);
-        doc.fontSize(9).text(`Date: ${new Date().toLocaleDateString()}`, rightSig, sigY + 55);
-
-        // Footer
-        doc.y = 700;
-        doc.fontSize(8)
-           .font('Helvetica-Bold')
-           .fillColor('#FFC15E')
-           .text('DIAMONDBACK CODING', { align: 'center' });
-        doc.fontSize(9)
-           .font('Helvetica')
-           .fillColor('#999999')
-           .text('940-217-8680 | hello@diamondbackcoding.com | diamondbackcoding.com', { align: 'center' });
-
-        // End PDF
-        doc.end();
-
-        // Wait for PDF to finish
-        await new Promise((resolve) => {
-            doc.on('end', resolve);
-        });
-
-        const pdfBuffer = Buffer.concat(pdfBuffers);
+        // The timeline PDF uses the same masthead and type as invoices and
+        // agreements. It used to be a separate pdfkit "Service Level Agreement"
+        // with signature lines, a second SLA that disagreed with the real one
+        // customers sign in their portal.
+        const pdfBuffer = await generatePDFFromHTML(generateTimelinePDFHTML({ ...timeline, clientName: timeline.clientName || clientName }));
 
         // Determine package categories
         const categories = {
@@ -7254,53 +6887,43 @@ app.post('/api/email/send-timeline', authenticateToken, async (req, res) => {
             `;
         }
         
-        // Build email using modern template
-        const emailHtml = buildEmailHTML(`
-            <p><strong>Hi ${timeline.clientName},</strong></p>
-            
-            <p>${projectDescription}</p>
-            
-            <p style="margin: 24px 0; padding: 20px; background: #F7F9FB; border-radius: 6px; border-left: 4px solid ${accentColor};">
-                <strong style="display: block; margin-bottom: 12px; color: #2D3142;">Project Summary</strong>
-                <strong>Services:</strong> ${packagesText}<br>
-                ${roughEstimateText ? `<strong>Estimated Investment:</strong> ${roughEstimateText}<br>` : ''}
-                <em style="font-size: 12px; color: #666; display: block; margin-top: 8px;">Final pricing will be confirmed and invoiced separately</em>
-            </p>
-            
-            <p><strong>What's Attached:</strong></p>
-            <p>Your complete <strong>Service Level Agreement (SLA)</strong> includes:</p>
-            <ul style="margin: 12px 0 24px 0; padding-left: 24px; line-height: 1.8;">
-                <li>Detailed project timeline with milestones</li>
-                <li>Scope of work and deliverables</li>
-                <li>Terms and conditions</li>
-                <li>Payment schedule</li>
-            </ul>
-            
-            <p><strong>Next Steps:</strong></p>
-            <ol style="margin: 12px 0 24px 0; padding-left: 24px; line-height: 1.8;">
-                ${nextSteps}
-            </ol>
-            
-            <p>Have questions? Reply to this email or call us at <a href="tel:+19402178680" style="color: ${accentColor}; font-weight: 600;">(940) 217-8680</a>.</p>
-            
-            <p style="margin-top: 32px;">We're excited to bring your vision to life!</p>
-        `, {
-            eyebrow: eyebrow,
-            headline: headline,
-            ctaLabel: null, // No CTA button needed for SLA
-            ctaUrl: null,
-            accentColor: accentColor,
-            tagline: tagline
+        // Same design as every other email. This is a proposal/timeline, not
+        // the signed agreement: the agreement is sent to the portal to sign, so
+        // the next steps say that instead of "sign it and email it back".
+        const E = emailDesign;
+        const first = String(timeline.clientName || 'there').trim().split(/\s+/)[0];
+        const emailHtml = E.layout({
+            preheader: `${headline || 'Your project timeline'}: ${packagesText}.`,
+            eyebrow: 'Project timeline',
+            title: headline || 'Your project timeline',
+            intro: `Hi ${E.esc(first)}, ${E.esc(projectDescription)}`,
+            body: E.summary([
+                    ['Services', packagesText],
+                    roughEstimateText ? ['Estimated investment', roughEstimateText] : null,
+                  ].filter(Boolean)) +
+                  `<p style="margin:0 0 18px;font-size:13px;color:${E.BRAND.muted};">The estimate is a guide. Final pricing, including sales tax, is set in your service agreement.</p>` +
+                  E.callout('The attached PDF has the full timeline, milestones, scope and payment schedule.', { tone: 'neutral', title: 'Attached' }) +
+                  E.steps([
+                    { title: 'Review the timeline', text: 'Read through the attached PDF and reply with any questions or changes.' },
+                    { title: 'Sign your agreement', text: 'We send your service agreement to your customer portal. Signing takes about a minute.' },
+                    { title: 'Kick-off call', text: 'We schedule a call to go over goals, content and access.' },
+                    { title: categories.web || categories.crm ? 'Design and build' : 'Work begins',
+                      text: categories.web || categories.crm ? `We design, build and test your ${categories.web && categories.crm ? 'website and CRM' : categories.web ? 'website' : 'CRM'}, with updates in your portal at every milestone.` : 'We start on the schedule in your timeline and post updates in your portal.' },
+                  ]),
+            cta: null,
+            secondary: { text: 'Questions? Reply here or call', url: 'tel:+19402178680', label: '(940) 217-8680' },
+            after: E.signoff(),
+            reason: 'You received this because you asked Diamondback Coding for a project timeline.',
         });
 
         // Send email with PDF attachment and tracking
         await sendDirectEmail({
             to: clientEmail,
-            subject: `Service Level Agreement - ${timeline.projectName || 'Project Timeline'}`,
+            subject: `Your project timeline and estimate${timeline.projectName ? ': ' + timeline.projectName : ''}`,
             html: emailHtml,
             attachments: [
                 {
-                    filename: `SLA-${timeline.clientName.replace(/\s+/g, '_')}-${new Date().getFullYear()}.pdf`,
+                    filename: `Project-Timeline-${String(timeline.clientName || clientName || 'Client').replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().getFullYear()}.pdf`,
                     content: pdfBuffer,
                     contentType: 'application/pdf'
                 }
@@ -7347,27 +6970,12 @@ app.post('/api/email/test', authenticateToken, async (req, res) => {
             from: `"Diamondback Coding Test" <${process.env.EMAIL_USER}>`,
             to: process.env.EMAIL_USER,
             subject: 'Email Test - Diamondback Coding',
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <div style="background: #22c55e; color: white; padding: 30px; text-align: center;">
-                        <h1 style="margin: 0;">Email is Working!</h1>
-                    </div>
-                    <div style="padding: 30px; background: #f8f9fa;">
-                        <h2>Test Successful</h2>
-                        <p>If you're reading this, your email configuration is working correctly!</p>
-                        <p><strong>Configuration Details:</strong></p>
-                        <ul>
-                            <li>Email User: ${process.env.EMAIL_USER}</li>
-                            <li>Service: Gmail</li>
-                            <li>Time: ${new Date().toISOString()}</li>
-                        </ul>
-                        <p>You can now send invoices and SLAs to your clients.</p>
-                    </div>
-                    <div style="padding: 20px; text-align: center; background: #333; color: white; font-size: 12px;">
-                        <p>Diamondback Coding Email System</p>
-                    </div>
-                </div>
-            `
+            html: emailDesign.layout({
+                eyebrow: 'Email test', title: 'Your email is working.',
+                intro: 'This test came from your Diamondback Coding server. If it looks right here, every email we send will look the same.',
+                body: emailDesign.summary([['Sent', new Date().toLocaleString('en-US')], ['Design', 'Shared Diamondback email design']]),
+                cta: { url: `${BASE_URL}/admin_portal.html`, label: 'Open the admin portal' },
+            })
         });
         
         console.log('Test email sent successfully');
@@ -7408,45 +7016,6 @@ app.post('/api/email/test', authenticateToken, async (req, res) => {
 });
 
 // Helper function to generate email HTML
-function generateInvoiceEmailHTML(invoice) {
-    // Use similar HTML structure as your PDF export
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background: #22c55e; color: white; padding: 30px; text-align: center; }
-                .invoice-details { padding: 20px; background: #f8f9fa; }
-                .total { font-size: 24px; font-weight: bold; color: #22c55e; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1>Diamondback Coding</h1>
-                    <p>Invoice ${invoice.invoice_number}</p>
-                </div>
-                <div class="invoice-details">
-                    <p><strong>To:</strong> ${invoice.customer_name}</p>
-                    <p><strong>Amount Due:</strong> <span class="total">$${parseFloat(invoice.total_amount).toLocaleString()}</span></p>
-                    <p><strong>Due Date:</strong> ${new Date(invoice.due_date).toLocaleDateString()}</p>
-                    ${invoice.stripe_payment_link ? `
-                        <p style="margin-top: 30px;">
-                            <a href="${invoice.stripe_payment_link}" 
-                               style="background: #22c55e; color: white; padding: 15px 30px; 
-                                      text-decoration: none; border-radius: 5px; display: inline-block;">
-                                Pay Invoice
-                            </a>
-                        </p>
-                    ` : ''}
-                </div>
-            </div>
-        </body>
-        </html>
-    `;
-}
 
 app.post('/api/email/send-invoice', authenticateToken, async (req, res) => {
     try {
@@ -7470,62 +7039,65 @@ app.post('/api/email/send-invoice', authenticateToken, async (req, res) => {
             });
         }
         
+        // Use the saved invoice (and its line items) when there is one, so the
+        // email, the PDF and the portal all show exactly the same numbers.
+        let invItems = Array.isArray(invoice.items) ? invoice.items : [];
+        if (invoice.id) {
+            try {
+                const row = (await pool.query(
+                    `SELECT i.*, COALESCE(NULLIF(i.customer_name,''), l.name) AS customer_name, l.company AS company
+                       FROM invoices i LEFT JOIN leads l ON l.id = i.lead_id WHERE i.id = $1`, [invoice.id])).rows[0];
+                if (row) {
+                    const its = (await pool.query('SELECT * FROM invoice_items WHERE invoice_id = $1 ORDER BY id', [invoice.id]).catch(() => ({ rows: [] }))).rows;
+                    if (its.length) invItems = its;
+                    else if (row.items) { try { invItems = typeof row.items === 'string' ? JSON.parse(row.items) : row.items; } catch (_) {} }
+                    Object.assign(invoice, row, { items: invItems });
+                }
+            } catch (e) { console.warn('[INVOICE EMAIL] using the invoice sent by the browser:', e.message); }
+        }
+        const invoiceDocHTML = require('./diamondback-documents.js').renderInvoiceHTML(invoice, invItems);
+
         console.log(' Generating invoice PDF...');
         const pdfHTML = generateInvoicePDFHTML(invoice);
         const pdfBuffer = await generatePDFFromHTML(pdfHTML);
         console.log(' PDF generated successfully');
         
         console.log(' Creating email HTML...');
-        const emailHTML = buildEmailHTML(`
-            <p><strong style="font-size:16px;">Hello ${clientName || 'Valued Customer'},</strong></p>
+        const E = emailDesign;
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const sub = r2(invoice.subtotal != null ? invoice.subtotal : invoice.total_amount);
+        const tax = r2(invoice.tax_amount), disc = r2(invoice.discount_amount), total = r2(invoice.total_amount);
+        let rate = Number(invoice.tax_rate || 0); if (rate > 0 && rate < 1) rate *= 100;
+        const dueText = invoice.due_date ? new Date(invoice.due_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'on receipt';
+        const first = String(clientName || invoice.customer_name || 'there').trim().split(/\s+/)[0];
+        const isPaid = String(invoice.status || '').toLowerCase() === 'paid';
+        const portalLink = `${BASE_URL}/customer_portal.html`;
+        const docBox = `<div style="border:1px solid ${E.BRAND.edge};border-radius:14px;padding:10px;background:#FAFAF8;margin:0 0 22px;">${invoiceDocHTML}</div>`;
+        const emailHTML = E.layout({
+            wide: true,
+            preheader: isPaid ? `Invoice ${invoice.invoice_number} is paid. Thank you.` : `Invoice ${invoice.invoice_number}: ${E.money(total)} due ${dueText}.`,
+            eyebrow: isPaid ? 'Paid invoice' : 'Invoice',
+            title: `Invoice ${invoice.invoice_number}`,
+            intro: isPaid
+                ? `Hi ${E.esc(first)}, here is a copy of your paid invoice for your records. A PDF is attached.`
+                : `Hi ${E.esc(first)}, here is your invoice from Diamondback Coding. A PDF copy is attached for your records.`,
+            body: (isPaid
+                    ? E.amount('Paid', E.money(total), 'Thank you for your payment')
+                    : E.amount('Amount due', E.money(total), `Due ${E.esc(dueText)}`) +
+                      E.button(portalLink, 'View and pay invoice', { margin: '4px 0 26px' })) +
+                  docBox +
+                  (isPaid ? '' : E.callout('Pay by card, debit card or bank transfer in your customer portal. Credit cards add a 3% processing fee at checkout; debit cards and bank payments have no fee.', { tone: 'neutral', title: 'Paying' })),
+            cta: isPaid ? { url: portalLink, label: 'Open your portal' } : { url: portalLink, label: 'View and pay invoice' },
+            secondary: !isPaid && invoice.stripe_payment_link ? { text: 'Or pay with the secure link:', url: invoice.stripe_payment_link, label: 'Stripe checkout' } : null,
+            reason: 'You received this because you have an account with Diamondback Coding.',
+        });
 
-            <p>Your invoice is attached to this email. Here is a quick summary:</p>
-
-            <div class="info-box">
-                <div class="info-row">
-                    <span class="info-label">Invoice Number</span>
-                    <span class="info-value">${invoice.invoice_number}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Issue Date</span>
-                    <span class="info-value">${new Date(invoice.issue_date).toLocaleDateString()}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Due Date</span>
-                    <span class="info-value">${new Date(invoice.due_date).toLocaleDateString()}</span>
-                </div>
-            </div>
-
-            <div class="highlight-box">
-                <div class="highlight-label">Amount Due</div>
-                <div class="highlight-value">$${parseFloat(invoice.total_amount).toLocaleString()}</div>
-            </div>
-
-            ${invoice.stripe_payment_link ? `
-                <div class="btn-center">
-                    <a href="${invoice.stripe_payment_link}" class="btn-gold">Pay Invoice Online</a>
-                    <p class="btn-note">Secure payment powered by Stripe</p>
-                </div>
-            ` : ''}
-
-            <div class="attachment-box">
-                <strong> PDF Attached</strong> — Your complete invoice is attached to this email for your records.
-            </div>
-
-            <p>If you have any questions about this invoice, please don't hesitate to contact us.</p>
-
-            <div class="sign-off">
-                <p>Best regards,</p>
-                <p class="team-name">The Diamondback Coding Team</p>
-            </div>
-        `);
-        
         console.log(' Preparing to send invoice email with PDF...');
         console.log(' To:', clientEmail);
         
         await sendDirectEmail({
             to: clientEmail,
-            subject: `Invoice ${invoice.invoice_number} from Diamondback Coding`,
+            subject: String(invoice.status || '').toLowerCase() === 'paid' ? `Paid invoice ${invoice.invoice_number}, Diamondback Coding` : `Invoice ${invoice.invoice_number} from Diamondback Coding`,
             html: emailHTML,
             attachments: [
                 {
@@ -8964,7 +8536,8 @@ async function generatePDFFromHTML(html) {
         });
         
         console.log(' PDF generated successfully');
-        return pdf;
+        // Newer Puppeteer returns a Uint8Array; Express would send that as JSON.
+        return Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf);
         
     } catch (error) {
         console.error(' PDF generation error:', error);
@@ -8976,150 +8549,95 @@ async function generatePDFFromHTML(html) {
     }
 }
 
+// Project timeline + estimate PDF. Same masthead, type and colours as the
+// invoice and agreement documents. It is an estimate, not the contract: the
+// service agreement in the customer portal is the document that gets signed.
+// (This used to print "SERVICE LEVEL AGREEMENT" in green with no terms on it.)
 function generateTimelinePDFHTML(timeline) {
-    let totalPrice = 0;
-    let hasPaidPackage = false;
-    
-    timeline.packages.forEach(function(key) {
-        if (servicePackages[key] && !servicePackages[key].isFree) {
-            hasPaidPackage = true;
-            totalPrice += servicePackages[key].price;
-        }
+    const docs = require('./diamondback-documents.js');
+    const P = docs.PALETTE;
+    const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const money = (n) => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const day = (d) => { if (!d) return 'To be confirmed'; const x = new Date(String(d).length === 10 ? d + 'T12:00:00' : d); return isNaN(x) ? 'To be confirmed' : x.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); };
+    const details = timeline.packageDetails || {};
+    const rows = (timeline.packages || []).map((key) => {
+        const base = servicePackages[key] || {};
+        const d = details[key] || {};
+        let price = d.displayPrice != null ? Number(d.displayPrice) : (d.customPrice != null ? Number(d.customPrice) : Number(base.price || 0));
+        let note = base.description || '';
+        if (d.quantity && d.pricePerUnit != null) { price = Number(d.pricePerUnit) * Number(d.quantity); note = `${d.quantity} × ${money(d.pricePerUnit)}${base.billing && /month/.test(base.billing) ? ' per month' : ''}`; }
+        const recurring = /month/.test(String(d.billing || base.billing || ''));
+        return { name: d.name || base.name || key, note, price, free: base.isFree || d.isFree, recurring };
     });
-    
-    const companySignatureDate = new Date(timeline.createdAt).toLocaleDateString();
-    const documentId = `SLA-${new Date(timeline.createdAt).getFullYear()}-${String(Date.now()).slice(-6)}`;
-    
-    let packagesListHtml = '';
-    timeline.packages.forEach(function(key) {
-        if (servicePackages[key]) {
-            const pkg = servicePackages[key];
-            packagesListHtml += `<div style="display: inline-block; background: #f8f9fa; border: 1px solid #22c55e; color: #000; padding: 6px 14px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 0 8px 8px 0;">${pkg.name}${pkg.isFree ? ' <span style="color: #22c55e;">(FREE)</span>' : ''}</div>`;
-        }
-    });
-    
-    let paymentTermsHtml = '';
-    if (timeline.isFreeProject || !hasPaidPackage) {
-        paymentTermsHtml = 'No Payment Required';
-    } else {
-        switch (timeline.paymentTerms) {
-            case 'completion':
-                paymentTermsHtml = '50% Deposit + 50% on Completion';
-                break;
-            case 'net30':
-                paymentTermsHtml = '50% Deposit + 50% Net 30';
-                break;
-            default:
-                paymentTermsHtml = '50% Deposit + 50% on Completion';
-        }
-    }
-    
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>SLA - ${timeline.clientName}</title>
-            <style>
-                * { margin: 0; padding: 0; box-sizing: border-box; }
-                body { font-family: "Segoe UI", Arial, sans-serif; background: #fff; color: #000; padding: 40px; }
-                h1 { color: #22c55e; font-size: 32px; margin-bottom: 20px; }
-                .section { margin-bottom: 30px; }
-                .label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 6px; }
-                .value { font-size: 14px; color: #000; font-weight: 600; }
-            </style>
-        </head>
-        <body>
-            <h1>SERVICE LEVEL AGREEMENT</h1>
-            <div class="section">
-                <div class="label">Client</div>
-                <div class="value">${timeline.clientName}</div>
-            </div>
-            <div class="section">
-                <div class="label">Project</div>
-                <div class="value">${timeline.projectName || 'Web Development Project'}</div>
-            </div>
-            <div class="section">
-                <div class="label">Total Investment</div>
-                <div class="value">${timeline.isFreeProject ? 'FREE' : '$' + totalPrice.toLocaleString()}</div>
-            </div>
-            <div class="section">
-                <div class="label">Payment Terms</div>
-                <div class="value">${paymentTermsHtml}</div>
-            </div>
-            <div class="section">
-                <div class="label">Selected Services</div>
-                <div>${packagesListHtml}</div>
-            </div>
-            <div class="section">
-                <div class="label">Document ID</div>
-                <div class="value">${documentId}</div>
-            </div>
-        </body>
-        </html>
-    `;
+    const oneTime = rows.filter((r) => !r.recurring && !r.free).reduce((t, r) => t + r.price, 0);
+    const monthly = rows.filter((r) => r.recurring && !r.free).reduce((t, r) => t + r.price, 0);
+    const subtotal = Number(timeline.totalPrice) > 0 && !monthly ? Number(timeline.totalPrice) : oneTime;
+    const taxPct = require('./diamondback-pricing.js').DEFAULT_TAX_PCT;
+    const tax = Math.round(subtotal * taxPct) / 100;
+    const free = timeline.isFreeProject || (!subtotal && !monthly);
+    const terms = free ? 'No payment required'
+        : timeline.paymentTerms === 'net30' ? '50% deposit to start, 50% within 30 days of completion'
+        : timeline.paymentTerms === 'custom' && timeline.customPaymentDetails ? timeline.customPaymentDetails
+        : '50% deposit to start, 50% on completion';
+    const ref = `EST-${new Date(timeline.createdAt || Date.now()).getFullYear()}-${String(Date.now()).slice(-6)}`;
+    const label = `font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:${P.INK_MUTED};`;
+    const kv = (k, v) => `<tr><td style="padding:7px 0;font-size:13px;color:${P.INK_MUTED};">${k}</td><td style="padding:7px 0;font-size:13.5px;color:${P.INK_STRONG};font-weight:600;text-align:right;">${v}</td></tr>`;
+    const inner = `
+${docs.mastheadHTML()}
+<div style="padding:30px 34px 34px;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;color:${P.INK};">
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr>
+    <td><div style="font-size:30px;font-weight:800;letter-spacing:-.02em;color:${P.INK_STRONG};">Project timeline and estimate</div>
+        <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:${P.INK_MUTED};margin-top:4px;">${ref}</div></td>
+    <td align="right" valign="top"><span style="display:inline-block;padding:6px 14px;border:1.5px solid ${P.INK_STRONG};border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.12em;color:${P.INK_STRONG};">ESTIMATE</span></td>
+  </tr></table>
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;"><tr>
+    <td width="50%" valign="top" style="background:${P.PANEL};border-radius:12px;padding:16px 18px;">
+      <div style="${label}margin-bottom:8px;">Prepared for</div>
+      <div style="font-size:15px;font-weight:700;color:${P.INK_STRONG};">${esc(timeline.clientName || 'Client')}</div>
+      ${timeline.clientCompany ? `<div style="font-size:13px;margin-top:2px;">${esc(timeline.clientCompany)}</div>` : ''}
+      ${timeline.clientEmail ? `<div style="font-size:13px;margin-top:2px;">${esc(timeline.clientEmail)}</div>` : ''}
+      ${timeline.clientPhone ? `<div style="font-size:13px;margin-top:2px;">${esc(timeline.clientPhone)}</div>` : ''}
+    </td>
+    <td width="14"></td>
+    <td width="50%" valign="top" style="background:${P.PANEL};border-radius:12px;padding:10px 18px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        ${kv('Project', esc(timeline.projectName || 'Website project'))}
+        ${kv('Start', day(timeline.startDate))}
+        ${kv('Estimated finish', day(timeline.endDate))}
+        ${kv('Prepared', day(timeline.createdAt || new Date()))}
+      </table>
+    </td>
+  </tr></table>
+  ${timeline.scope ? `<div style="${label}margin:0 0 8px;">Scope</div><div style="font-size:14px;line-height:1.65;margin:0 0 24px;white-space:pre-wrap;">${esc(timeline.scope)}</div>` : ''}
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 8px;">
+    <tr><td style="${label}padding:0 0 10px;border-bottom:2px solid ${P.RULE};">Service</td><td align="right" style="${label}padding:0 0 10px;border-bottom:2px solid ${P.RULE};">Estimate</td></tr>
+    ${rows.map((r) => `<tr><td style="padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};"><div style="font-size:14px;font-weight:600;color:${P.INK_STRONG};">${esc(r.name)}</div>${r.note ? `<div style="font-size:12.5px;color:${P.INK_MUTED};margin-top:2px;">${esc(r.note)}</div>` : ''}</td>
+      <td align="right" style="padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};font-size:14px;font-weight:600;color:${P.INK_STRONG};white-space:nowrap;">${r.free ? 'Included' : money(r.price) + (r.recurring ? '<span style="font-weight:500;color:' + P.INK_MUTED + ';"> /mo</span>' : '')}</td></tr>`).join('')}
+    ${free ? '' : `
+    <tr><td align="right" style="padding:12px 16px 4px 0;font-size:13.5px;color:${P.INK_SECOND};">Estimated subtotal</td><td align="right" style="padding:12px 0 4px;font-size:14px;font-weight:600;">${money(subtotal)}</td></tr>
+    <tr><td align="right" style="padding:4px 16px 10px 0;font-size:13.5px;color:${P.INK_SECOND};">Sales tax (${+taxPct}%)</td><td align="right" style="padding:4px 0 10px;font-size:14px;font-weight:600;">${money(tax)}</td></tr>
+    <tr><td align="right" style="padding:12px 16px 0 0;border-top:2px solid ${P.RULE};font-size:15px;font-weight:800;color:${P.INK_STRONG};">Estimated total</td><td align="right" style="padding:12px 0 0;border-top:2px solid ${P.RULE};font-size:20px;font-weight:800;color:${P.INK_STRONG};">${money(subtotal + tax)}</td></tr>
+    ${monthly ? `<tr><td align="right" style="padding:8px 16px 0 0;font-size:13px;color:${P.INK_MUTED};">Plus monthly services</td><td align="right" style="padding:8px 0 0;font-size:13.5px;font-weight:600;">${money(monthly)} /mo + tax</td></tr>` : ''}`}
+  </table>
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 0;"><tr><td style="background:${P.PANEL};border-radius:12px;padding:16px 18px;">
+    <div style="${label}margin-bottom:6px;">Payment</div>
+    <div style="font-size:14px;color:${P.INK_STRONG};font-weight:600;">${esc(terms)}</div>
+    ${free ? '' : `<div style="font-size:12.5px;color:${P.INK_MUTED};margin-top:6px;line-height:1.55;">Pay in your customer portal by card, debit card or bank transfer. Credit cards add a 3% processing fee; debit cards and bank payments have no fee.</div>`}
+  </td></tr></table>
+  ${timeline.notes ? `<div style="${label}margin:24px 0 8px;">Notes</div><div style="font-size:14px;line-height:1.65;white-space:pre-wrap;">${esc(timeline.notes)}</div>` : ''}
+  <div style="margin-top:28px;padding-top:14px;border-top:2px solid ${P.RULE};font-size:12px;line-height:1.6;color:${P.INK_MUTED};">
+    <strong style="color:${P.INK_STRONG};">This is an estimate, not a contract.</strong> Your service agreement, sent to your customer portal to sign, sets the final price, sales tax, milestones and terms.
+    Questions? Call ${esc(docs.COMPANY.phone)} or email ${esc(docs.COMPANY.email)}.
+  </div>
+</div>`;
+    return docs.documentPage(`Project timeline · ${timeline.clientName || ''}`, inner);
 }
 
 function generateInvoicePDFHTML(invoice) {
-    const items = invoice.items || [];
-    const taxAmount = parseFloat(invoice.tax_amount || 0);
-    const discount = parseFloat(invoice.discount_amount || 0);
-    
-    const itemsHTML = items.map(item => `
-        <tr>
-            <td>${item.description}</td>
-            <td style="text-align: center;">${item.quantity || 1}</td>
-            <td style="text-align: right;">$${parseFloat(item.unit_price || item.amount).toLocaleString()}</td>
-            <td style="text-align: right; font-weight: bold;">$${parseFloat(item.amount).toLocaleString()}</td>
-        </tr>
-    `).join('');
-    
-    return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Invoice ${invoice.invoice_number}</title>
-            <style>
-                * { margin: 0; padding: 0; box-sizing: border-box; }
-                body { font-family: "Segoe UI", Arial, sans-serif; padding: 40px; }
-                .header { background: #22c55e; color: white; padding: 30px; margin-bottom: 30px; }
-                h1 { font-size: 32px; }
-                table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-                th { background: #f5f5f5; padding: 12px; text-align: left; font-size: 11px; text-transform: uppercase; }
-                td { padding: 12px; border-bottom: 1px solid #eee; }
-                .total { font-size: 24px; font-weight: bold; color: #22c55e; text-align: right; margin-top: 20px; }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h1>INVOICE</h1>
-                <p>#${invoice.invoice_number}</p>
-            </div>
-            <p><strong>Bill To:</strong> ${invoice.customer_name || 'Customer'}</p>
-            <p><strong>Email:</strong> ${invoice.customer_email || ''}</p>
-            <p><strong>Issue Date:</strong> ${new Date(invoice.issue_date).toLocaleDateString()}</p>
-            <p><strong>Due Date:</strong> ${new Date(invoice.due_date).toLocaleDateString()}</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Description</th>
-                        <th style="text-align: center;">Qty</th>
-                        <th style="text-align: right;">Unit Price</th>
-                        <th style="text-align: right;">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${itemsHTML}
-                </tbody>
-            </table>
-            <div style="text-align: right;">
-                <p><strong>Subtotal:</strong> $${parseFloat(invoice.subtotal).toLocaleString()}</p>
-                ${taxAmount > 0 ? `<p><strong>Tax (${invoice.tax_rate}%):</strong> $${taxAmount.toLocaleString()}</p>` : ''}
-                ${discount > 0 ? `<p><strong>Discount:</strong> -$${discount.toLocaleString()}</p>` : ''}
-                <p class="total">Total: $${parseFloat(invoice.total_amount).toLocaleString()}</p>
-            </div>
-        </body>
-        </html>
-    `;
+    // Same invoice document as the customer portal, the admin preview and the email.
+    const docs = require('./diamondback-documents.js');
+    return docs.documentPage(`Invoice ${invoice.invoice_number || ''}`,
+        docs.renderInvoiceHTML(invoice, invoice.items || [], {}));
 }
 
 // Revenue Analytics
@@ -9224,7 +8742,7 @@ app.get('/api/analytics/sources', authenticateToken, async (req, res) => {
     try {
         const sources = await pool.query(`
             SELECT 
-                COALESCE(source, 'Unknown') as source,
+                COALESCE(NULLIF(TRIM(source), ''), 'Not recorded') as source,
                 COUNT(*) as count,
                 COUNT(*) FILTER (WHERE is_customer = true) as converted,
                 ROUND(
@@ -9233,8 +8751,7 @@ app.get('/api/analytics/sources', authenticateToken, async (req, res) => {
                     2
                 ) as conversion_rate
             FROM leads
-            WHERE is_customer = FALSE
-            GROUP BY source
+            GROUP BY COALESCE(NULLIF(TRIM(source), ''), 'Not recorded')
             ORDER BY count DESC
         `);
         
@@ -10951,7 +10468,7 @@ app.post('/api/client/company/add-user', authenticateClient, async (req, res) =>
                         </tr>` : ''}
                         <tr>
                             <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:13px;color:#888;">Password</td>
-                            <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#FF6B35;font-family:monospace;text-align:right;">${tempPassword}</td>
+                            <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#7A5A18;font-family:monospace;text-align:right;">${tempPassword}</td>
                         </tr>
                     </table>
                 </div>
@@ -11110,7 +10627,7 @@ app.post('/api/client/company/user/:id/reset-password', authenticateClient, asyn
                         </tr>
                         <tr>
                             <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:13px;color:#888;">New Password</td>
-                            <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#FF6B35;font-family:monospace;text-align:right;">${newPassword}</td>
+                            <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#7A5A18;font-family:monospace;text-align:right;">${newPassword}</td>
                         </tr>
                     </table>
                 </div>
@@ -11635,7 +11152,7 @@ async function processSubscriptionWebhook(event) {
                                 </tr>
                                 <tr>
                                     <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:13px;color:#888;">Temporary Password</td>
-                                    <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#FF6B35;font-family:monospace;text-align:right;">
+                                    <td style="padding:8px 0;border-top:1px solid #e8e8e8;font-size:14px;font-weight:700;color:#7A5A18;font-family:monospace;text-align:right;">
                                         ${tempPassword}
                                     </td>
                                 </tr>
@@ -11646,12 +11163,12 @@ async function processSubscriptionWebhook(event) {
                             <strong>Security Notice:</strong> This is a temporary password. Please log in and change it immediately in your portal settings.
                         </p>
 
-                        <div style="background:#FF6B3511;border:2px solid #FF6B3533;border-radius:8px;padding:20px 24px;margin:28px 0;">
-                            <div style="font-size:15px;font-weight:800;color:#FF6B35;margin-bottom:8px;">📅 Next Step: Schedule Your Setup Call</div>
+                        <div style="background:#FBF6EA;border:1px solid #EAD9B0;border-radius:12px;padding:20px 24px;margin:28px 0;">
+                            <div style="font-size:15px;font-weight:800;color:#0A0A0B;margin-bottom:8px;">📅 Next Step: Schedule Your Setup Call</div>
                             <p style="font-size:13px;color:#555;margin:0 0 16px 0;line-height:1.7;">
                                 To activate your <strong>email sending, SMS messaging, and domain verification</strong>, you'll need a quick 15-minute setup call with our team. We'll get everything configured so you can start reaching leads from day one.
                             </p>
-                            <a href="${BASE_URL}/schedule.html?type=setup" style="display:inline-block;background:#FF6B35;color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:6px;">
+                            <a href="${BASE_URL}/schedule.html?type=setup" style="display:inline-block;background:#F4C87E;color:#0A0A0B;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.06em;padding:13px 24px;border-radius:10px;border:1px solid #E0B062;">
                                 📅 Book Your Setup Call →
                             </a>
                             <p style="font-size:11px;color:#888;margin:12px 0 0 0;">Takes 15 minutes. We handle everything — no technical knowledge required.</p>
@@ -13838,6 +13355,7 @@ app.get('/api/client/dashboard', authenticateClient, async (req, res) => {
                        (SELECT COUNT(*) FROM project_milestones WHERE project_id = cp.id AND status = 'completed') as completed_milestones
                 FROM client_projects cp
                 WHERE cp.lead_id = $1
+                  AND LOWER(COALESCE(cp.status,'')) NOT IN ('cancelled','canceled')
                 ORDER BY cp.created_at DESC
             `, [clientId]);
             projects = projectsResult.rows;
@@ -14560,8 +14078,12 @@ app.get('/api/admin/client-accounts', authenticateToken, async (req, res) => {
                 l.email,
                 l.company,
                 l.created_at,
-                l.client_last_login as last_login,
-                CASE WHEN l.client_password IS NOT NULL THEN TRUE ELSE FALSE END as is_active
+                GREATEST(l.portal_last_login, l.client_last_login) as last_login,
+                CASE WHEN l.client_password IS NOT NULL THEN TRUE ELSE FALSE END as is_active,
+                (SELECT COUNT(*)::int FROM client_projects cp
+                  WHERE cp.lead_id = l.id
+                    AND LOWER(COALESCE(cp.status,'')) NOT IN ('cancelled','canceled','completed')) as project_count,
+                (SELECT COUNT(*)::int FROM client_uploads cu WHERE cu.lead_id = l.id) as upload_count
             FROM leads l
             WHERE l.is_customer = TRUE
             ORDER BY l.created_at DESC
@@ -14677,7 +14199,10 @@ app.post('/api/admin/client-accounts/:leadId/grant-crm', authenticateToken, asyn
 
 // Reset client password
 app.post('/api/admin/client-accounts/:id/reset-password', authenticateToken, async (req, res) => {
-    const { newPassword } = req.body;
+    const { newPassword } = req.body || {};
+    if (!newPassword || String(newPassword).length < 8) {
+        return res.status(400).json({ success: false, message: 'Use a password of at least 8 characters.' });
+    }
     
     try {
         const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -14823,6 +14348,7 @@ app.get('/api/admin/client/:id/projects', authenticateToken, async (req, res) =>
                    (SELECT COUNT(*) FROM project_milestones WHERE project_id = cp.id AND status = 'completed') as completed_milestones
             FROM client_projects cp
             WHERE cp.lead_id = $1
+              AND LOWER(COALESCE(cp.status,'')) NOT IN ('cancelled','canceled')
             ORDER BY cp.created_at DESC
         `, [req.params.id]);
         
@@ -16927,138 +16453,27 @@ app.get('/api/client/invoice/:id/payment-link', authenticateClient, async (req, 
 // ==================== EMAIL HELPER (NO EMOJIS) ====================
 
 async function sendClientWelcomeEmail(email, name, temporaryPassword) {
-    const mailOptions = {
-        from: `"Diamondback Coding" <${process.env.EMAIL_USER}>`,
-        to: email,
-        subject: 'Welcome to Diamondback Coding Client Portal',
-        html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <style>
-                    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
-                    .container { max-width: 600px; margin: 0 auto; background: white; }
-                    .header { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; padding: 40px 30px; text-align: center; }
-                    .header h1 { margin: 0; font-size: 28px; font-weight: 600; }
-                    .header p { margin: 10px 0 0 0; opacity: 0.9; font-size: 14px; }
-                    .content { padding: 40px 30px; }
-                    .content h2 { color: #1f2937; font-size: 20px; margin: 0 0 20px 0; }
-                    .content p { color: #6b7280; line-height: 1.6; margin: 0 0 16px 0; }
-                    .credentials-box { background: #f9fafb; border-left: 4px solid #22c55e; padding: 24px; margin: 30px 0; border-radius: 8px; }
-                    .credentials-box h3 { margin: 0 0 20px 0; color: #22c55e; font-size: 16px; font-weight: 600; }
-                    .credential-item { margin: 0 0 16px 0; }
-                    .credential-item:last-child { margin-bottom: 0; }
-                    .credential-label { display: block; font-weight: 600; color: #6b7280; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-                    .credential-value { display: block; font-size: 15px; color: #111827; font-family: 'Courier New', Courier, monospace; background: white; padding: 10px 14px; border-radius: 6px; border: 1px solid #e5e7eb; }
-                    .warning-box { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 16px; border-radius: 8px; margin: 24px 0; }
-                    .warning-box strong { color: #78350f; }
-                    .btn-container { text-align: center; margin: 30px 0; }
-                    .btn { display: inline-block; background: #22c55e; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px; }
-                    .btn:hover { background: #16a34a; }
-                    .features { margin: 30px 0; }
-                    .features h3 { color: #1f2937; font-size: 18px; margin: 0 0 16px 0; }
-                    .features ul { margin: 0; padding: 0; list-style: none; }
-                    .features li { color: #6b7280; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
-                    .features li:last-child { border-bottom: none; }
-                    .features li strong { color: #1f2937; }
-                    .footer { background: #1f2937; color: #9ca3af; padding: 30px; text-align: center; font-size: 13px; }
-                    .footer p { margin: 0 0 8px 0; }
-                    .footer a { color: #22c55e; text-decoration: none; }
-                    .footer a:hover { text-decoration: underline; }
-                    .footer-copy { font-size: 11px; opacity: 0.7; margin-top: 20px; }
-                </style>
-            </head>
-            <body>
-                <div class="container">
-                    <div class="header">
-                        <h1>Welcome to Your Client Portal</h1>
-                        <p>Diamondback Coding</p>
-                    </div>
-                    
-                    <div class="content">
-                        <h2>Hi ${name},</h2>
-                        
-                        <p>
-                            Your client portal account has been successfully created. You can now track your projects, 
-                            view invoices, upload files, and communicate with our team through a secure online portal.
-                        </p>
-                        
-                        <div class="credentials-box">
-                            <h3>Login Credentials</h3>
-                            
-                            <div class="credential-item">
-                                <span class="credential-label">Portal URL</span>
-                                <span class="credential-value">https://diamondbackcoding.com/client_portal.html</span>
-                            </div>
-                            
-                            <div class="credential-item">
-                                <span class="credential-label">Email Address</span>
-                                <span class="credential-value">${email}</span>
-                            </div>
-                            
-                            <div class="credential-item">
-                                <span class="credential-label">Temporary Password</span>
-                                <span class="credential-value">${temporaryPassword}</span>
-                            </div>
-                        </div>
-                        
-                        <div class="warning-box">
-                            <strong>Important Security Notice</strong><br>
-                            Please change your password immediately after logging in for the first time. 
-                            Never share your login credentials with anyone.
-                        </div>
-                        
-                        <div class="btn-container">
-                            <a href="https://diamondbackcoding.com/client_portal.html" class="btn">
-                                Access Your Portal
-                            </a>
-                        </div>
-                        
-                        <div class="features">
-                            <h3>Portal Features</h3>
-                            <ul>
-                                <li><strong>Project Tracking</strong> — View real-time progress on your projects</li>
-                                <li><strong>Milestone Approvals</strong> — Review and approve completed work</li>
-                                <li><strong>Invoice Management</strong> — Access and download all your invoices</li>
-                                <li><strong>File Sharing</strong> — Upload and download project files securely</li>
-                                <li><strong>Support Tickets</strong> — Submit support requests directly</li>
-                            </ul>
-                        </div>
-                        
-                        <p style="margin-top: 30px;">
-                            If you have any questions or need assistance accessing your portal, 
-                            please don't hesitate to contact us.
-                        </p>
-                        
-                        <p style="margin-top: 24px;">
-                            <strong>Best regards,</strong><br>
-                            The Diamondback Coding Team
-                        </p>
-                    </div>
-                    
-                    <div class="footer">
-                        <p><strong>Diamondback Coding</strong></p>
-                        <p>15709 Spillman Ranch Loop, Austin, TX 78738</p>
-                        <p>
-                            <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a> | 
-                            <a href="tel:+19402178680">(940) 217-8680</a>
-                        </p>
-                        <p class="footer-copy">
-                            &copy; ${new Date().getFullYear()} Diamondback Coding. All rights reserved.
-                        </p>
-                    </div>
-                </div>
-            </body>
-            </html>
-        `
-    };
-
+    const E = emailDesign;
+    const html = E.layout({
+        preheader: 'Your Diamondback Coding customer portal is ready.',
+        eyebrow: 'Welcome aboard',
+        title: 'Your customer portal is ready.',
+        intro: `Hi ${E.esc(String(name || 'there').split(' ')[0])}, everything about your project lives in one place: agreements, invoices, payments, your timeline and messages with our team.`,
+        body: E.summary([['Email', email], ['Temporary password', temporaryPassword]]) +
+              E.callout('For security you will be asked to choose a new password the first time you sign in.', { tone: 'gold' }) +
+              E.features([
+                  { title: 'Project timeline', text: 'see each milestone as we complete it' },
+                  { title: 'Agreements and invoices', text: 'read, sign and pay in one place' },
+                  { title: 'Messages', text: 'talk to the team directly' },
+              ]),
+        cta: { url: `${BASE_URL}/customer_portal.html`, label: 'Sign in to your portal' },
+        reason: 'You received this because an account was created for you at Diamondback Coding.',
+    });
     try {
-        await transporter.sendMail(mailOptions);
+        await transporter.sendMail({ to: email, subject: 'Your Diamondback Coding customer portal is ready', html });
         console.log('[EMAIL] Welcome email sent to:', email);
     } catch (error) {
         console.error('[EMAIL] Failed to send welcome email:', error);
-        // Don't throw error - account creation should succeed even if email fails
     }
 }
 
@@ -17067,6 +16482,32 @@ async function sendClientWelcomeEmail(email, name, temporaryPassword) {
 // ========================================
 
 // Send follow-up email to a lead
+// Email designs: the list, and a preview that is byte-for-byte what sending
+// produces (same renderer, same inputs; only the unsubscribe link is a sample).
+app.get('/api/email-templates/designs', authenticateToken, (req, res) => {
+    res.json({ success: true, templates: marketingTemplates.list() });
+});
+app.post('/api/email-templates/preview', authenticateToken, async (req, res) => {
+    try {
+        const { template, leadId, subject, message, name, company } = req.body || {};
+        let lead = { name: name || 'Jordan Mills', company: company !== undefined ? company : 'Jordan Roofing', email: 'jordan@example.com' };
+        if (leadId) {
+            const r = await pool.query('SELECT id, name, email, company FROM leads WHERE id = $1', [leadId]);
+            if (r.rows[0]) lead = r.rows[0];
+        }
+        const out = marketingTemplates.render(template || 'custom', {
+            lead, subject, message,
+            unsubscribeUrl: `${BASE_URL}/api/unsubscribe/preview`,
+            schedulingUrl: SCHEDULING_URL,
+            bookingHTML: template === 'initial' ? generateBookingWidgetHTML(lead.email || '') : '',
+        });
+        res.json({ success: true, subject: out.subject, html: out.html });
+    } catch (e) {
+        console.error('[EMAIL PREVIEW]', e.message);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
 app.post('/api/follow-ups/:leadId/send-email', authenticateToken, async (req, res) => {
     try {
         const leadId = req.params.leadId;
@@ -17107,2137 +16548,24 @@ app.post('/api/follow-ups/:leadId/send-email', authenticateToken, async (req, re
         let emailSubject = subject;
         let emailBody = message;
         
-        // Use template if provided
-        if (template === 'initial') {
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Welcome to Diamondback Coding</title>
-</head>
-<body style="margin:0;padding:0;background-color:#F5F5F5;">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F5F5">
-<tr><td align="center" style="padding:40px 20px">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;max-width:600px;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
-
-<!-- Curved Header Section -->
-<tr><td style="background-color:#2C3E50;padding:60px 40px 70px 40px;text-align:center">
-<span style="color:#F59E0B;font-size:11px;font-weight:600;letter-spacing:2px;font-family:Arial,sans-serif;text-transform:uppercase;display:block;margin-bottom:12px">YOUR VISION. OUR CODE. ENDLESS POSSIBILITIES.</span>
-<span style="color:#F59E0B;font-size:12px;font-weight:600;letter-spacing:2.5px;font-family:Arial,sans-serif;text-transform:uppercase;display:block;margin-bottom:20px">Premium Web Development & CRM Solutions</span>
-<span style="color:#ffffff;font-size:36px;font-weight:300;letter-spacing:3px;font-family:Georgia,serif;font-style:italic;display:block">Diamondback Coding®</span>
-</td></tr>
-
-<!-- White curve overlap -->
-<tr><td style="background-color:#F5F5F5;padding:0">
-<div style="background-color:#ffffff;border-radius:50% 50% 0 0 / 30px 30px 0 0;height:30px;margin-top:-30px"></div>
-</td></tr>
-
-<!-- About Us Section -->
-<tr><td style="background-color:#ffffff;padding:40px 50px 50px 50px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" style="padding-bottom:25px">
-<span style="color:#2C3E50;font-size:32px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:-0.5px">Dear ${lead.name},</span>
-</td></tr>
-<tr><td align="center" style="padding-bottom:20px">
-<span style="color:#6B7280;font-size:15px;font-family:Arial,sans-serif;line-height:1.8;display:block;max-width:520px;margin:0 auto">
-My name is Taylor and I am the founder of Diamondback Coding, LLC, offering business solutions for custom website development, custom CRM (Customer Relationship Management) platforms, and search optimization to enhance online business communications and customer relationships.
-</span>
-</td></tr>
-<tr><td align="center" style="padding-bottom:20px">
-<span style="color:#6B7280;font-size:15px;font-family:Arial,sans-serif;line-height:1.8;display:block;max-width:520px;margin:0 auto">
-Our areas of focus include standardized packages and custom programming for websites, landing pages, CRMs, SEO (Search Engine Optimization), and monthly maintenance programs within a cloud-based environment.
-</span>
-</td></tr>
-<tr><td align="center" style="padding-bottom:35px">
-<span style="color:#6B7280;font-size:15px;font-family:Arial,sans-serif;line-height:1.8;display:block;max-width:520px;margin:0 auto">
-Our objective is to provide businesses with the best and most cost-effective website presentations to communicate your business services and/or products to grow your business, as well as CRM systems to manage customer leads and relationships.
-</span>
-</td></tr>
-
-<!-- Feature Cards in About Section -->
-<tr><td style="padding:20px 0">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" style="padding-bottom:15px">
-<span style="color:#F59E0B;font-size:14px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:0.5px;text-transform:uppercase;display:block;margin-bottom:8px">Our Focus</span>
-<span style="color:#2C3E50;font-size:18px;font-weight:600;font-family:Arial,sans-serif;display:block">Innovate Your Business</span>
-</td></tr>
-</table>
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px">
-<!-- Feature Row 1 -->
-<tr><td style="padding:12px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="40" valign="top">
-<div style="width:32px;height:32px;background-color:#F3F4F6;border-radius:50%;display:flex;align-items:center;justify-content:center">
-<span style="color:#F59E0B;font-size:18px;font-weight:700"></span>
-</div>
-</td>
-<td valign="middle" style="padding-left:15px">
-<span style="font-size:15px;color:#2C3E50;font-family:Arial,sans-serif;line-height:1.6">
-<strong>100% Ownership</strong> - You own your website and customer system with zero transaction fees
-</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Feature Row 2 -->
-<tr><td style="padding:12px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="40" valign="top">
-<div style="width:32px;height:32px;background-color:#F3F4F6;border-radius:50%;display:flex;align-items:center;justify-content:center">
-<span style="color:#F59E0B;font-size:18px;font-weight:700"></span>
-</div>
-</td>
-<td valign="middle" style="padding-left:15px">
-<span style="font-size:15px;color:#2C3E50;font-family:Arial,sans-serif;line-height:1.6">
-<strong>Custom Solutions</strong> - Built specifically for how your business operates
-</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Feature Row 3 -->
-<tr><td style="padding:12px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="40" valign="top">
-<div style="width:32px;height:32px;background-color:#F3F4F6;border-radius:50%;display:flex;align-items:center;justify-content:center">
-<span style="color:#F59E0B;font-size:18px;font-weight:700"></span>
-</div>
-</td>
-<td valign="middle" style="padding-left:15px">
-<span style="font-size:15px;color:#2C3E50;font-family:Arial,sans-serif;line-height:1.6">
-<strong>Local Support</strong> - We're right here in your area when you need us
-</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Feature Row 4 -->
-<tr><td style="padding:12px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="40" valign="top">
-<div style="width:32px;height:32px;background-color:#F3F4F6;border-radius:50%;display:flex;align-items:center;justify-content:center">
-<span style="color:#F59E0B;font-size:18px;font-weight:700"></span>
-</div>
-</td>
-<td valign="middle" style="padding-left:15px">
-<span style="font-size:15px;color:#2C3E50;font-family:Arial,sans-serif;line-height:1.6">
-<strong>No Transaction Fees</strong> - Stop losing up to 6% on every sale to your platform
-</span>
-</td>
-</tr>
-</table>
-</td></tr>
-</table>
-
-</td></tr>
-</table>
-</td></tr>
-
-<!-- Curved transition to services -->
-<tr><td style="background-color:#ffffff;padding:0">
-<div style="background-color:#F5F5F5;border-radius:50% 50% 0 0 / 30px 30px 0 0;height:30px"></div>
-</td></tr>
-
-<!-- Our Services Section -->
-<tr><td style="background-color:#F5F5F5;padding:30px 50px 50px 50px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" style="padding-bottom:40px">
-<span style="color:#2C3E50;font-size:32px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:-0.5px">Our Services</span>
-</td></tr>
-</table>
-
-<!-- Service Cards -->
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<!-- Service 1 -->
-<td width="33.33%" valign="top" style="padding:0 8px">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:12px;width:100%;box-shadow:0 2px 8px rgba(0,0,0,0.06);border-top:4px solid #F59E0B">
-<tr><td style="padding:30px 20px;text-align:center">
-<div style="width:60px;height:60px;background-color:#F59E0B;border-radius:50%;margin:0 auto 20px auto;line-height:60px;text-align:center">
-<span style="color:#ffffff;font-size:28px;font-weight:900;font-family:Arial,sans-serif">1</span>
-</div>
-<span style="color:#2C3E50;font-size:16px;font-weight:700;font-family:Arial,sans-serif;display:block;margin-bottom:10px">Web Development</span>
-<span style="color:#6B7280;font-size:13px;font-family:Arial,sans-serif;line-height:1.6;display:block">Custom websites and landing pages built to convert</span>
-</td></tr>
-</table>
-</td>
-
-<!-- Service 2 -->
-<td width="33.33%" valign="top" style="padding:0 8px">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#F59E0B;border-radius:12px;width:100%;box-shadow:0 4px 12px rgba(245,158,11,0.4)">
-<tr><td style="padding:30px 20px;text-align:center">
-<div style="width:60px;height:60px;background-color:#ffffff;border-radius:50%;margin:0 auto 20px auto;line-height:60px;text-align:center">
-<span style="color:#F59E0B;font-size:28px;font-weight:900;font-family:Arial,sans-serif">2</span>
-</div>
-<span style="color:#ffffff;font-size:16px;font-weight:700;font-family:Arial,sans-serif;display:block;margin-bottom:10px">CRM Solutions</span>
-<span style="color:#ffffff;font-size:13px;font-family:Arial,sans-serif;line-height:1.6;display:block">Track leads and manage customer relationships</span>
-</td></tr>
-</table>
-</td>
-
-<!-- Service 3 -->
-<td width="33.33%" valign="top" style="padding:0 8px">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:12px;width:100%;box-shadow:0 2px 8px rgba(0,0,0,0.06);border-top:4px solid #F59E0B">
-<tr><td style="padding:30px 20px;text-align:center">
-<div style="width:60px;height:60px;background-color:#F59E0B;border-radius:50%;margin:0 auto 20px auto;line-height:60px;text-align:center">
-<span style="color:#ffffff;font-size:28px;font-weight:900;font-family:Arial,sans-serif">3</span>
-</div>
-<span style="color:#2C3E50;font-size:16px;font-weight:700;font-family:Arial,sans-serif;display:block;margin-bottom:10px">SEO & Support</span>
-<span style="color:#6B7280;font-size:13px;font-family:Arial,sans-serif;line-height:1.6;display:block">Rank higher and keep your site running smooth</span>
-</td></tr>
-</table>
-</td>
-</tr>
-</table>
-
-</td></tr>
-
-<!-- CTA Section -->
-<tr><td style="background-color:#F5F5F5;padding:40px 50px">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#2C3E50;border-radius:12px">
-<tr><td style="padding:40px 35px;text-align:center">
-<span style="color:#ffffff;font-size:24px;font-weight:700;font-family:Arial,sans-serif;display:block;margin-bottom:15px;line-height:1.3">Ready to Transform Your Business?</span>
-<span style="color:#E5E7EB;font-size:15px;font-family:Arial,sans-serif;display:block;margin-bottom:25px;line-height:1.6">Let's discuss how we can help you grow with a custom web solution</span>
-<table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto">
-<tr><td style="background-color:#F59E0B;border-radius:6px;padding:14px 40px">
-<a href="${SCHEDULING_URL}" style="color:#000000;font-size:15px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif;display:block">Schedule a Call</a>
-</td></tr>
-</table>
-</td></tr>
-</table>
-</td></tr>
-
-<!-- Contact Info -->
-<tr><td style="background-color:#F5F5F5;padding:30px 50px 40px 50px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:12px">
-<tr><td style="padding:30px;text-align:center">
-<span style="color:#2C3E50;font-size:16px;font-weight:700;font-family:Arial,sans-serif;display:block;margin-bottom:15px">Contact Us</span>
-<span style="color:#6B7280;font-size:14px;font-family:Arial,sans-serif;line-height:2;display:block">
-<strong>Phone:</strong> <a href="tel:+19402178680" style="color:#F59E0B;text-decoration:none">(940) 217-8680</a><br>
-<strong>Email:</strong> <a href="mailto:contact@diamondbackcoding.com" style="color:#F59E0B;text-decoration:none">contact@diamondbackcoding.com</a><br>
-<strong>Web:</strong> <a href="https://www.diamondbackcoding.com" style="color:#F59E0B;text-decoration:none">www.diamondbackcoding.com</a><br>
-<strong>Address:</strong> 5000 Plaza on the Lake, Suite 100 PMB 2017<br>Austin, TX 78746
-</span>
-</td></tr>
-</table>
-</td></tr>
-
-${generateBookingWidgetHTML(lead.email)}
-
-<!-- Footer -->
-<tr><td style="background-color:#2C3E50;padding:35px 40px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" style="padding-bottom:20px">
-<table cellpadding="0" cellspacing="0" border="0" style="display:inline-block">
-<tr>
-<td style="padding:0 15px">
-<a href="https://instagram.com/diamondbackcoding" style="color:#F59E0B;font-size:13px;font-weight:600;text-decoration:none;font-family:Arial,sans-serif">Instagram</a>
-</td>
-<td style="padding:0 15px;color:#6B7280">|</td>
-<td style="padding:0 15px">
-<a href="https://facebook.com/diamondbackcoding" style="color:#F59E0B;font-size:13px;font-weight:600;text-decoration:none;font-family:Arial,sans-serif">Facebook</a>
-</td>
-<td style="padding:0 15px;color:#6B7280">|</td>
-<td style="padding:0 15px">
-<a href="https://twitter.com/diamondbackcoding" style="color:#F59E0B;font-size:13px;font-weight:600;text-decoration:none;font-family:Arial,sans-serif">Twitter</a>
-</td>
-</tr>
-</table>
-</td></tr>
-<tr><td align="center" style="font-size:11px;color:#9CA3AF;padding:0 0 12px 0;font-family:Arial,sans-serif">
-<a href="${unsubUrl}" style="color:#9CA3AF;text-decoration:underline">Unsubscribe</a> | <a href="https://diamondbackcoding.com/preferences" style="color:#9CA3AF;text-decoration:underline">Update Preferences</a>
-</td></tr>
-<tr><td align="center" style="font-size:11px;color:#E5E7EB;font-family:Arial,sans-serif;line-height:1.8">
-<strong>Diamondback Coding, LLC</strong><br>
-5000 Plaza on the Lake, Suite 100 PMB 2017 · Austin, TX 78746
-</td></tr>
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-        
-        // For valentinessale template (PINK), use complete standalone HTML
-        } else if (template === 'valentinessale') {
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>25% OFF Valentine's Day Sale</title>
-</head>
-<body style="margin:0;padding:0;background-color:#FF6B9D">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FF6B9D">
-<tr><td align="center" style="padding:0">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background:#FF6B9D;max-width:600px">
-
-<tr><td align="center" style="padding:20px 30px 10px 30px;background:#FF6B9D">
-<span style="color:#ffffff;font-size:28px;font-weight:400;letter-spacing:1px;font-family:Georgia,serif;font-style:italic">Diamondback Coding®</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 15px 30px;background:#FF6B9D">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#FFD93D;border-radius:25px">
-<tr><td style="padding:10px 30px">
-<span style="color:#FF6B9D;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:1.2px;font-family:Arial,sans-serif">OUR BIGGEST SALE OF THE YEAR</span>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:15px 15px;background:#FF6B9D">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="12%" valign="top" style="padding-top:10px" align="center">
-<div style="width:30px;height:30px;background:#FFD93D;opacity:0.4;border-radius:50%"></div>
-</td>
-<td width="76%" align="center">
-<div style="font-size:90px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:0.85;text-align:center;margin:0;padding:0">25% OFF</div>
-</td>
-<td width="12%" valign="top" style="padding-top:10px" align="center">
-<div style="width:30px;height:30px;background:#6BCFFF;opacity:0.4;border-radius:50%"></div>
-</td>
-</tr>
-<tr>
-<td width="12%" valign="middle" align="center">
-<div style="width:32px;height:32px;background:#A0E7E5;opacity:0.4;border-radius:50%"></div>
-</td>
-<td width="76%" align="center">
-<div style="font-size:90px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:0.85;text-align:center;margin:0;padding:0">25% OFF</div>
-</td>
-<td width="12%" valign="middle" align="center">
-<div style="width:30px;height:30px;background:#FFABAB;opacity:0.4;border-radius:50%"></div>
-</td>
-</tr>
-<tr>
-<td width="12%" valign="middle" align="center">
-<div style="width:32px;height:32px;background:#FFD93D;opacity:0.35;border-radius:50%"></div>
-</td>
-<td width="76%" align="center">
-<div style="font-size:90px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:0.85;text-align:center;margin:0;padding:0">25% OFF</div>
-</td>
-<td width="12%" valign="middle" align="center">
-<div style="width:32px;height:32px;background:#B4F8C8;opacity:0.4;border-radius:50%"></div>
-</td>
-</tr>
-<tr>
-<td width="12%" valign="bottom" style="padding-bottom:10px" align="center">
-<div style="width:34px;height:34px;background:#FFA8E2;opacity:0.4;border-radius:50%"></div>
-</td>
-<td width="76%" align="center">
-<div style="font-size:90px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:0.85;text-align:center;margin:0;padding:0">25% OFF</div>
-</td>
-<td width="12%" valign="bottom" style="padding-bottom:10px" align="center">
-<div style="width:30px;height:30px;background:#6BCFFF;opacity:0.35;border-radius:50%"></div>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:20px 40px 12px 40px;background:#FF6B9D">
-<span style="color:#ffffff;font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:1px;font-family:Arial Black,Arial,sans-serif;display:block;line-height:1.2;text-align:center">EVERYTHING 25% OFF</span>
-<span style="color:#ffffff;font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:1px;font-family:Arial Black,Arial,sans-serif;display:block;line-height:1.2;text-align:center">FOR VALENTINE'S DAY!</span>
-</td></tr>
-
-<tr><td style="padding:0 40px 12px 40px;background:#FF6B9D">
-<span style="color:#ffffff;font-size:12px;font-family:Arial,sans-serif;display:block;line-height:1.4;text-align:center">Show your business some love:</span>
-<span style="color:#ffffff;font-size:12px;font-family:Arial,sans-serif;display:block;line-height:1.4;text-align:center">Our <strong style="font-weight:700">biggest sale of the year</strong> is here.</span>
-</td></tr>
-
-<tr><td style="padding:0 40px 15px 40px;background:#FF6B9D">
-<span style="color:#ffffff;font-size:12px;font-weight:400;font-family:Arial,sans-serif;letter-spacing:0.5px;text-align:center;display:block">USE CODE <strong style="font-weight:900;font-size:14px;letter-spacing:1px">VALENTINE25</strong></span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 40px 30px 40px;background:#FF6B9D">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#FFD93D;border-radius:40px;border:3px solid #ffffff">
-<tr><td style="padding:14px 50px">
-<a href="https://diamondbackcoding.com/contact.html" style="color:#FF6B9D;font-size:15px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:1.3px;font-family:Arial Black,Arial,sans-serif;display:block">SHOP NOW</a>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:0;background:#6BCFFF;height:30px"></td></tr>
-
-<tr><td style="background:#6BCFFF;padding:25px 40px 30px 40px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-<tr><td align="center" style="font-size:11px;line-height:1.5;color:#ffffff;padding:0 0 18px 0;font-family:Arial,sans-serif">
-Not valid on subscribe & save orders. Offer applies 2/1 - 2/14, 2026 only.<br>
-New clients only. 25% discount applies to initial project quote.
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 18px 0">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td style="padding:0 15px">
-<a href="https://instagram.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Instagram</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #ffffff">
-<a href="https://facebook.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Facebook</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #ffffff">
-<a href="https://twitter.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Twitter</a>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0 0 6px 0;font-family:Arial,sans-serif">
-No longer want to receive these emails? <a href="${unsubUrl}" style="color:#ffffff;text-decoration:underline;font-weight:400">Unsubscribe</a>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0;font-family:Arial,sans-serif;line-height:1.5">
-<strong>Diamondback Coding</strong> · 15709 Spillman Ranch Loop, Austin, TX 78738<br>
-<a href="tel:+19402178680" style="color:#ffffff;text-decoration:none">940-217-8680</a> | <a href="mailto:hello@diamondbackcoding.com" style="color:#ffffff;text-decoration:none">hello@diamondbackcoding.com</a>
-</td></tr>
-
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-        // For springsale template, use complete standalone HTML
-        } else if (template === 'springsale') {
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spring Sale - 25% OFF</title>
-</head>
-<body style="margin:0;padding:0;background-color:#FFF8E7">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFF8E7">
-<tr><td align="center" style="padding:0">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background:#FFF8E7;max-width:600px">
-
-<tr><td align="center" style="padding:20px 30px 15px 30px;background:#FFF8E7">
-<span style="color:#2D5F5D;font-size:30px;font-weight:600;letter-spacing:2px;font-family:Georgia,serif;font-style:italic">Diamondback Coding®</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 18px 30px;background:#FFF8E7">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#2D5F5D;border-radius:25px">
-<tr><td style="padding:9px 28px">
-<span style="color:#FFD93D;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1.8px;font-family:Arial,sans-serif"> Spring Event </span>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:10px 30px 18px 30px;background:#FFF8E7">
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#98D8C8;border-radius:20px">
-<tr><td style="padding:25px 20px">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="15%" align="center" valign="middle">
-<span style="font-size:35px"></span>
-</td>
-<td width="70%" align="center" valign="middle">
-<div style="text-align:center">
-<div style="font-size:72px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:-3px;color:#2D5F5D;line-height:0.85;margin:0;padding:0">25%</div>
-<div style="font-size:44px;font-weight:900;font-family:Arial Black,Arial,sans-serif;letter-spacing:6px;color:#ffffff;line-height:1;margin:5px 0 0 0">OFF</div>
-</div>
-</td>
-<td width="15%" align="center" valign="middle">
-<span style="font-size:35px"></span>
-</td>
-</tr>
-</table>
-
-<div style="margin:12px auto 10px auto;width:150px;height:2px;background:#ffffff;border-radius:2px;opacity:0.7"></div>
-
-<div style="text-align:center">
-<span style="font-size:14px;font-weight:700;color:#2D5F5D;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:1.2px">Everything Spring</span>
-</div>
-
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:18px 40px 18px 40px;background:#FFF8E7">
-<span style="color:#2D5F5D;font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:1.2px;font-family:Arial Black,Arial,sans-serif;display:block;line-height:1.3;margin-bottom:8px">Celebrate The Season!</span>
-<span style="color:#5A7C7A;font-size:14px;font-family:Arial,sans-serif;line-height:1.5;display:block">Fresh solutions are blooming! Enjoy <strong style="font-weight:700">25% off everything</strong> in our collection.</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 20px 30px;background:#FFF8E7">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:15px;width:90%">
-<tr><td style="padding:20px 25px">
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr><td align="center" style="padding-bottom:10px">
-<span style="color:#2D5F5D;font-size:13px;font-weight:900;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px"> Pick Your Solution Vibe </span>
-</td></tr>
-<tr>
-<td style="padding:8px 12px" align="center" width="25%">
-<div style="text-align:center">
-<span style="font-size:40px"></span>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#F7B5CA;font-family:Arial,sans-serif;text-transform:uppercase">Web Dev</span>
-</div>
-</div>
-</td>
-
-<td style="padding:8px 12px" align="center" width="25%">
-<div style="text-align:center">
-<span style="font-size:40px"></span>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#FFD93D;font-family:Arial,sans-serif;text-transform:uppercase">CRM</span>
-</div>
-</div>
-</td>
-
-<td style="padding:8px 12px" align="center" width="25%">
-<div style="text-align:center">
-<span style="font-size:40px"></span>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#98D8C8;font-family:Arial,sans-serif;text-transform:uppercase">Mobile</span>
-</div>
-</div>
-</td>
-
-<td style="padding:8px 12px" align="center" width="25%">
-<div style="text-align:center">
-<span style="font-size:40px"></span>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#E6B8D5;font-family:Arial,sans-serif;text-transform:uppercase">Speed</span>
-</div>
-</div>
-</td>
-</tr>
-</table>
-
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 40px 22px 40px;background:#FFF8E7">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#F7B5CA;border-radius:50px">
-<tr><td style="padding:15px 55px">
-<a href="https://diamondbackcoding.com/contact.html" style="color:#ffffff;font-size:15px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:1.8px;font-family:Arial Black,Arial,sans-serif;display:block">Shop Spring Sale</a>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td style="background:#98D8C8;padding:22px 35px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-<tr><td align="center" style="font-size:10px;line-height:1.5;color:#2D5F5D;padding:0 0 16px 0;font-family:Arial,sans-serif">
-Not valid on subscribe & save orders. Offer applies 3/1 - 4/15, 2026 only.<br>
-New clients only. 25% discount applies to initial project quote.
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 16px 0">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td style="padding:0 15px">
-<a href="https://instagram.com/diamondbackcoding" style="color:#2D5F5D;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Instagram</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #2D5F5D">
-<a href="https://facebook.com/diamondbackcoding" style="color:#2D5F5D;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Facebook</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #2D5F5D">
-<a href="https://twitter.com/diamondbackcoding" style="color:#2D5F5D;text-decoration:none;font-size:13px;font-weight:700;font-family:Arial,sans-serif">Twitter</a>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#2D5F5D;padding:0 0 6px 0;font-family:Arial,sans-serif">
-<a href="${unsubUrl}" style="color:#2D5F5D;text-decoration:underline;font-weight:600">Unsubscribe</a>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#2D5F5D;padding:0;font-family:Arial,sans-serif;line-height:1.5">
-<strong>Diamondback Coding</strong> · 15709 Spillman Ranch Loop, Austin, TX 78738<br>
-<a href="tel:+19402178680" style="color:#2D5F5D;text-decoration:none">940-217-8680</a> | <a href="mailto:hello@diamondbackcoding.com" style="color:#2D5F5D;text-decoration:none">hello@diamondbackcoding.com</a>
-</td></tr>
-
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-        
-        // For blackfriday template, use complete standalone HTML
-        } else if (template === 'blackfriday') {
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            const year = new Date().getFullYear();
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>25% OFF Black Friday Sale</title>
-</head>
-<body style="margin:0;padding:0;background-color:#000000">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#000000">
-<tr><td align="center" style="padding:0">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background:#000000;max-width:600px">
-
-<tr><td align="center" style="padding:40px 20px 20px 20px">
-<span style="color:#fff;font-size:36px;font-weight:400;letter-spacing:1px;font-family:Georgia,serif;font-style:italic">Diamondback Coding®</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 20px 30px 20px">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#DBEAFE;border-radius:35px">
-<tr><td style="padding:15px 45px">
-<span style="color:#1E40AF;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;font-family:Arial,sans-serif">OUR BIGGEST SALE OF THE YEAR</span>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:20px 20px">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center">
-<div style="text-align:center;line-height:0.85">
-<div style="font-size:130px;font-weight:900;font-family:'Arial Black',Arial,sans-serif;letter-spacing:-3px;white-space:nowrap;color:#fff">25% OFF</div>
-<div style="font-size:130px;font-weight:900;font-family:'Arial Black',Arial,sans-serif;letter-spacing:-3px;white-space:nowrap;color:transparent;-webkit-text-stroke:3px #fff;-moz-text-stroke:3px #fff;text-stroke:3px #fff">25% OFF</div>
-<div style="font-size:130px;font-weight:900;font-family:'Arial Black',Arial,sans-serif;letter-spacing:-3px;white-space:nowrap;color:transparent;-webkit-text-stroke:3px #fff;-moz-text-stroke:3px #fff;text-stroke:3px #fff">25% OFF</div>
-<div style="font-size:130px;font-weight:900;font-family:'Arial Black',Arial,sans-serif;letter-spacing:-3px;white-space:nowrap;color:transparent;-webkit-text-stroke:3px #fff;-moz-text-stroke:3px #fff;text-stroke:3px #fff">25% OFF</div>
-</div>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:40px 30px 20px 30px">
-<span style="color:#fff;font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;font-family:'Arial Black',Arial,sans-serif;display:block;line-height:1.2">EVERYTHING 25% OFF</span>
-<span style="color:#fff;font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:1.5px;font-family:'Arial Black',Arial,sans-serif;display:block;line-height:1.2">FOR BLACK FRIDAY!</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 40px 20px 40px">
-<span style="color:#fff;font-size:14px;font-family:Arial,sans-serif;display:block;line-height:1.6">Time to upgrade your business:</span>
-<span style="color:#fff;font-size:14px;font-family:Arial,sans-serif;display:block;line-height:1.6">Our <strong style="font-weight:700">biggest sale of the year</strong> is here.</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 25px 0">
-<span style="color:#fff;font-size:14px;font-weight:400;font-family:Arial,sans-serif;letter-spacing:0.5px">USE CODE <strong style="font-weight:900;font-size:16px;letter-spacing:1.5px">BLACKFRIDAY25</strong></span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 60px 0">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#FF4057;border-radius:45px;border:5px solid #fff">
-<tr><td style="padding:16px 60px">
-<a href="https://diamondbackcoding.com/contact.html" style="color:#fff;font-size:18px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:2px;font-family:'Arial Black',Arial,sans-serif">SHOP NOW</a>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:0;line-height:0;margin:0">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td style="background:#000000;height:80px">
-<svg width="600" height="80" viewBox="0 0 600 80" preserveAspectRatio="none" style="display:block;width:100%">
-<path d="M 0,40 Q 150,10 300,40 Q 450,70 600,40 L 600,80 L 0,80 Z" fill="#FFEB3B"/>
-</svg>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td style="background:#FFEB3B;padding:35px 40px 40px 40px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-<tr><td align="center" style="font-size:13px;line-height:1.7;color:#000;padding:0 0 25px 0;font-family:Arial,sans-serif">
-Not valid on subscribe & save orders. Offer applies 11/20 - 12/3, 2026 only.<br>
-New clients only. 25% discount applies to initial project quote.
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 20px 0">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td style="padding:0 15px">
-<a href="https://instagram.com/diamondbackcoding" style="color:#000;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Instagram</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #000">
-<a href="https://facebook.com/diamondbackcoding" style="color:#000;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Facebook</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #000">
-<a href="https://twitter.com/diamondbackcoding" style="color:#000;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Twitter</a>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="font-size:13px;color:#000;padding:0 0 8px 0;font-family:Arial,sans-serif">
-No longer want to receive these emails? <a href="${unsubUrl}" style="color:#000;text-decoration:underline;font-weight:700">Unsubscribe</a>
-</td></tr>
-
-<tr><td align="center" style="font-size:13px;color:#000;padding:0;font-family:Arial,sans-serif;line-height:1.6">
-<strong>Diamondback Coding</strong> · 15709 Spillman Ranch Loop, Austin, TX 78738<br>
-<a href="tel:+19402178680" style="color:#000;text-decoration:none">940-217-8680</a> | <a href="mailto:hello@diamondbackcoding.com" style="color:#000;text-decoration:none">hello@diamondbackcoding.com</a>
-</td></tr>
-
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-        
-        // For initialsale template, use complete standalone HTML
-        } else if (template === 'initialsale') {
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            const year = new Date().getFullYear();
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spring Sale - 25% OFF All Services | Diamondback Coding</title>
-</head>
-<body style="margin:0;padding:0;background-color:#06B6D4">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#06B6D4">
-<tr><td align="center" style="padding:15px 0">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#06B6D4;max-width:600px">
-
-<tr><td align="center" style="padding:30px 30px 15px 30px;background-color:#06B6D4">
-<span style="color:#ffffff;font-size:36px;font-weight:400;letter-spacing:1.5px;font-family:Georgia,serif;font-style:italic">Diamondback Coding®</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 25px 30px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td style="padding-right:15px">
-<div style="width:100px;height:2px;background-color:#FEF3C7"></div>
-</td>
-<td>
-<span style="color:#ffffff;font-size:11px;font-weight:600;letter-spacing:2.5px;font-family:Arial,sans-serif;text-transform:uppercase">Web Development • CRM Solutions</span>
-</td>
-<td style="padding-left:15px">
-<div style="width:100px;height:2px;background-color:#FEF3C7"></div>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 25px 30px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#EC4899;border-radius:35px;border:4px solid #FEF3C7">
-<tr><td style="padding:14px 40px">
-<span style="color:#FEF3C7;font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:2.2px;font-family:Arial,sans-serif">Limited Time: Ends April 30</span>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:25px 30px;background-color:#06B6D4">
-<div style="font-size:90px;font-weight:900;font-family:'Arial Black',Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:1;text-align:center;text-shadow:6px 6px 0px rgba(251,113,133,0.65)">25% OFF</div>
-</td></tr>
-
-<tr><td align="center" style="padding:20px 40px 10px 40px;background-color:#06B6D4">
-<span style="color:#ffffff;font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:1.4px;font-family:'Arial Black',Arial,sans-serif;display:block;line-height:1.4">Save Big on Premium Solutions</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 45px 15px 45px;background-color:#06B6D4">
-<span style="color:#ffffff;font-size:15px;font-family:Arial,sans-serif;line-height:1.7;display:block">
-Transform your business with cutting-edge development and CRM solutions. <strong style="font-weight:900;color:#FEF3C7">Save 25% on all new projects</strong> started before April 30, 2026.
-</span>
-</td></tr>
-
-<tr><td align="center" style="padding:0 50px 30px 50px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:12px;width:100%;max-width:480px">
-<tr><td style="padding:15px 25px">
-<span style="color:#1F2937;font-size:11px;font-family:Arial,sans-serif;line-height:1.6;display:block;text-align:center">
-<strong>Discount applies to one service:</strong><br>
-25% off per user for CRM Solution <em>OR</em> 25% off Website Development<br>
-Valid for all packages. Choose one option per customer.
-</span>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 30px 30px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:20px;width:100%;max-width:530px">
-<tr><td style="padding:30px 35px">
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr><td align="center" style="padding-bottom:22px">
-<span style="color:#EC4899;font-size:15px;font-weight:900;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:2px">Why Choose Us</span>
-</td></tr>
-
-<tr><td style="padding:15px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="70" valign="top" align="center">
-<table cellpadding="0" cellspacing="0" border="0" style="width:55px;height:55px;background-color:#A5F3FC;border-radius:50%">
-<tr><td align="center" valign="middle">
-<span style="font-size:28px;color:#0891B2"></span>
-</td></tr>
-</table>
-</td>
-<td valign="middle" style="padding-left:18px">
-<span style="font-size:17px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.5">Fast Project Kickoff</span>
-<span style="font-size:14px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.5;margin-top:5px">Get started with our streamlined onboarding process</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:15px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="70" valign="top" align="center">
-<table cellpadding="0" cellspacing="0" border="0" style="width:55px;height:55px;background-color:#FBCFE8;border-radius:50%">
-<tr><td align="center" valign="middle">
-<span style="font-size:28px;color:#BE185D"></span>
-</td></tr>
-</table>
-</td>
-<td valign="middle" style="padding-left:18px">
-<span style="font-size:17px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.5">Dedicated Support Team</span>
-<span style="font-size:14px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.5;margin-top:5px">Direct access to developers and account managers</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td style="padding:15px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="70" valign="top" align="center">
-<table cellpadding="0" cellspacing="0" border="0" style="width:55px;height:55px;background-color:#FED7AA;border-radius:50%">
-<tr><td align="center" valign="middle">
-<span style="font-size:28px;color:#C2410C"></span>
-</td></tr>
-</table>
-</td>
-<td valign="middle" style="padding-left:18px">
-<span style="font-size:17px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.5">Professional Results</span>
-<span style="font-size:14px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.5;margin-top:5px">Cutting-edge solutions built to scale with your business</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 30px 30px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;border-radius:20px;width:100%;max-width:530px">
-<tr><td style="padding:30px 30px">
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr><td align="center" style="padding-bottom:22px" colspan="4">
-<span style="color:#EC4899;font-size:15px;font-weight:900;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:2px">All Services 25% Off</span>
-</td></tr>
-<tr>
-<td style="padding:12px 15px" align="center" width="25%">
-<table cellpadding="0" cellspacing="0" border="0" style="width:65px;height:65px;background-color:#A5F3FC;border-radius:16px">
-<tr><td align="center" valign="middle">
-<span style="font-size:32px"></span>
-</td></tr>
-</table>
-<div style="margin-top:12px">
-<span style="font-size:11px;font-weight:700;color:#0891B2;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.6px">Web Dev</span>
-</div>
-</td>
-
-<td style="padding:12px 15px" align="center" width="25%">
-<table cellpadding="0" cellspacing="0" border="0" style="width:65px;height:65px;background-color:#FBCFE8;border-radius:16px">
-<tr><td align="center" valign="middle">
-<span style="font-size:32px"></span>
-</td></tr>
-</table>
-<div style="margin-top:12px">
-<span style="font-size:11px;font-weight:700;color:#BE185D;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.6px">CRM</span>
-</div>
-</td>
-
-<td style="padding:12px 15px" align="center" width="25%">
-<table cellpadding="0" cellspacing="0" border="0" style="width:65px;height:65px;background-color:#FED7AA;border-radius:16px">
-<tr><td align="center" valign="middle">
-<span style="font-size:32px"></span>
-</td></tr>
-</table>
-<div style="margin-top:12px">
-<span style="font-size:11px;font-weight:700;color:#C2410C;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.6px">Mobile</span>
-</div>
-</td>
-
-<td style="padding:12px 15px" align="center" width="25%">
-<table cellpadding="0" cellspacing="0" border="0" style="width:65px;height:65px;background-color:#FEF9C3;border-radius:16px">
-<tr><td align="center" valign="middle">
-<span style="font-size:32px"></span>
-</td></tr>
-</table>
-<div style="margin-top:12px">
-<span style="font-size:11px;font-weight:700;color:#CA8A04;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:0.6px">Speed</span>
-</div>
-</td>
-</tr>
-</table>
-
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 30px 25px 30px;background-color:#06B6D4">
-<table cellpadding="0" cellspacing="0" border="0" style="background-color:#EC4899;border-radius:50px">
-<tr><td style="padding:22px 75px">
-<a href="${SCHEDULING_URL}" style="color:#ffffff;font-size:18px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:2.2px;font-family:'Arial Black',Arial,sans-serif;display:block">Schedule Your Consultation</a>
-</td></tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="padding:0 40px 30px 40px;background-color:#06B6D4">
-<span style="color:#ffffff;font-size:13px;font-family:Arial,sans-serif;line-height:1.6">
-Not ready yet? <a href="https://diamondbackcoding.com/contact.html" style="color:#FEF3C7;font-weight:700;text-decoration:underline">Schedule a free consultation</a>
-</span>
-</td></tr>
-
-<tr><td style="background-color:#FB923C;padding:35px 45px">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-<tr><td align="center" style="font-size:11px;line-height:1.7;color:#ffffff;padding:0 0 25px 0;font-family:Arial,sans-serif;font-weight:600">
-Limited Time Offer: Valid February 9 - April 30, 2026<br>
-New clients only. 25% discount applies to initial project quote. Terms apply.
-</td></tr>
-
-<tr><td align="center" style="padding:0 0 25px 0">
-<table cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td style="padding:0 15px">
-<a href="https://instagram.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Instagram</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #ffffff">
-<a href="https://facebook.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Facebook</a>
-</td>
-<td style="padding:0 15px;border-left:2px solid #ffffff">
-<a href="https://twitter.com/diamondbackcoding" style="color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;font-family:Arial,sans-serif">Twitter</a>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0 0 12px 0;font-family:Arial,sans-serif">
-No longer want to receive these emails? <a href="${unsubUrl}" style="color:#ffffff;text-decoration:underline">Unsubscribe</a> | <a href="https://diamondbackcoding.com/preferences" style="color:#ffffff;text-decoration:underline">Update Preferences</a>
-</td></tr>
-
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0;font-family:Arial,sans-serif;line-height:1.7">
-<strong>Diamondback Coding</strong> · Web Development & CRM Solutions<br>
-15709 Spillman Ranch Loop · Austin, TX 78738<br>
-<a href="tel:+19402178680" style="color:#ffffff;text-decoration:none">940-217-8680</a> | <a href="mailto:hello@diamondbackcoding.com" style="color:#ffffff;text-decoration:none">hello@diamondbackcoding.com</a>
-</td></tr>
-
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-        
-        // For valentines14 (original 14% promo) template
-        } else if (template === 'valentines14') {
-            // Generate unsubscribe token
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            const year = new Date().getFullYear();
-            
-            
-            // Valentine's Day email - WITH WAVE FOOTER + GLOWING BUTTON
-            emailHTML = `
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spring Sale - 25% OFF All Services | Diamondbackcoding</title>
-<style type="text/css">
-/* Mobile Styles */
-@media only screen and (max-width: 600px) {
-  .main-table {
-    width: 100% !important;
-  }
-  .big-text {
-    font-size: 48px !important;
-    letter-spacing: -1px !important;
-  }
-  .headline {
-    font-size: 17px !important;
-  }
-  .brand {
-    font-size: 22px !important;
-  }
-  .badge-text {
-    font-size: 10px !important;
-    padding: 8px 16px !important;
-  }
-  .mobile-padding {
-    padding-left: 15px !important;
-    padding-right: 15px !important;
-  }
-  .service-icon {
-    width: 45px !important;
-    height: 45px !important;
-  }
-  .pattern-column {
-    display: none !important;
-  }
-  .urgency-text {
-    font-size: 11px !important;
-  }
-  .benefit-text {
-    font-size: 13px !important;
-  }
-  .cta-button {
-    padding: 15px 35px !important;
-    font-size: 13px !important;
-  }
-  .social-icon {
-    width: 32px !important;
-    height: 32px !important;
-  }
-}
-</style>
-</head>
-<body style="margin:0;padding:0;background-color:#06B6D4">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#06B6D4">
-<tr><td align="center" style="padding:0">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" class="main-table" style="background:#06B6D4;max-width:600px">
-
-<!-- Wavy Top Border with Enhanced Geometric Patterns -->
-<tr><td style="padding:0;background:#06B6D4;position:relative">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<!-- Left decorative patterns -->
-<td width="15%" style="padding:15px 0 0 10px" valign="top" class="pattern-column">
-<svg width="70" height="100" viewBox="0 0 70 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="20" cy="15" r="14" fill="#FCD34D" opacity="0.5"/>
-  <rect x="40" y="5" width="20" height="20" rx="4" fill="#FB923C" opacity="0.4"/>
-  <polygon points="15,40 25,55 5,55" fill="#F472B6" opacity="0.45"/>
-  <circle cx="50" cy="55" r="10" fill="#FDE047" opacity="0.4"/>
-  <rect x="10" y="65" width="18" height="18" rx="3" fill="#22D3EE" opacity="0.35"/>
-  <circle cx="45" cy="85" r="8" fill="#FB7185" opacity="0.4"/>
-  <polygon points="25,90 35,100 15,100" fill="#FCD34D" opacity="0.35"/>
-</svg>
-</td>
-<!-- Center wave SVG -->
-<td width="70%" style="padding:0">
-<svg width="100%" height="40" viewBox="0 0 600 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto" preserveAspectRatio="none">
-  <path d="M0 20C100 5 200 35 300 20C400 5 500 35 600 20V0H0V20Z" fill="#FB7185"/>
-  <path d="M0 30C100 15 200 40 300 28C400 16 500 40 600 30V0H0V30Z" fill="#FCD34D" opacity="0.6"/>
-</svg>
-</td>
-<!-- Right decorative patterns -->
-<td width="15%" style="padding:15px 10px 0 0" valign="top" align="right" class="pattern-column">
-<svg width="70" height="100" viewBox="0 0 70 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="35" y="5" width="22" height="22" rx="4" fill="#F472B6" opacity="0.5"/>
-  <circle cx="15" cy="20" r="12" fill="#FDE047" opacity="0.45"/>
-  <polygon points="45,45 55,60 35,60" fill="#FB923C" opacity="0.5"/>
-  <rect x="10" y="60" width="18" height="18" rx="2" fill="#FCD34D" opacity="0.4"/>
-  <circle cx="50" cy="75" r="10" fill="#22D3EE" opacity="0.45"/>
-  <polygon points="20,90 30,100 10,100" fill="#FB7185" opacity="0.4"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Brand Section with Enhanced Background Patterns -->
-<tr><td style="padding:0;background:#06B6D4;position:relative">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<!-- Left pattern column -->
-<td width="18%" valign="top" style="padding:15px 0 0 8px" class="pattern-column">
-<svg width="90" height="150" viewBox="0 0 90 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="12" y="8" width="28" height="28" rx="5" fill="#FCD34D" opacity="0.35"/>
-  <circle cx="60" cy="25" r="16" fill="#FB923C" opacity="0.3"/>
-  <polygon points="20,50 35,68 5,68" fill="#F472B6" opacity="0.35"/>
-  <rect x="50" y="60" width="22" height="22" rx="3" fill="#FDE047" opacity="0.3"/>
-  <circle cx="25" cy="90" r="14" fill="#22D3EE" opacity="0.35"/>
-  <polygon points="55,95 70,110 40,110" fill="#FB7185" opacity="0.3"/>
-  <rect x="15" y="120" width="20" height="20" rx="2" fill="#FB923C" opacity="0.35"/>
-  <circle cx="60" cy="135" r="12" fill="#F472B6" opacity="0.3"/>
-</svg>
-</td>
-
-<!-- Center content -->
-<td width="64%" align="center" style="padding:20px 10px 10px 10px" class="mobile-padding">
-<span class="brand" style="color:#ffffff;font-size:30px;font-weight:400;letter-spacing:1px;font-family:Georgia,serif;font-style:italic">Diamondbackcoding®</span>
-<br>
-<span style="color:#ffffff;font-size:11px;font-weight:600;letter-spacing:2px;font-family:Arial,sans-serif;text-transform:uppercase;margin-top:8px;display:inline-block">Web Development • CRM Solutions</span>
-</td>
-
-<!-- Right pattern column -->
-<td width="18%" valign="top" style="padding:15px 8px 0 0" align="right" class="pattern-column">
-<svg width="90" height="150" viewBox="0 0 90 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="30" cy="20" r="15" fill="#F472B6" opacity="0.35"/>
-  <rect x="55" y="10" width="25" height="25" rx="4" fill="#FB923C" opacity="0.3"/>
-  <polygon points="65,50 80,65 50,65" fill="#FCD34D" opacity="0.35"/>
-  <circle cx="25" cy="70" r="14" fill="#FDE047" opacity="0.3"/>
-  <rect x="20" y="95" width="22" height="22" rx="4" fill="#22D3EE" opacity="0.35"/>
-  <polygon points="60,100 75,115 45,115" fill="#FB7185" opacity="0.3"/>
-  <circle cx="60" cy="135" r="13" fill="#FB923C" opacity="0.3"/>
-  <rect x="15" y="125" width="18" height="18" rx="2" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- URGENCY TIMER Badge with enhanced geometric background -->
-<tr><td style="padding:0;background:#06B6D4">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="15%" valign="middle" class="pattern-column">
-<svg width="80" height="70" viewBox="0 0 80 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="20" y="12" width="22" height="22" rx="3" fill="#FB923C" opacity="0.35"/>
-  <circle cx="55" cy="38" r="12" fill="#FCD34D" opacity="0.3"/>
-  <polygon points="25,55 40,68 10,68" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-<td width="70%" align="center" style="padding:18px 10px">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#EC4899;border-radius:25px;display:inline-block;border:2px solid #FEF3C7">
-<tr><td class="badge-text" style="padding:10px 30px">
-<span class="urgency-text" style="color:#FEF3C7;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:1.8px;font-family:Arial,sans-serif">Limited Time: Ends April 30</span>
-</td></tr>
-</table>
-</td>
-<td width="15%" valign="middle" align="right" class="pattern-column">
-<svg width="80" height="70" viewBox="0 0 80 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="25" cy="28" r="13" fill="#F472B6" opacity="0.35"/>
-  <rect x="45" y="18" width="20" height="20" rx="2" fill="#FDE047" opacity="0.3"/>
-  <polygon points="50,55 65,68 35,68" fill="#22D3EE" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Main 25% OFF Section with enhanced geometric patterns -->
-<tr><td style="padding:12px 0;background:#06B6D4">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<!-- Left pattern -->
-<td width="15%" valign="middle" class="pattern-column">
-<svg width="85" height="120" viewBox="0 0 85 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="45" cy="20" r="16" fill="#FCD34D" opacity="0.4"/>
-  <rect x="28" y="48" width="24" height="24" rx="3" fill="#FB923C" opacity="0.35"/>
-  <polygon points="40,80 55,95 25,95" fill="#F472B6" opacity="0.4"/>
-  <circle cx="50" cy="108" r="10" fill="#FDE047" opacity="0.35"/>
-</svg>
-</td>
-
-<!-- Center 25% OFF -->
-<td width="70%" align="center">
-<div class="big-text" style="font-size:82px;font-weight:900;font-family:Arial Black,Arial Bold,Arial,sans-serif;letter-spacing:-3px;color:#ffffff;line-height:1.05;text-align:center;margin:0;padding:8px 0;text-shadow:5px 5px 0px rgba(251,113,133,0.5)">25% OFF</div>
-</td>
-
-<!-- Right pattern -->
-<td width="15%" valign="middle" align="right" class="pattern-column">
-<svg width="85" height="120" viewBox="0 0 85 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="35" y="10" width="26" height="26" rx="4" fill="#FDE047" opacity="0.4"/>
-  <circle cx="50" cy="55" r="15" fill="#22D3EE" opacity="0.35"/>
-  <polygon points="30,85 45,100 15,100" fill="#FB7185" opacity="0.4"/>
-  <rect x="40" y="105" width="18" height="18" rx="2" fill="#FB923C" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- VALUE PROPOSITION with enhanced patterns -->
-<tr><td style="padding:18px 25px 12px 25px;background:#06B6D4" class="mobile-padding">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="12%" valign="middle" class="pattern-column">
-<svg width="65" height="60" viewBox="0 0 65 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="35" cy="25" r="14" fill="#FDE047" opacity="0.4"/>
-  <rect x="18" y="12" width="12" height="12" rx="2" fill="#FCD34D" opacity="0.3"/>
-  <polygon points="25,45 40,58 10,58" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-<td width="76%" align="center">
-<span class="headline" style="color:#ffffff;font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:1.2px;font-family:Arial Black,Arial,sans-serif;display:block;line-height:1.3;margin-bottom:8px">Save Big on Premium Solutions</span>
-</td>
-<td width="12%" valign="middle" align="right" class="pattern-column">
-<svg width="65" height="60" viewBox="0 0 65 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="38" y="18" width="14" height="14" rx="2" fill="#FB923C" opacity="0.4"/>
-  <circle cx="25" cy="28" r="13" fill="#F472B6" opacity="0.35"/>
-  <polygon points="45,48 30,60 60,60" fill="#22D3EE" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Enhanced subtext with geometric accents -->
-<tr><td style="padding:0 35px 22px 35px;background:#06B6D4" class="mobile-padding">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="10%" valign="top" style="padding-top:5px" class="pattern-column">
-<svg width="55" height="70" viewBox="0 0 55 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <polygon points="28,5 38,20 18,20" fill="#FCD34D" opacity="0.35"/>
-  <rect x="18" y="32" width="16" height="16" rx="2" fill="#22D3EE" opacity="0.3"/>
-  <circle cx="30" cy="62" r="8" fill="#FB923C" opacity="0.35"/>
-</svg>
-</td>
-<td width="80%" align="center">
-<span class="benefit-text" style="color:#ffffff;font-size:15px;font-family:Arial,sans-serif;line-height:1.6;display:block">
-Transform your business with cutting-edge development and CRM solutions. <strong style="font-weight:900;color:#FEF3C7">Save 25% on all new projects</strong> started before April 30, 2026.
-</span>
-</td>
-<td width="10%" valign="top" style="padding-top:5px" align="right" class="pattern-column">
-<svg width="55" height="70" viewBox="0 0 55 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="28" cy="15" r="11" fill="#FB7185" opacity="0.35"/>
-  <polygon points="38,42 28,57 18,42" fill="#FDE047" opacity="0.3"/>
-  <rect x="20" y="60" width="14" height="14" rx="2" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Key Benefits Section with enhanced pattern borders -->
-<tr><td style="padding:0;background:#06B6D4">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="12%" valign="top" style="padding:20px 0 0 8px" class="pattern-column">
-<svg width="70" height="250" viewBox="0 0 70 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="25" y="10" width="20" height="20" rx="3" fill="#F472B6" opacity="0.3"/>
-  <circle cx="40" cy="50" r="14" fill="#FCD34D" opacity="0.35"/>
-  <polygon points="30,80 45,95 15,95" fill="#FB923C" opacity="0.3"/>
-  <rect x="20" y="110" width="22" height="22" rx="2" fill="#FDE047" opacity="0.35"/>
-  <circle cx="35" cy="155" r="12" fill="#22D3EE" opacity="0.3"/>
-  <polygon points="38,180 53,195 23,195" fill="#FB7185" opacity="0.35"/>
-  <rect x="22" y="210" width="18" height="18" rx="3" fill="#F472B6" opacity="0.3"/>
-  <circle cx="42" cy="240" r="10" fill="#FCD34D" opacity="0.35"/>
-</svg>
-</td>
-<td width="76%" align="center" style="padding:20px 10px" class="mobile-padding">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:15px;box-shadow:0 6px 25px rgba(251,113,133,0.3);display:inline-block;width:100%;max-width:480px">
-<tr><td style="padding:22px 28px">
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr><td align="center" style="padding-bottom:16px">
-<span style="color:#EC4899;font-size:14px;font-weight:900;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px">Why Choose Us</span>
-</td></tr>
-
-<!-- Benefit 1 -->
-<tr><td style="padding:10px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="60" valign="top" align="center">
-<svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="25" cy="25" r="23" fill="#06B6D4" opacity="0.15"/>
-  <path d="M15 25L22 32L35 18" stroke="#06B6D4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</td>
-<td valign="middle" style="padding-left:12px">
-<span style="font-size:14px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.4">Fast Project Kickoff</span>
-<span style="font-size:12px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.4;margin-top:2px">Get started with our streamlined onboarding process</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Benefit 2 -->
-<tr><td style="padding:10px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="60" valign="top" align="center">
-<svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="25" cy="25" r="23" fill="#F472B6" opacity="0.15"/>
-  <path d="M25 15V25L32 29" stroke="#F472B6" stroke-width="3.5" stroke-linecap="round"/>
-  <circle cx="25" cy="25" r="12" stroke="#F472B6" stroke-width="3"/>
-</svg>
-</td>
-<td valign="middle" style="padding-left:12px">
-<span style="font-size:14px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.4">Dedicated Support Team</span>
-<span style="font-size:12px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.4;margin-top:2px">Direct access to developers and account managers</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Benefit 3 -->
-<tr><td style="padding:10px 0">
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr>
-<td width="60" valign="top" align="center">
-<svg width="50" height="50" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="25" cy="25" r="23" fill="#FB923C" opacity="0.15"/>
-  <rect x="15" y="15" width="20" height="20" rx="2" stroke="#FB923C" stroke-width="3"/>
-  <path d="M20 25L23 28L30 20" stroke="#FB923C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</td>
-<td valign="middle" style="padding-left:12px">
-<span style="font-size:14px;font-weight:700;color:#1F2937;font-family:Arial,sans-serif;display:block;line-height:1.4">Professional Results</span>
-<span style="font-size:12px;color:#6B7280;font-family:Arial,sans-serif;display:block;line-height:1.4;margin-top:2px">Cutting-edge solutions built to scale with your business</span>
-</td>
-</tr>
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-</td>
-<td width="12%" valign="top" style="padding:20px 8px 0 0" align="right" class="pattern-column">
-<svg width="70" height="250" viewBox="0 0 70 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="35" cy="18" r="13" fill="#FB7185" opacity="0.35"/>
-  <rect x="25" y="55" width="22" height="22" rx="3" fill="#FCD34D" opacity="0.3"/>
-  <polygon points="50,95 35,110 20,95" fill="#22D3EE" opacity="0.35"/>
-  <circle cx="40" cy="135" r="15" fill="#FDE047" opacity="0.3"/>
-  <rect x="20" y="165" width="20" height="20" rx="2" fill="#F472B6" opacity="0.35"/>
-  <polygon points="45,200 30,215 60,215" fill="#FB923C" opacity="0.3"/>
-  <circle cx="38" cy="238" r="11" fill="#22D3EE" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Our Solutions Grid with enhanced decorative background -->
-<tr><td style="padding:20px 0;background:#06B6D4">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="12%" valign="middle" class="pattern-column">
-<svg width="70" height="140" viewBox="0 0 70 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="20" y="18" width="20" height="20" rx="2" fill="#FCD34D" opacity="0.35"/>
-  <circle cx="40" cy="60" r="14" fill="#F472B6" opacity="0.3"/>
-  <polygon points="30,95 45,110 15,110" fill="#FB923C" opacity="0.35"/>
-  <rect x="25" y="120" width="18" height="18" rx="3" fill="#FDE047" opacity="0.3"/>
-</svg>
-</td>
-<td width="76%" align="center" style="padding:0 10px" class="mobile-padding">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:15px;box-shadow:0 6px 25px rgba(251,113,133,0.3);display:inline-block;width:100%;max-width:480px">
-<tr><td style="padding:20px 20px">
-
-<table cellpadding="0" cellspacing="0" border="0" width="100%">
-<tr><td align="center" style="padding-bottom:14px" colspan="4">
-<span style="color:#EC4899;font-size:13px;font-weight:900;font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px">All Services 25% Off</span>
-</td></tr>
-<tr>
-<!-- Web Development -->
-<td style="padding:8px 10px" align="center">
-<div style="text-align:center">
-<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="service-icon">
-  <rect x="8" y="12" width="44" height="36" rx="3" fill="#A5F3FC" opacity="0.3"/>
-  <rect x="10" y="14" width="40" height="32" rx="2" fill="#22D3EE" opacity="0.6"/>
-  <rect x="12" y="16" width="36" height="28" rx="2" fill="#0891B2"/>
-  <path d="M20 26L24 30L20 34" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="28" y1="26" x2="28" y2="34" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M32 30L40 30" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round"/>
-</svg>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#0891B2;font-family:Arial,sans-serif;text-transform:uppercase">Web Dev</span>
-</div>
-</div>
-</td>
-
-<!-- CRM Solutions -->
-<td style="padding:8px 10px" align="center">
-<div style="text-align:center">
-<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="service-icon">
-  <circle cx="30" cy="30" r="24" fill="#FBCFE8" opacity="0.3"/>
-  <circle cx="30" cy="30" r="18" fill="#F472B6" opacity="0.5"/>
-  <rect x="18" y="20" width="24" height="20" rx="2" fill="#BE185D"/>
-  <line x1="22" y1="26" x2="36" y2="26" stroke="#FCE7F3" stroke-width="2" stroke-linecap="round"/>
-  <line x1="22" y1="30" x2="36" y2="30" stroke="#FCE7F3" stroke-width="2" stroke-linecap="round"/>
-  <line x1="22" y1="34" x2="32" y2="34" stroke="#FCE7F3" stroke-width="2" stroke-linecap="round"/>
-</svg>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#BE185D;font-family:Arial,sans-serif;text-transform:uppercase">CRM</span>
-</div>
-</div>
-</td>
-
-<!-- Mobile Design -->
-<td style="padding:8px 10px" align="center">
-<div style="text-align:center">
-<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="service-icon">
-  <rect x="20" y="10" width="20" height="40" rx="3" fill="#FED7AA" opacity="0.3"/>
-  <rect x="21" y="11" width="18" height="38" rx="2.5" fill="#FB923C" opacity="0.5"/>
-  <rect x="22" y="12" width="16" height="36" rx="2" fill="#C2410C"/>
-  <rect x="24" y="16" width="12" height="24" rx="1" fill="#FFF7ED"/>
-  <circle cx="30" cy="43" r="1.5" fill="#FFF7ED"/>
-</svg>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#C2410C;font-family:Arial,sans-serif;text-transform:uppercase">Mobile</span>
-</div>
-</div>
-</td>
-
-<!-- Performance -->
-<td style="padding:8px 10px" align="center">
-<div style="text-align:center">
-<svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="service-icon">
-  <circle cx="30" cy="30" r="24" fill="#FEF9C3" opacity="0.3"/>
-  <circle cx="30" cy="30" r="18" fill="#FCD34D" opacity="0.4"/>
-  <path d="M30 12L34 24L46 26L36 34L39 46L30 40L21 46L24 34L14 26L26 24L30 12Z" fill="#CA8A04"/>
-  <circle cx="30" cy="30" r="6" fill="#FEF3C7"/>
-</svg>
-<div style="margin-top:5px">
-<span style="font-size:11px;font-weight:700;color:#CA8A04;font-family:Arial,sans-serif;text-transform:uppercase">Speed</span>
-</div>
-</div>
-</td>
-</tr>
-</table>
-
-</td></tr>
-</table>
-</td>
-<td width="12%" valign="middle" align="right" class="pattern-column">
-<svg width="70" height="140" viewBox="0 0 70 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="35" cy="22" r="13" fill="#FDE047" opacity="0.35"/>
-  <rect x="25" y="58" width="22" height="22" rx="3" fill="#22D3EE" opacity="0.3"/>
-  <polygon points="20,100 35,115 50,100" fill="#FB7185" opacity="0.35"/>
-  <circle cx="40" cy="130" r="10" fill="#FB923C" opacity="0.3"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Primary CTA Button with geometric accents -->
-<tr><td style="padding:20px 25px 18px 25px;background:#06B6D4" class="mobile-padding">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="12%" valign="middle" class="pattern-column">
-<svg width="70" height="80" viewBox="0 0 70 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="25" y="18" width="18" height="18" rx="2" fill="#FDE047" opacity="0.4"/>
-  <circle cx="35" cy="55" r="12" fill="#FCD34D" opacity="0.35"/>
-</svg>
-</td>
-<td width="76%" align="center">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#EC4899;border-radius:50px;box-shadow:0 8px 25px rgba(251,113,133,0.5);display:inline-block">
-<tr><td class="cta-button" style="padding:18px 60px">
-<a href="${SCHEDULING_URL}?utm_source=email&utm_medium=spring-sale&utm_campaign=25off" style="color:#ffffff;font-size:16px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:1.8px;font-family:Arial Black,Arial,sans-serif;display:block">Schedule Your Consultation</a>
-</td></tr>
-</table>
-</td>
-<td width="12%" valign="middle" align="right" class="pattern-column">
-<svg width="70" height="80" viewBox="0 0 70 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="35" cy="22" r="13" fill="#22D3EE" opacity="0.4"/>
-  <rect x="27" y="50" width="20" height="20" rx="3" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Secondary CTA Text Link -->
-<tr><td align="center" style="padding:0 35px 20px 35px;background:#06B6D4" class="mobile-padding">
-<span style="color:#ffffff;font-size:13px;font-family:Arial,sans-serif;line-height:1.5">
-Not ready yet? <a href="https://diamondbackcoding.com/schedule?utm_source=email&utm_medium=spring-sale&utm_campaign=25off" style="color:#FEF3C7;font-weight:700;text-decoration:underline">Schedule a free consultation</a>
-</span>
-</td></tr>
-
-<!-- Bottom Decorative Spring Icons with enhanced patterns -->
-<tr><td style="padding:15px 0 20px 0;background:#06B6D4">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr>
-<td width="15%" valign="bottom" style="padding:0 0 10px 8px" class="pattern-column">
-<svg width="80" height="100" viewBox="0 0 80 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="15" y="12" width="22" height="22" rx="3" fill="#FB923C" opacity="0.35"/>
-  <circle cx="55" cy="50" r="14" fill="#FCD34D" opacity="0.3"/>
-  <polygon points="25,75 40,90 10,90" fill="#F472B6" opacity="0.35"/>
-</svg>
-</td>
-<td width="70%" align="center" style="padding:0 10px">
-<table cellpadding="0" cellspacing="0" border="0" style="display:inline-block">
-<tr>
-<td style="padding:0 6px">
-<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M19 6C19 6 13 10 13 19C13 28 16 32 19 32V6Z" fill="#FCD34D" opacity="0.8"/>
-  <path d="M19 6C19 6 25 10 25 19C25 28 22 32 19 32V6Z" fill="#FCD34D" opacity="0.5"/>
-</svg>
-</td>
-<td style="padding:0 6px">
-<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="19" cy="19" r="17" stroke="#FB7185" stroke-width="2.5" opacity="0.8"/>
-  <circle cx="19" cy="19" r="10" fill="#FDE047" opacity="0.9"/>
-</svg>
-</td>
-<td style="padding:0 6px">
-<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="8" y="15.5" width="22" height="7" rx="3.5" fill="#F472B6" opacity="0.7"/>
-  <rect x="15.5" y="8" width="7" height="22" rx="3.5" fill="#F472B6" opacity="0.7"/>
-</svg>
-</td>
-<td style="padding:0 6px">
-<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="19" cy="10" r="4" fill="#FB923C" opacity="0.8"/>
-  <circle cx="28" cy="19" r="4" fill="#FB923C" opacity="0.8"/>
-  <circle cx="19" cy="28" r="4" fill="#FB923C" opacity="0.8"/>
-  <circle cx="10" cy="19" r="4" fill="#FB923C" opacity="0.8"/>
-  <circle cx="19" cy="19" r="5" fill="#FDE047" opacity="0.9"/>
-</svg>
-</td>
-<td style="padding:0 6px">
-<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M19 6C19 6 25 10 25 19C25 28 22 32 19 32V6Z" fill="#22D3EE" opacity="0.7"/>
-  <path d="M19 6C19 6 13 10 13 19C13 28 16 32 19 32V6Z" fill="#22D3EE" opacity="0.5"/>
-</svg>
-</td>
-</tr>
-</table>
-</td>
-<td width="15%" valign="bottom" style="padding:0 8px 10px 0" align="right" class="pattern-column">
-<svg width="80" height="100" viewBox="0 0 80 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="25" cy="22" r="15" fill="#FDE047" opacity="0.35"/>
-  <rect x="45" y="40" width="24" height="24" rx="3" fill="#22D3EE" opacity="0.3"/>
-  <polygon points="40,80 25,95 55,95" fill="#FB7185" opacity="0.35"/>
-</svg>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Wavy Bottom Border -->
-<tr><td style="padding:0;background:#06B6D4">
-<svg width="600" height="35" viewBox="0 0 600 35" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto">
-  <path d="M0 10C100 3 200 18 300 10C400 3 500 18 600 10V35H0V10Z" fill="#FB923C"/>
-  <path d="M0 3C100 10 200 0 300 7C400 14 500 3 600 10V35H0V3Z" fill="#FCD34D" opacity="0.6"/>
-</svg>
-</td></tr>
-
-<!-- Footer -->
-<tr><td style="background:#FB923C;padding:25px 35px 30px 35px" class="mobile-padding">
-<table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-<!-- Offer Details -->
-<tr><td align="center" style="font-size:11px;line-height:1.5;color:#ffffff;padding:0 0 18px 0;font-family:Arial,sans-serif;font-weight:600">
-Limited Time Offer: Valid February 9 - April 30, 2026<br>
-New clients only. 25% discount applies to initial project quote. Terms apply.
-</td></tr>
-
-<!-- Social Media Icons - PROVEN EMAIL-COMPATIBLE APPROACH -->
-<tr><td align="center" style="padding:0 0 18px 0">
-<table cellpadding="0" cellspacing="0" border="0" style="display:inline-block">
-<tr>
-<!-- Instagram -->
-<td style="padding:0 10px">
-<a href="https://instagram.com/diamondbackcoding" style="display:block;text-decoration:none;line-height:0">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:8px;width:40px;height:40px">
-<tr><td align="center" valign="middle">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="2" y="2" width="20" height="20" rx="5" stroke="#FB923C" stroke-width="1.8"/>
-<circle cx="12" cy="12" r="4" stroke="#FB923C" stroke-width="1.8"/>
-<circle cx="18.5" cy="5.5" r="1.2" fill="#FB923C"/>
-</svg>
-</td></tr>
-</table>
-</a>
-</td>
-<!-- TikTok -->
-<td style="padding:0 10px">
-<a href="https://tiktok.com/@diamondbackcoding" style="display:block;text-decoration:none;line-height:0">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:8px;width:40px;height:40px">
-<tr><td align="center" valign="middle">
-<svg width="20" height="24" viewBox="0 0 20 24" fill="#FB923C" xmlns="http://www.w3.org/2000/svg">
-<path d="M16.6 5.82s.51.5 0 0A4.278 4.278 0 0 1 15.54 3h-3.09v12.4a2.592 2.592 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/>
-</svg>
-</td></tr>
-</table>
-</a>
-</td>
-<!-- Facebook -->
-<td style="padding:0 10px">
-<a href="https://facebook.com/diamondbackcoding" style="display:block;text-decoration:none;line-height:0">
-<table cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:8px;width:40px;height:40px">
-<tr><td align="center" valign="middle">
-<svg width="12" height="24" viewBox="0 0 12 24" fill="#FB923C" xmlns="http://www.w3.org/2000/svg">
-<path d="M11.25 0.104C11.25 0.104 8.36 0 7.28 0c-1.583 0-3.296 0.595-3.296 2.641 0 2.14 0 3.131 0 3.131H2.25v3.484h1.734V24h4.031V9.256h2.729l0.356-3.484H8.015c0 0 0-1.308 0-2.011 0-0.705 0.73-0.661 0.773-0.661 0.62 0 1.984 0 1.984 0V0.104h-0.522z"/>
-</svg>
-</td></tr>
-</table>
-</a>
-</td>
-</tr>
-</table>
-</td></tr>
-
-<!-- Unsubscribe -->
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0 0 6px 0;font-family:Arial,sans-serif">
-No longer want to receive these emails? <a href="https://diamondbackcoding.com/unsubscribe?email={{EMAIL}}" style="color:#ffffff;text-decoration:underline;font-weight:400">Unsubscribe</a> | <a href="https://diamondbackcoding.com/preferences?email={{EMAIL}}" style="color:#ffffff;text-decoration:underline;font-weight:400">Update Preferences</a>
-</td></tr>
-
-<!-- Company Info -->
-<tr><td align="center" style="font-size:10px;color:#ffffff;padding:0;font-family:Arial,sans-serif;line-height:1.5">
-<strong>Diamondbackcoding</strong> · Web Development & CRM Solutions<br>
-15709 Spillman Ranch Loop · Austin, TX 78738<br>
-<a href="tel:+15125121234" style="color:#ffffff;text-decoration:none">512-512-1234</a> | <a href="mailto:hello@diamondbackcoding.com" style="color:#ffffff;text-decoration:none">hello@diamondbackcoding.com</a>
-</td></tr>
-
-</table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-            
-        } else if (template === 'zerotransactionfees') {
-            // Generate unsubscribe token
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-            
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zero Transaction Fees | Diamondback Coding</title>
-<style>
-@media only screen and (max-width: 620px) {
-  .wrap { width: 100% !important; }
-  .hero-num { font-size: 64px !important; }
-  .hero-label { font-size: 10px !important; }
-  .stat-cell { padding: 22px 8px !important; }
-  .section-pad { padding: 36px 24px !important; }
-  .diff-icon-cell { display: none !important; }
-  .diff-text { padding-left: 0 !important; }
-  .cta-btn a { font-size: 15px !important; padding: 16px 28px !important; }
-  .brand-size { font-size: 14px !important; letter-spacing: 2px !important; }
-  .compare-col { display: block !important; width: 100% !important; }
-  .compare-vs { display: none !important; }
-  .save-amount { font-size: 36px !important; }
-  .row-revenue { font-size: 18px !important; }
-}
-</style>
-</head>
-<body style="margin:0;padding:0;background:#F7F9FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F7F9FB;">
-<tr><td align="center" style="padding:32px 16px 48px;">
-
-<table class="wrap" width="620" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;">
-
-<!-- HEADER -->
-<tr><td style="background:#FFFFFF;border-radius:3px 3px 0 0;padding:26px 40px 26px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="middle">
-      <span class="brand-size" style="font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">DIAMONDBACK CODING</span>
-    </td>
-    <td align="right" valign="middle">
-      <table cellpadding="0" cellspacing="0" border="0" style="background:#FF6B35;border-radius:2px;">
-      <tr><td style="padding:6px 14px;">
-        <span style="color:#FFFFFF;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">NATIONWIDE</span>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-</td></tr>
-
-<!-- SEPARATOR -->
-<tr><td style="background:#FFFFFF;padding:0;height:1px;"></td></tr>
-
-<!-- HERO -->
-<tr><td style="background:#FFFFFF;padding:48px 40px 56px;" class="section-pad">
-  <p style="margin:0 0 18px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:#FF6B35;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">A message for business owners nationwide</p>
-  <p style="margin:0 0 22px;font-size:48px;font-weight:800;color:#2D3142;line-height:1.02;letter-spacing:-1.8px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Every sale you make,<br>they take a cut.</p>
-  <p style="margin:0;font-size:16px;font-weight:400;color:#666666;line-height:1.7;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Shopify. Squarespace. Wix. They all charge 2–5% on every transaction you process. On $200K in annual sales, that's up to <span style="color:#2D3142;font-weight:600;">$10,000 quietly disappearing</span> every single year. We don't do that.</p>
-</td></tr>
-
-<!-- STAT BAR -->
-<tr><td style="background:#FFC15E;padding:0;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td class="stat-cell" width="33%" align="center" style="padding:30px 16px;border-right:1px solid rgba(0,0,0,0.08);">
-      <p class="hero-num" style="margin:0;font-size:48px;font-weight:900;color:#2D3142;line-height:1;letter-spacing:-2px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$0</p>
-      <p class="hero-label" style="margin:7px 0 0;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#664D00;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Transaction Fees</p>
-    </td>
-    <td class="stat-cell" width="33%" align="center" style="padding:30px 16px;border-right:1px solid rgba(0,0,0,0.08);">
-      <p class="hero-num" style="margin:0;font-size:48px;font-weight:900;color:#2D3142;line-height:1;letter-spacing:-2px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">0%</p>
-      <p class="hero-label" style="margin:7px 0 0;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#664D00;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Revenue Cut</p>
-    </td>
-    <td class="stat-cell" width="33%" align="center" style="padding:30px 16px;">
-      <p class="hero-num" style="margin:0;font-size:48px;font-weight:900;color:#2D3142;line-height:1;letter-spacing:-2px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">100%</p>
-      <p class="hero-label" style="margin:7px 0 0;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#664D00;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Stays Yours</p>
-    </td>
-  </tr>
-  </table>
-</td></tr>
-
-<!-- SAVINGS COMPARISON -->
-<tr><td style="background:#FFFFFF;padding:52px 40px 48px;" class="section-pad">
-
-  <p style="margin:0 0 4px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:#FF6B35;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Run the numbers</p>
-  <p style="margin:0 0 10px;font-size:30px;font-weight:800;color:#111111;letter-spacing:-1px;line-height:1.1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Here's what you're<br>handing over every year</p>
-  <p style="margin:0 0 36px;font-size:14px;color:#888888;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Based on a 3% platform transaction fee — many charge more.</p>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:10px;">
-  <tr>
-    <td width="34%" style="padding-bottom:10px;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#AAAAAA;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Your Sales</td>
-    <td width="33%" align="center" style="padding-bottom:10px;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#CC2222;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Other Platforms</td>
-    <td width="33%" align="center" style="padding-bottom:10px;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#1A7A3A;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Diamondback</td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:8px;">
-  <tr>
-    <td width="34%" valign="middle" style="padding:20px 16px 20px 0;">
-      <p class="row-revenue" style="margin:0;font-size:20px;font-weight:800;color:#111111;letter-spacing:-0.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$75K<span style="font-size:13px;font-weight:500;color:#AAAAAA;letter-spacing:0;">/yr</span></p>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#FFF0F0;border:1.5px solid #FFCCCC;border-radius:4px;">
-      <tr><td align="center" style="padding:16px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#CC2222;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Lose</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:900;color:#CC2222;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">−$2,250</p>
-      </td></tr>
-      </table>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#F0FAF3;border:1.5px solid #AADCBB;border-radius:4px;">
-      <tr><td align="center" style="padding:16px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#1A7A3A;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Keep</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:900;color:#1A7A3A;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$2,250</p>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:8px;">
-  <tr>
-    <td width="34%" valign="middle" style="padding:20px 16px 20px 0;">
-      <p class="row-revenue" style="margin:0;font-size:20px;font-weight:800;color:#111111;letter-spacing:-0.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$200K<span style="font-size:13px;font-weight:500;color:#AAAAAA;letter-spacing:0;">/yr</span></p>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#FFF0F0;border:1.5px solid #FFCCCC;border-radius:4px;">
-      <tr><td align="center" style="padding:16px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#CC2222;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Lose</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:900;color:#CC2222;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">−$6,000</p>
-      </td></tr>
-      </table>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#F0FAF3;border:1.5px solid #AADCBB;border-radius:4px;">
-      <tr><td align="center" style="padding:16px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#1A7A3A;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Keep</p>
-        <p style="margin:4px 0 0;font-size:26px;font-weight:900;color:#1A7A3A;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$6,000</p>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;background:#FAFAFA;border-radius:4px;">
-  <tr>
-    <td width="34%" valign="middle" style="padding:22px 16px;">
-      <p class="row-revenue" style="margin:0 0 2px;font-size:20px;font-weight:800;color:#111111;letter-spacing:-0.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$500K<span style="font-size:13px;font-weight:500;color:#AAAAAA;letter-spacing:0;">/yr</span></p>
-      <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#D4A847;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Biggest impact</p>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px 4px 4px 0;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#FFF0F0;border:2px solid #FF9999;border-radius:4px;">
-      <tr><td align="center" style="padding:18px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#CC2222;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Lose</p>
-        <p class="save-amount" style="margin:4px 0 0;font-size:32px;font-weight:900;color:#CC2222;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">−$15,000</p>
-      </td></tr>
-      </table>
-    </td>
-    <td width="33%" valign="middle" align="center" style="padding:4px 0 4px 4px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#1A7A3A;border:2px solid #1A7A3A;border-radius:4px;">
-      <tr><td align="center" style="padding:18px 8px;">
-        <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7ADDA0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">You Keep</p>
-        <p class="save-amount" style="margin:4px 0 0;font-size:32px;font-weight:900;color:#FFFFFF;letter-spacing:-1px;line-height:1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">$15,000</p>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#111111;border-radius:3px;">
-  <tr><td style="padding:18px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr>
-      <td valign="middle">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:10px;">
-          <circle cx="10" cy="10" r="9" stroke="#D4A847" stroke-width="1.5"/>
-          <polyline points="5.5,10.5 8.5,13.5 14.5,7.5" stroke="#D4A847" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span style="font-size:14px;font-weight:600;color:#FFFFFF;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;vertical-align:middle;">With Diamondback, every dollar in that green column stays in your pocket.</span>
-      </td>
-    </tr>
-    </table>
-  </td></tr>
-  </table>
-
-</td></tr>
-
-<!-- WHY WE'RE DIFFERENT -->
-<tr><td style="background:#F8F8F8;padding:52px 40px 48px;" class="section-pad">
-  <p style="margin:0 0 4px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:#FF6B35;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">What sets us apart</p>
-  <p style="margin:0 0 32px;font-size:30px;font-weight:800;color:#111111;letter-spacing:-1px;line-height:1.1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Built different.<br>For businesses like yours.</p>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;border-radius:3px;margin-bottom:10px;">
-  <tr>
-    <td class="diff-icon-cell" width="64" valign="top" style="padding:28px 0 28px 28px;">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="14" cy="11" r="4" stroke="#FFC15E" stroke-width="1.8"/>
-        <path d="M14 3C8.477 3 4 7.477 4 13c0 6.5 10 15 10 15s10-8.5 10-15C24 7.477 19.523 3 14 3z" stroke="#FFC15E" stroke-width="1.8" fill="none"/>
-      </svg>
-    </td>
-    <td class="diff-text" valign="middle" style="padding:26px 26px 26px 16px;">
-      <p style="margin:0 0 3px;font-size:14px;font-weight:700;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Serving businesses nationwide</p>
-      <p style="margin:0;font-size:13px;color:#777777;line-height:1.65;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Real people, real conversations. No support tickets. Just a dedicated team that picks up the phone wherever you are.</p>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;border-radius:3px;margin-bottom:10px;">
-  <tr>
-    <td class="diff-icon-cell" width="64" valign="top" style="padding:24px 0 24px 24px;">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <polyline points="9,9 3,14 9,19" stroke="#FFC15E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <polyline points="19,9 25,14 19,19" stroke="#FFC15E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="17" y1="6" x2="11" y2="22" stroke="#FFC15E" stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    </td>
-    <td class="diff-text" valign="middle" style="padding:22px 22px 22px 14px;">
-      <p style="margin:0 0 3px;font-size:14px;font-weight:700;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Custom-built, not templated</p>
-      <p style="margin:0;font-size:13px;color:#777777;line-height:1.65;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Your business isn't generic. Your site shouldn't be either. Every build starts from scratch — not a $12 theme 10,000 others are using.</p>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFF5E6;border-radius:3px;margin-bottom:10px;border:1.5px solid #FFC15E;">
-  <tr>
-    <td class="diff-icon-cell" width="64" valign="top" style="padding:24px 0 24px 24px;">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="8" width="18" height="13" rx="2" stroke="#FF6B35" stroke-width="1.8"/>
-        <line x1="5" y1="13" x2="23" y2="13" stroke="#FF6B35" stroke-width="1.8"/>
-        <line x1="10" y1="17.5" x2="14" y2="17.5" stroke="#FF6B35" stroke-width="1.8" stroke-linecap="round"/>
-        <circle cx="14" cy="5" r="2" stroke="#FF6B35" stroke-width="1.5"/>
-        <line x1="14" y1="7" x2="14" y2="8" stroke="#FF6B35" stroke-width="1.5"/>
-        <line x1="8" y1="5" x2="5" y2="5" stroke="#FF6B35" stroke-width="1.5" stroke-linecap="round"/>
-        <line x1="20" y1="5" x2="23" y2="5" stroke="#FF6B35" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-    </td>
-    <td class="diff-text" valign="middle" style="padding:22px 22px 22px 14px;">
-      <p style="margin:0 0 3px;font-size:14px;font-weight:700;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Zero transaction fees — ever</p>
-      <p style="margin:0;font-size:13px;color:#555555;line-height:1.65;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">We charge once for the work. After that, every dollar you earn is yours — not split with a platform that didn't do anything.</p>
-    </td>
-  </tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;border-radius:3px;">
-  <tr>
-    <td class="diff-icon-cell" width="64" valign="top" style="padding:24px 0 24px 24px;">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <polygon points="14,3 25,8.5 25,19.5 14,25 3,19.5 3,8.5" stroke="#FFC15E" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
-        <circle cx="14" cy="14" r="4" stroke="#FFC15E" stroke-width="1.8"/>
-      </svg>
-    </td>
-    <td class="diff-text" valign="middle" style="padding:22px 22px 22px 14px;">
-      <p style="margin:0 0 3px;font-size:14px;font-weight:700;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Website + CRM + SEO — one team</p>
-      <p style="margin:0;font-size:13px;color:#777777;line-height:1.65;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Stop managing three different vendors. We handle your full digital stack — built to work together from day one.</p>
-    </td>
-  </tr>
-  </table>
-
-</td></tr>
-
-<!-- CTA -->
-<tr><td style="background:#FFC15E;padding:56px 40px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr><td align="center">
-    <p style="margin:0 0 6px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:#664D00;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">No obligation. No pitch deck.</p>
-    <p style="margin:0 0 28px;font-size:36px;font-weight:800;color:#2D3142;line-height:1.05;letter-spacing:-1.2px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">15 minutes.<br>Find out what you're losing.</p>
-    <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;" class="cta-btn">
-    <tr><td style="background:#FF6B35;border-radius:2px;">
-      <a href="https://diamondbackcoding.com/contact.html" style="display:block;padding:18px 52px;font-size:15px;font-weight:800;color:#FFFFFF;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Schedule a Call</a>
-    </td></tr>
-    </table>
-    <p style="margin:20px 0 0;font-size:13px;color:#664D00;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Or call us directly: <a href="tel:+19402178680" style="color:#2D3142;font-weight:700;text-decoration:none;">(940) 217-8680</a></p>
-  </td></tr>
-  </table>
-</td></tr>
-
-<!-- FOOTER -->
-<tr><td style="background:#2D3142;padding:32px 40px;border-radius:0 0 3px 3px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="top">
-      <p style="margin:0 0 6px;font-size:11px;font-weight:800;color:#FFFFFF;letter-spacing:2.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Diamondback Coding</p>
-      <p style="margin:0;font-size:12px;color:#B8B8B8;line-height:1.8;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-        5000 Plaza on the Lake, Suite 100 PMB 2017<br>
-        Austin, TX 78746<br>
-        <a href="tel:+19402178680" style="color:#FF6B35;text-decoration:none;">(940) 217-8680</a>
-      </p>
-    </td>
-    <td align="right" valign="top">
-      <p style="margin:0 0 8px;"><a href="https://diamondbackcoding.com" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Website</a></p>
-      <p style="margin:0;"><a href="https://instagram.com/diamondbackcoding" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Instagram</a></p>
-    </td>
-  </tr>
-  <tr><td colspan="2" style="padding-top:22px;border-top:1px solid #454B5F;">
-    <p style="margin:0;font-size:11px;color:#7A7F8F;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-      You received this because you previously connected with Diamondback Coding. &nbsp;
-      <a href="${unsubUrl}" style="color:#7A7F8F;text-decoration:underline;">Unsubscribe</a>
-    </p>
-  </td></tr>
-  </table>
-</td></tr>
-
-</table>
-</td></tr>
-</table>
-
-</body>
-</html>`;
-            
-        } else if (template === 'followup1' || template === 'followup2' || template === 'followup3' || template === 'followupindefinite') {
-            // ── FOLLOW-UP SEQUENCE TEMPLATES ──────────────────────────────
-            // All share the same clean design language as Zero Transaction Fees
-            // but with follow-up-specific headlines and CTAs.
-
-            let unsubToken = lead.unsubscribe_token;
-            if (!unsubToken) {
-                unsubToken = crypto.randomBytes(32).toString('hex');
-                await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-            }
-            const unsubUrl = `${BASE_URL}/api/unsubscribe/${unsubToken}`;
-
-            const followupContent = {
-                followup1: {
-                    eyebrow: 'Just a quick note',
-                    headline: 'Still thinking it over?',
-                    subhead: `Hi ${lead.name || 'there'} — I wanted to check in on my previous message.`,
-                    body: `We help businesses like yours build custom websites and CRM platforms — owned by you, no subscriptions, no transaction fees. If you haven't had a chance to look us over, I'd love just five minutes of your time.`,
-                    ctaLabel: 'Schedule a Quick Call',
-                    ctaUrl: SCHEDULING_URL,
-                    accentColor: '#FF6B35',
-                    tagline: 'YOUR VISION. OUR CODE.',
-                },
-                followup2: {
-                    eyebrow: 'Following up again',
-                    headline: 'You keep 100% of your revenue.',
-                    subhead: `Hi ${lead.name || 'there'} — just circling back one more time.`,
-                    body: `Platforms like Shopify and Squarespace quietly take 2–5% of every sale you make. With a custom Diamondback site, that money stays in your pocket — forever. For a business doing $200K/year, that's up to $10,000 back in your pocket annually.`,
-                    ctaLabel: 'Schedule a Consultation',
-                    ctaUrl: SCHEDULING_URL,
-                    accentColor: '#1A7A3A',
-                    tagline: 'ZERO TRANSACTION FEES.',
-                },
-                followup3: {
-                    eyebrow: 'One last thing',
-                    headline: 'No pressure — just wanted you to have this.',
-                    subhead: `Hi ${lead.name || 'there'},`,
-                    body: `I won't keep filling your inbox. But before I go, I'd love for you to know that our clients get custom-built websites they fully own, CRM systems tailored to how they work, and real human support. No templates. No platform lock-in. If the timing ever makes sense, we'll be here.`,
-                    ctaLabel: 'Book a Call When Ready',
-                    ctaUrl: SCHEDULING_URL,
-                    accentColor: '#2D3142',
-                    tagline: 'BUILT FOR YOUR BUSINESS.',
-                },
-                followupindefinite: {
-                    eyebrow: 'Checking in',
-                    headline: 'We\'re still here when you\'re ready.',
-                    subhead: `Hi ${lead.name || 'there'} — hope things are going well.`,
-                    body: `We know timing isn't always right. When it is, we'd love to talk about how a custom website or CRM can take work off your plate and keep more revenue in your business. No obligation — just a conversation.`,
-                    ctaLabel: 'Schedule a Call',
-                    ctaUrl: SCHEDULING_URL,
-                    accentColor: '#FF6B35',
-                    tagline: 'DIAMONDBACK CODING.',
-                },
-            };
-
-            const fc = followupContent[template];
-
-            emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${emailSubject}</title>
-<style>
-@media only screen and (max-width: 620px) {
-  .wrap { width: 100% !important; }
-  .section-pad { padding: 36px 24px !important; }
-  .headline { font-size: 32px !important; }
-  .cta-btn a { font-size: 15px !important; padding: 16px 28px !important; }
-}
-</style>
-</head>
-<body style="margin:0;padding:0;background:#F7F9FB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F7F9FB;">
-<tr><td align="center" style="padding:32px 16px 48px;">
-
-<table class="wrap" width="620" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;">
-
-<!-- HEADER -->
-<tr><td style="background:#FFFFFF;border-radius:3px 3px 0 0;padding:26px 40px;" class="section-pad">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="middle">
-      <span style="font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#111111;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">DIAMONDBACK CODING</span>
-    </td>
-    <td align="right" valign="middle">
-      <table cellpadding="0" cellspacing="0" border="0" style="background:${fc.accentColor};border-radius:2px;">
-      <tr><td style="padding:6px 14px;">
-        <span style="color:#FFFFFF;font-size:9px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.tagline}</span>
-      </td></tr>
-      </table>
-    </td>
-  </tr>
-  </table>
-</td></tr>
-
-<!-- SEPARATOR -->
-<tr><td style="background:#FFFFFF;height:1px;padding:0;"></td></tr>
-
-<!-- HERO -->
-<tr><td style="background:#FFFFFF;padding:48px 40px 56px;" class="section-pad">
-  <p style="margin:0 0 18px;font-size:10px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:${fc.accentColor};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.eyebrow}</p>
-  <p class="headline" style="margin:0 0 22px;font-size:42px;font-weight:800;color:#2D3142;line-height:1.08;letter-spacing:-1.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.headline}</p>
-  <p style="margin:0 0 16px;font-size:16px;font-weight:500;color:#444444;line-height:1.6;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.subhead}</p>
-  <p style="margin:0;font-size:15px;font-weight:400;color:#666666;line-height:1.75;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.body}</p>
-</td></tr>
-
-<!-- CTA -->
-<tr><td style="background:#F7F9FB;padding:40px 40px 48px;" class="section-pad">
-  <table cellpadding="0" cellspacing="0" border="0">
-  <tr class="cta-btn"><td style="background:${fc.accentColor};border-radius:3px;">
-    <a href="${fc.ctaUrl}" style="display:block;padding:18px 40px;font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none;letter-spacing:0.5px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">${fc.ctaLabel}</a>
-  </td></tr>
-  </table>
-  <p style="margin:20px 0 0;font-size:13px;color:#999999;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Or reply directly to this email — we read every one.</p>
-</td></tr>
-
-<!-- FOOTER -->
-<tr><td style="background:#2D3142;padding:32px 40px;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="top">
-      <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#FFFFFF;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Diamondback Coding</p>
-      <p style="margin:0;font-size:11px;color:#B8B8B8;line-height:1.6;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-        Web Development &amp; CRM Solutions<br>
-        Austin, TX 78746<br>
-        <a href="tel:+19402178680" style="color:${fc.accentColor};text-decoration:none;">(940) 217-8680</a>
-      </p>
-    </td>
-    <td align="right" valign="top">
-      <p style="margin:0 0 8px;"><a href="https://diamondbackcoding.com" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Website</a></p>
-      <p style="margin:0;"><a href="https://instagram.com/diamondbackcoding" style="color:#B8B8B8;font-size:11px;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">Instagram</a></p>
-    </td>
-  </tr>
-  <tr><td colspan="2" style="padding-top:22px;border-top:1px solid #454B5F;">
-    <p style="margin:0;font-size:11px;color:#7A7F8F;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-      You received this because you previously connected with Diamondback Coding. &nbsp;
-      <a href="${unsubUrl}" style="color:#7A7F8F;text-decoration:underline;">Unsubscribe</a>
-    </p>
-  </td></tr>
-  </table>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
-
-        } else if (template === 'checkin' || template === 'referralrequest' || template === 'thankyou' || template === 'proposal' || template === 'projectupdate' || template === 'invoicereminder' || template === 'projectcomplete') {
-            // These use the branded buildEmailHTML wrapper with plain-text body
-            emailHTML = buildEmailHTML(`
-                <div style="white-space: pre-wrap; font-size: 15px; line-height: 1.75; color: #3d3d3d;">${emailBody.replace(/\n/g, '<br>').replace(/^ +/gm, '')}</div>
-                <div class="sign-off">
-                    <p>Warm regards,</p>
-                    <p class="team-name">The Diamondback Coding Team</p>
-                </div>
-            `, { unsubscribeUrl });
-
-        } else {
-            // Use standard wrapper for other templates
-            emailHTML = buildEmailHTML(`
-                <div style="white-space: pre-wrap; font-size: 15px; line-height: 1.75; color: #3d3d3d;">${emailBody.replace(/\n/g, '<br>').replace(/^ +/gm, '')}</div>
-
-                <div class="sign-off">
-                    <p>Warm regards,</p>
-                    <p class="team-name">The Diamondback Coding Team</p>
-                </div>
-            `, { unsubscribeUrl });
+        // Every template, designed or message-based, comes from
+        // diamondback-marketing.js, the same renderer the admin preview uses.
+        // (The old inline branches for check-in, thank you, proposal, project
+        // update, invoice reminder and custom messages referenced an
+        // `unsubscribeUrl` that was never defined, so those sends crashed.)
+        let unsubToken = lead.unsubscribe_token;
+        if (!unsubToken) {
+            unsubToken = crypto.randomBytes(32).toString('hex');
+            await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
         }
+        const rendered = marketingTemplates.render(template || 'custom', {
+            lead, subject: emailSubject, message: emailBody,
+            unsubscribeUrl: `${BASE_URL}/api/unsubscribe/${unsubToken}`,
+            schedulingUrl: SCHEDULING_URL,
+            bookingHTML: template === 'initial' ? generateBookingWidgetHTML(lead.email) : '',
+        });
+        emailSubject = rendered.subject;
+        const emailHTML = rendered.html;
 
         // Create email_log entry and send with tracking pixel
         await sendTrackedEmail({ leadId, to: lead.email, subject: emailSubject, html: emailHTML, emailType: 'follow-up' });
@@ -19937,107 +17265,19 @@ async function runDueAutoCampaigns(req, res) {
                     
                     console.log(`[AUTO-CAMPAIGNS] COLD Lead ${c.lead_id} (${c.lead_email}): follow_up_count=${followUpCount}, using template="${templateName}"`);
                     
-                    // Get template content
-                    const followupContent = {
-                        followup2: {
-                            subject: 'Following up again',
-                            eyebrow: 'Following up again',
-                            headline: 'You keep 100% of your revenue.',
-                            subhead: `Hi ${c.lead_name || 'there'} — just circling back one more time.`,
-                            body: `Platforms like Shopify and Squarespace quietly take 2–5% of every sale you make. With a custom Diamondback site, that money stays in your pocket — forever. For a business doing $200K/year, that's up to $10,000 back in your pocket annually.`,
-                            ctaLabel: 'Schedule a Consultation',
-                            ctaUrl: SCHEDULING_URL,
-                            accentColor: '#1A7A3A',
-                            tagline: 'ZERO TRANSACTION FEES.',
-                        },
-                        followup3: {
-                            subject: 'One last thing',
-                            eyebrow: 'One last thing',
-                            headline: 'No pressure — just wanted you to have this.',
-                            subhead: `Hi ${c.lead_name || 'there'},`,
-                            body: `I won't keep filling your inbox. But before I go, I'd love for you to know that our clients get custom-built websites they fully own, CRM systems tailored to how they work, and real human support. No templates. No platform lock-in. If the timing ever makes sense, we'll be here.`,
-                            ctaLabel: 'Book a Call When Ready',
-                            ctaUrl: SCHEDULING_URL,
-                            accentColor: '#2D3142',
-                            tagline: 'BUILT FOR YOUR BUSINESS.',
-                        },
-                        followupindefinite: {
-                            subject: 'Checking in',
-                            eyebrow: 'Checking in',
-                            headline: 'We\'re still here when you\'re ready.',
-                            subhead: `Hi ${c.lead_name || 'there'} — hope things are going well.`,
-                            body: `We know timing isn't always right. When it is, we'd love to talk about how a custom website or CRM can take work off your plate and keep more revenue in your business. No obligation — just a conversation.`,
-                            ctaLabel: 'Schedule a Call',
-                            ctaUrl: SCHEDULING_URL,
-                            accentColor: '#FF6B35',
-                            tagline: 'DIAMONDBACK CODING.',
-                        },
-                    };
-                    
-                    const fc = followupContent[templateName];
-                    emailSubject = fc.subject;
-                    
-                    // Build the follow-up email HTML using the selected template
+                    // Same follow-up templates as the one-to-one sender and the admin preview.
                     let unsub = c.unsubscribe_token;
                     if (!unsub) {
                         unsub = crypto.randomBytes(32).toString('hex');
                         await pool.query('UPDATE leads SET unsubscribe_token=$1 WHERE id=$2', [unsub, c.lead_id]);
                     }
-
-                    emailHTML = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${fc.headline}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f5f5f5;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
-
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5">
-<tr><td align="center" style="padding:40px 20px">
-
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;max-width:600px;box-shadow:0 2px 8px rgba(0,0,0,0.08);border-radius:8px;overflow:hidden">
-
-<!-- Header -->
-<tr><td style="background:linear-gradient(135deg, ${fc.accentColor} 0%, ${fc.accentColor}dd 100%);padding:40px 40px 35px 40px;text-align:center">
-<span style="color:#ffffff;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:16px;opacity:0.9">${fc.eyebrow}</span>
-<span style="color:#ffffff;font-size:28px;font-weight:700;letter-spacing:-0.5px;display:block;line-height:1.2">${fc.headline}</span>
-</td></tr>
-
-<!-- Body -->
-<tr><td style="padding:40px 45px">
-<p style="font-size:16px;line-height:1.6;color:#333;margin:0 0 20px">${fc.subhead}</p>
-<p style="font-size:15px;line-height:1.75;color:#555;margin:0 0 30px">${fc.body}</p>
-
-<!-- CTA Button -->
-<table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto">
-<tr><td style="background-color:${fc.accentColor};border-radius:6px;text-align:center">
-<a href="${fc.ctaUrl}" style="display:inline-block;padding:16px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;letter-spacing:0.5px">${fc.ctaLabel}</a>
-</td></tr>
-</table>
-
-</td></tr>
-
-<!-- Footer -->
-<tr><td style="background-color:#f9f9f9;padding:30px 40px;text-align:center;border-top:1px solid #e5e5e5">
-<p style="font-size:12px;color:#888;margin:0 0 8px;letter-spacing:1px">${fc.tagline}</p>
-<p style="font-size:13px;color:#666;margin:0 0 12px;font-weight:600">Diamondback Coding</p>
-<p style="font-size:11px;color:#999;margin:0">
-<a href="tel:+19402178680" style="color:#999;text-decoration:none">940-217-8680</a> | 
-<a href="mailto:hello@diamondbackcoding.com" style="color:#999;text-decoration:none">hello@diamondbackcoding.com</a>
-</p>
-<p style="font-size:10px;color:#aaa;margin:12px 0 0">
-<a href="${BASE_URL}/api/unsubscribe/${unsub}" style="color:#aaa;text-decoration:underline">Unsubscribe</a>
-</p>
-</td></tr>
-
-</table>
-
-</td></tr>
-</table>
-
-</body>
-</html>`;
+                    const rendered = marketingTemplates.render(templateName, {
+                        lead: { name: c.lead_name, email: c.lead_email, company: c.lead_company },
+                        unsubscribeUrl: `${BASE_URL}/api/unsubscribe/${unsub}`,
+                        schedulingUrl: SCHEDULING_URL,
+                    });
+                    emailSubject = rendered.subject;
+                    emailHTML = rendered.html;
                 }
 
                 // Send the email (same for both hot and cold)
@@ -20147,110 +17387,42 @@ app.post('/api/send-email', authenticateToken, async (req, res) => {
 });
 
 app.get('/api/unsubscribe/:token', async (req, res) => {
+    const contact = '<a href="mailto:contact@diamondbackcoding.com" style="color:#0B0B0D;font-weight:700;">contact@diamondbackcoding.com</a>';
     try {
         const { token } = req.params;
-
         if (!token || token.length < 10) {
-            return res.status(400).send(`
-                <!DOCTYPE html><html><head><title>Invalid Link</title></head>
-                <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; padding: 0 20px;">
-                    <h2 style="color: #ef4444;">Invalid Unsubscribe Link</h2>
-                    <p style="color: #666;">This link is invalid or has already been used.</p>
-                </body></html>
-            `);
+            return res.status(400).send(emailDesign.page({ title: 'This link isn\'t valid', tone: 'attention',
+                message: 'This unsubscribe link is invalid or incomplete.', detail: `To stop emails, reply to any of our emails or write to ${contact}.` }));
         }
-
-        // Find the lead by token
-        const result = await pool.query(
-            'SELECT id, name, email, unsubscribed FROM leads WHERE unsubscribe_token = $1',
-            [token]
-        );
-
+        const result = await pool.query('SELECT id, name, email, unsubscribed FROM leads WHERE unsubscribe_token = $1', [token]);
         if (result.rows.length === 0) {
-            return res.status(404).send(`
-                <!DOCTYPE html><html><head><title>Not Found</title></head>
-                <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; padding: 0 20px;">
-                    <h2 style="color: #ef4444;">Link Not Found</h2>
-                    <p style="color: #666;">This unsubscribe link is not valid. It may have expired or been removed.</p>
-                </body></html>
-            `);
+            return res.status(404).send(emailDesign.page({ title: 'Link not found', tone: 'attention',
+                message: 'This unsubscribe link has expired or been removed.', detail: `To stop emails, write to ${contact} and we will take you off the list.` }));
         }
-
         const lead = result.rows[0];
-
-        // Already unsubscribed — still show success (idempotent)
         if (lead.unsubscribed) {
-            return res.send(`
-                <!DOCTYPE html><html><head><title>Already Unsubscribed</title></head>
-                <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; padding: 0 20px;">
-                    <h2 style="color: #22c55e;">Already Unsubscribed</h2>
-                    <p style="color: #666;">You have already been removed from our follow-up email list.</p>
-                </body></html>
-            `);
+            return res.send(emailDesign.page({ title: 'You\'re already unsubscribed', tone: 'positive',
+                message: 'You won\'t receive marketing or follow-up emails from us.',
+                detail: 'You will still receive messages about any active project, invoice or agreement.' }));
         }
-
-        // Set unsubscribed flag
-        await pool.query(
-            'UPDATE leads SET unsubscribed = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1',
-            [lead.id]
-        );
-
-        // Log a note on the lead record so admin is notified
+        await pool.query('UPDATE leads SET unsubscribed = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = $1', [lead.id]);
         try {
             const noteResult = await pool.query('SELECT notes FROM leads WHERE id = $1', [lead.id]);
             let notes = [];
-            try {
-                if (noteResult.rows[0]?.notes) {
-                    notes = JSON.parse(noteResult.rows[0].notes);
-                }
-            } catch (e) { notes = []; }
-
-            notes.push({
-                text: ' Lead unsubscribed from follow-up emails via email link.',
-                author: 'System',
-                date: new Date().toISOString()
-            });
-
+            try { if (noteResult.rows[0]?.notes) notes = JSON.parse(noteResult.rows[0].notes); } catch (e) { notes = []; }
+            notes.push({ text: 'Lead unsubscribed from follow-up emails via email link.', author: 'System', date: new Date().toISOString() });
             await pool.query('UPDATE leads SET notes = $1 WHERE id = $2', [JSON.stringify(notes), lead.id]);
         } catch (noteErr) {
             console.warn('[UNSUBSCRIBE] Could not append note:', noteErr.message);
         }
-
-        console.log(`[UNSUBSCRIBE]  Lead ${lead.id} (${lead.email}) unsubscribed via token`);
-
-        res.send(`
-            <!DOCTYPE html>
-            <html>
-            <head><title>Unsubscribed</title></head>
-            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; padding: 0 20px;">
-                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 48px 32px;">
-                    <div style="width: 64px; height: 64px; background: #22c55e; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                    </div>
-                    <h2 style="color: #166534; margin: 0 0 12px;">Successfully Unsubscribed</h2>
-                    <p style="color: #4ade80; margin: 0 0 8px; font-size: 15px;">
-                        You have been removed from Diamondback Coding's follow-up email list.
-                    </p>
-                    <p style="color: #6b7280; margin: 0; font-size: 13px;">
-                        You will no longer receive follow-up emails from us. If you change your mind, 
-                        please reach out to <a href="mailto:contact@diamondbackcoding.com" style="color: #16a34a;">contact@diamondbackcoding.com</a>.
-                    </p>
-                </div>
-            </body>
-            </html>
-        `);
-
+        console.log(`[UNSUBSCRIBE] Lead ${lead.id} (${lead.email}) unsubscribed via token`);
+        res.send(emailDesign.page({ title: 'You\'ve been unsubscribed', tone: 'positive',
+            message: 'You won\'t receive marketing or follow-up emails from Diamondback Coding any more.',
+            detail: `Changed your mind, or unsubscribed by accident? Write to ${contact}. You will still receive messages about any active project, invoice or agreement.` }));
     } catch (error) {
         console.error('[UNSUBSCRIBE] Error:', error);
-        res.status(500).send(`
-            <!DOCTYPE html><html><head><title>Error</title></head>
-            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; padding: 0 20px;">
-                <h2 style="color: #ef4444;">Something Went Wrong</h2>
-                <p style="color: #666;">Please try again later or contact us at <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a>.</p>
-            </body></html>
-        `);
+        res.status(500).send(emailDesign.page({ title: 'Something went wrong', tone: 'attention',
+            message: 'We couldn\'t process that just now. Please try again in a minute.', detail: `Or write to ${contact} and we will remove you by hand.` }));
     }
 });
 
@@ -20833,31 +18005,22 @@ app.post('/api/marketing/blast', authenticateToken, async (req, res) => {
                 let emailHTML = '';
                 const name = lead.name || 'there';
 
-                if (template === 'zerotransactionfees') {
-                    // Reuse the zero transaction fees template (inline version)
-                    emailHTML = await buildMarketingTemplateHTML(template, name, subject, body, unsubUrl, BASE_URL, SCHEDULING_URL);
-                } else if (['initial', 'valentinessale', 'springsale', 'blackfriday', 'initialsale', 'valentines14'].includes(template)) {
-                    emailHTML = await buildMarketingTemplateHTML(template, name, subject, body, unsubUrl, BASE_URL, SCHEDULING_URL);
+                const designed = marketingTemplates.TEMPLATES[template] && !marketingTemplates.TEMPLATES[template].messageBased;
+                if (designed) {
+                    emailHTML = await buildMarketingTemplateHTML(template, name, subject, body, unsubUrl, BASE_URL, SCHEDULING_URL, lead);
                 } else {
-                    // Custom or simple text template
-                    const personalizedBody = (body || '').replace(/{{name}}/g, name).replace(/{{Name}}/g, name);
-                    emailHTML = buildEmailHTML(`
-                        <p>Hi ${name},</p>
-                        <div style="white-space: pre-wrap; font-size: 15px; line-height: 1.75; color: #3d3d3d;">${personalizedBody.replace(/\n/g, '<br>')}</div>
-                        <div class="btn-center">
-                            <a href="${SCHEDULING_URL}" class="btn-gold">Schedule a Call</a>
-                        </div>
-                        <div class="sign-off">
-                            <p>Warm regards,</p>
-                            <p class="team-name">The Diamondback Coding Team</p>
-                        </div>
-                    `, { unsubscribeUrl: unsubUrl });
+                    // Message-based or custom: the same designed layout, with your words in it.
+                    emailHTML = marketingTemplates.render(template, {
+                        lead, subject, message: body || '',
+                        unsubscribeUrl: unsubUrl, schedulingUrl: SCHEDULING_URL,
+                    }).html;
                 }
 
                 // Send with tracking - marketing emails ARE now tracked in email_log
+                const leadFirst = String(lead.name || '').trim().split(/\s+/)[0] || 'there';
                 await sendDirectEmail({ 
                     to: lead.email, 
-                    subject, 
+                    subject: String(subject).replace(/\{\{\s*(name|Name|first_name|firstName)\s*\}\}/g, leadFirst), 
                     html: emailHTML, 
                     leadId: lead.id,
                     emailType: 'marketing'
@@ -26420,6 +23583,7 @@ const documentRoutes = initDocumentRoutes({
     authenticateToken,
     authenticatePortal: authenticatePortalForLifecycle,
     resolveLeadId,
+    htmlToPdf: (html) => generatePDFFromHTML(html),
 });
 
 const initPortal = require('./diamondback-portal.js');
@@ -26865,56 +24029,12 @@ app.post('/api/client/ai-chat', authenticateClient, async (req, res) => {
 
 // Helper: build HTML for a marketing template by name
 // Calls the same server-side template logic used by follow-ups
-async function buildMarketingTemplateHTML(template, name, subject, bodyText, unsubUrl, baseUrl, schedulingUrl = SCHEDULING_URL) {
-    // For HTML templates: delegate to inline generation matching the follow-up handler
-    // We generate a minimal stub — the main template bodies are defined in /api/follow-ups/:leadId/send-email
-    // For marketing blasts we use the buildEmailHTML wrapper with a branded personalised message,
-    // unless it's one of the full-design templates. Full-design templates use a helper req to the
-    // same code path. For simplicity, we inline the "clean" versions here:
-    const accentColor = '#FF6B35';
-
-    if (template === 'zerotransactionfees') {
-        // Return a concise but branded version referencing the zero-fee pitch
-        return buildEmailHTML(`
-            <p>Hi ${name},</p>
-            <h2 style="font-size:24px;color:#2D3142;letter-spacing:-0.5px;">Every sale you make, they take a cut.</h2>
-            <p>Shopify, Squarespace, and Wix charge 2–5% on every transaction. On $200K in annual sales, that's up to <strong>$10,000 quietly disappearing</strong> every year.</p>
-            <p>At Diamondback Coding, we charge <strong>zero transaction fees</strong> — ever. You get a fully custom website you own outright, with no platform dependencies and no revenue leaks.</p>
-            <div style="background:#FFF8F0;border-left:3px solid #FF6B35;padding:18px 20px;border-radius:4px;margin:20px 0;">
-                <strong>What $200K/yr looks like:</strong><br>
-                Other platforms: <span style="color:#CC2222;font-weight:700;">−$6,000/yr</span> in fees &nbsp;|&nbsp; Diamondback: <span style="color:#1A7A3A;font-weight:700;">$0</span>
-            </div>
-            <p>Ready to stop losing revenue to your own platform?</p>
-            <div style="margin:28px 0;">
-                <a href="${SCHEDULING_URL}" style="background:#FF6B35;color:#fff;padding:14px 32px;border-radius:3px;font-weight:700;text-decoration:none;font-size:15px;">Schedule a Free Consultation</a>
-            </div>
-            <div class="sign-off"><p>Warm regards,</p><p class="team-name">The Diamondback Coding Team</p></div>
-        `, { unsubscribeUrl: unsubUrl });
-    }
-
-    // For promo and other HTML templates: personalized intro + promo body
-    const promoDetails = {
-        initial: { headline: 'Your Vision. Our Code.', body: `We build custom websites and CRM systems for businesses like yours — no templates, no transaction fees, full ownership.` },
-        valentinessale: { headline: "Valentine's Day: 25% OFF Everything", body: `This Valentine's Day, treat your business to a custom website or CRM at 25% off. Offer ends soon.` },
-        springsale: { headline: 'Spring Sale: 25% OFF All Services', body: `Spring is here — and so is our biggest sale of the season. 25% off custom web development and CRM solutions.` },
-        blackfriday: { headline: 'BLACK FRIDAY: 25% OFF Everything', body: `Our biggest deal of the year. 25% off all custom development packages — today only.` },
-        initialsale: { headline: 'Spring Event: 25% OFF — Limited Time', body: `Kick off spring with a custom website or CRM at 25% off. Spots are filling fast.` },
-        valentines14: { headline: "Valentine's Special: 14% Off", body: `Show your business some love this Valentine's season with 14% off our custom web solutions.` },
-        checkin: { headline: `Checking In, ${name}`, body: `We wanted to take a moment to check in. How is everything going? If there's anything we can help with — updates, new features, SEO — just say the word.` },
-        referralrequest: { headline: 'Know Someone Who Could Use Us?', body: `If you know a business owner looking for a custom website or CRM, we'd love an introduction. We take care of your referrals like they're our own.` },
-    };
-
-    const pd = promoDetails[template] || { headline: 'Diamondback Coding', body: bodyText || '' };
-
-    return buildEmailHTML(`
-        <p>Hi ${name},</p>
-        <h2 style="font-size:24px;color:#2D3142;letter-spacing:-0.5px;margin-bottom:12px;">${pd.headline}</h2>
-        <p>${pd.body}</p>
-        <div style="margin:28px 0;">
-            <a href="${schedulingUrl}" style="background:${accentColor};color:#fff;padding:14px 32px;border-radius:3px;font-weight:700;text-decoration:none;font-size:15px;">Schedule a Call</a>
-        </div>
-        <div class="sign-off"><p>Warm regards,</p><p class="team-name">The Diamondback Coding Team</p></div>
-    `, { unsubscribeUrl: unsubUrl });
+async function buildMarketingTemplateHTML(template, name, subject, bodyText, unsubUrl, baseUrl, schedulingUrl = SCHEDULING_URL, lead = null) {
+    // Same renderer as one-to-one follow-ups and the admin preview.
+    return marketingTemplates.render(template || 'custom', {
+        lead: lead || { name }, subject, message: bodyText,
+        unsubscribeUrl: unsubUrl, schedulingUrl,
+    }).html;
 }
 
 // ========================================

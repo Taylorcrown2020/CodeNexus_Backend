@@ -58,7 +58,7 @@ const COMPANY = {
     state_full: process.env.COMPANY_STATE_FULL  || 'Texas',
     county:     process.env.COMPANY_COUNTY      || 'Travis County',
     // Shown on invoices/receipts where sales tax applies.
-    taxRatePct: Number(process.env.SALES_TAX_RATE_PCT || 8.25),
+    taxRatePct: require('./diamondback-pricing').DEFAULT_TAX_PCT,
 };
 
 COMPANY.cityStateZip = `${COMPANY.city}, ${COMPANY.state} ${COMPANY.zip}`;
@@ -500,6 +500,27 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         : 0;
     const balance = Math.round((subtotal - deposit) * 100) / 100;
 
+    // ---- sales tax ---------------------------------------------------------
+    // The agreement carries the rate it was issued under. Older agreements were
+    // issued at 0% and their signed text never had tax lines, so a rate of 0
+    // renders exactly as before (same text, same signature hash). Anything
+    // issued with a rate shows subtotal, tax and total, and the deposit and
+    // balance are quoted tax-inclusive: those are the amounts invoiced.
+    let taxRatePct = Number(a.tax_rate || 0);
+    if (taxRatePct > 0 && taxRatePct < 1) taxRatePct = taxRatePct * 100;   // stored as a fraction
+    taxRatePct = Math.round(taxRatePct * 10000) / 10000;
+    const showTax = !isRecurring && !isPriceChange && taxRatePct > 0;
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const tax = showTax ? r2(subtotal * taxRatePct / 100) : 0;
+    const total = r2(subtotal + tax);
+    const depositTax = showTax && requiresDeposit ? r2(deposit * taxRatePct / 100) : 0;
+    const depositTotal = r2(deposit + depositTax);
+    const balanceTax = r2(tax - depositTax);
+    const balanceTotal = r2(balance + balanceTax);
+    const taxLabel = `Sales tax (${String(taxRatePct).replace(/\.?0+$/, '')}%)`;
+    const cardFeePct = require('./diamondback-pricing').DEFAULT_FEE_PCT * 100;
+    const cardFeeSentence = `Paying by credit card adds a ${String(r2(cardFeePct)).replace(/\.?0+$/, '')}% processing fee, shown before you pay. Debit cards, prepaid cards and bank payments have no fee.`;
+
     // ---- autopay schedule sentence -----------------------------------------
     // Written out longhand because "billed on day 1" is how a customer ends up
     // surprised, and a surprised customer files a chargeback.
@@ -565,7 +586,11 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         PLAN_SCOPE:           a.intro || (plan && plan.description)
                               || `Ongoing ${String(a.package_name || serviceLabel(a.service_type)).toLowerCase()} `
                                + `for the website, application and systems we maintain for you, as set out below.`,
-        PAYMENT_CLAUSE:       requiresDeposit
+        PAYMENT_CLAUSE:       showTax
+            ? (requiresDeposit
+                ? `A deposit of ${depositPct}% (${money(depositTotal)}, including ${money(depositTax)} sales tax) is due on signing and reserves your place in our schedule. Work begins once the deposit clears. The remaining balance of ${money(balanceTotal)}, including ${money(balanceTax)} sales tax, is due on completion, payable within ${a.net_days || 7} days of the completion invoice.`
+                : `The full amount of ${money(total)}, including ${money(tax)} sales tax, is due on completion of the work, payable within ${a.net_days || 7} days of the invoice.`)
+            : requiresDeposit
             ? `A deposit of ${depositPct}% (${money(deposit)}) is due on signing and reserves your place in our schedule. Work begins once the deposit clears. The remaining balance of ${money(balance)} is due on completion, payable within ${a.net_days || 7} days of the completion invoice.`
             : `The full amount of ${money(subtotal)} is due on completion of the work, payable within ${a.net_days || 7} days of the invoice.`,
     };
@@ -773,10 +798,21 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     } else {
         summary.push(['Start date', prettyDate(a.start_date) || 'To be scheduled']);
         if (a.est_completion_date) summary.push(['Estimated completion', prettyDate(a.est_completion_date)]);
-        summary.push(['Total', money(subtotal)]);
-        if (requiresDeposit) {
-            summary.push(['Deposit due on signing', `${depositPct}% — ${money(deposit)}`]);
-            summary.push(['Balance on completion', money(balance)]);
+        if (showTax) {
+            summary.push(['Subtotal', money(subtotal)]);
+            summary.push([taxLabel, money(tax)]);
+            summary.push(['Total', money(total)]);
+            if (requiresDeposit) {
+                summary.push(['Deposit due on signing', `${depositPct}% — ${money(depositTotal)} incl. tax`]);
+                summary.push(['Balance on completion', `${money(balanceTotal)} incl. tax`]);
+            }
+            summary.push(['Card payments', cardFeeSentence]);
+        } else {
+            summary.push(['Total', money(subtotal)]);
+            if (requiresDeposit) {
+                summary.push(['Deposit due on signing', `${depositPct}% — ${money(deposit)}`]);
+                summary.push(['Balance on completion', money(balance)]);
+            }
         }
     }
 
@@ -819,6 +855,8 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
             })),
             subtotal, deposit, balance, requiresDeposit, depositPct,
             recurringAmount, isRecurring, isAnnual,
+            showTax, taxRatePct, taxLabel, tax, total, depositTax, depositTotal, balanceTax, balanceTotal,
+            cardFeeSentence,
         },
         milestones: (milestones || []).map((m) => ({
             title: m.title,
@@ -860,6 +898,10 @@ function renderAgreementText(doc) {
             if (i.detail) L.push(`      ${i.detail}`);
         });
         L.push(`  Subtotal: ${money(doc.totals.subtotal)}`);
+        if (doc.totals.showTax) {
+            L.push(`  ${doc.totals.taxLabel}: ${money(doc.totals.tax)}`);
+            L.push(`  Total: ${money(doc.totals.total)}`);
+        }
         L.push('');
     }
 
@@ -949,17 +991,32 @@ function renderAgreementHTML(doc) {
               <td style="font-size:14px;color:${P.INK};text-align:right;padding:11px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(i.unitPrice)}</td>
               <td style="font-size:14px;color:${P.INK_STRONG};font-weight:600;text-align:right;padding:11px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(i.amount)}</td>
             </tr>`).join('')}
+            ${doc.totals.showTax ? `
+            <tr>
+              <td colspan="3" style="text-align:right;font-size:14px;color:${P.INK_MUTED};padding:12px 12px 4px 0;">Subtotal</td>
+              <td style="text-align:right;font-size:14px;font-weight:600;color:${P.INK_STRONG};padding:12px 0 4px;">${money(doc.totals.subtotal)}</td>
+            </tr>
+            <tr>
+              <td colspan="3" style="text-align:right;font-size:14px;color:${P.INK_MUTED};padding:4px 12px 12px 0;">${esc(doc.totals.taxLabel)}</td>
+              <td style="text-align:right;font-size:14px;font-weight:600;color:${P.INK_STRONG};padding:4px 0 12px;">${money(doc.totals.tax)}</td>
+            </tr>
+            <tr>
+              <td colspan="3" style="text-align:right;font-size:14px;font-weight:700;color:${P.INK_STRONG};padding:13px 12px 13px 0;border-top:2px solid ${P.RULE};">Total</td>
+              <td style="text-align:right;font-size:19px;font-weight:800;color:${P.INK_STRONG};padding:13px 0;border-top:2px solid ${P.RULE};">${money(doc.totals.total)}</td>
+            </tr>` : `
             <tr>
               <td colspan="3" style="text-align:right;font-size:14px;font-weight:700;color:${P.INK_STRONG};padding:13px 12px 13px 0;">
                 ${doc.totals.isRecurring ? `Recurring total (per ${doc.totals.isAnnual ? 'year' : 'month'})` : 'Subtotal'}</td>
               <td style="text-align:right;font-size:17px;font-weight:800;color:${P.INK_STRONG};padding:13px 0;">
                 ${money(doc.totals.isRecurring ? doc.totals.recurringAmount : doc.totals.subtotal)}</td>
-            </tr>
+            </tr>`}
           </tbody>
         </table>
         <p style="font-size:12px;color:${P.INK_MUTED};margin:10px 0 0;line-height:1.6;">
-          Prices exclude tax. ${esc(COMPANY.state_full)} sales tax (${COMPANY.taxRatePct}%) and any card or bank
-          processing fee are added to each invoice and shown separately.</p>
+          ${doc.totals.showTax
+            ? esc(doc.totals.cardFeeSentence)
+            : `Prices exclude tax. ${esc(COMPANY.state_full)} sales tax (${COMPANY.taxRatePct}%) and any card or bank
+          processing fee are added to each invoice and shown separately.`}</p>
       </section>` : '';
 
     const milestonesBlock = doc.milestones.length ? `
@@ -1038,24 +1095,7 @@ function renderAgreementHTML(doc) {
     }
   </style>
 
-  <!-- masthead: white on near-black, the only inverted block in the document -->
-  <header style="background:${P.INK_STRONG};color:${P.INK_INVERSE};padding:24px 26px;border-radius:12px 12px 0 0;">
-    <table class="dbdoc-masthead-table" style="width:100%;border-collapse:collapse;">
-      <tr>
-        <td style="vertical-align:top;">
-          <div style="font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${P.INK_INVERSE};">
-            ${esc(COMPANY.legalName)}</div>
-          <div style="font-size:12px;color:${P.INK_INVERSE};opacity:.82;margin-top:5px;line-height:1.6;">
-            Web Development &middot; CRM Implementation &middot; Digital Marketing</div>
-        </td>
-        <td class="dbdoc-masthead-addr" style="vertical-align:top;text-align:right;font-size:12px;
-                   color:${P.INK_INVERSE};opacity:.82;line-height:1.65;">
-          ${COMPANY.addressBlock.map((l) => esc(l)).join('<br>')}<br>
-          ${esc(COMPANY.phone)}<br>${esc(COMPANY.email)}
-        </td>
-      </tr>
-    </table>
-  </header>
+  ${mastheadHTML()}
 
   <div style="border:1px solid ${P.PANEL_EDGE};border-top:0;border-radius:0 0 12px 12px;padding:28px 26px 30px;">
 
@@ -1752,6 +1792,177 @@ function receiptFilename(payment, plan = null, invoice = null) {
         .replace(/[^\w.\-]/g, '_') + '.pdf';
 }
 
+// ============================================================================
+// SHARED MASTHEAD — agreements and invoices use the same one
+// ============================================================================
+const SITE_URL = (process.env.BASE_URL || process.env.PUBLIC_SITE_URL || COMPANY.website || 'https://diamondbackcoding.com').replace(/\/$/, '');
+const MARK_URL = process.env.EMAIL_LOGO_URL || `${SITE_URL}/assets/diamondback-mark.png`;
+function mastheadHTML() {
+    const P = PALETTE;
+    return `<header style="background:${P.INK_STRONG};color:${P.INK_INVERSE};padding:24px 26px;border-radius:12px 12px 0 0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;">
+    <table class="dbdoc-masthead-table" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td style="vertical-align:top;">
+          <table class="dbdoc-brand" style="border-collapse:collapse;width:auto;"><tr>
+            <td style="vertical-align:middle;padding-right:12px;"><img src="${esc(MARK_URL)}" width="38" height="38" alt="" style="display:block;width:38px;height:38px;border-radius:9px;border:0;"></td>
+            <td style="vertical-align:middle;">
+              <div style="font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:${P.INK_INVERSE};">${esc(COMPANY.legalName)}</div>
+              <div style="font-size:12px;color:#E9D6AE;margin-top:4px;line-height:1.5;">Web Design &middot; SEO &middot; Custom CRM Development</div>
+            </td>
+          </tr></table>
+        </td>
+        <td class="dbdoc-masthead-addr" style="vertical-align:top;text-align:right;font-size:12px;
+                   color:${P.INK_INVERSE};opacity:.82;line-height:1.65;">
+          ${COMPANY.addressBlock.map((l) => esc(l)).join('<br>')}<br>
+          ${esc(COMPANY.phone)}<br>${esc(COMPANY.email)}
+        </td>
+      </tr>
+    </table>
+  </header>
+  <div style="height:3px;background:#C9A35E;background-image:linear-gradient(90deg,#7A5A18,#F4C87E,#7A5A18);"></div>`;
+}
+
+// ============================================================================
+// INVOICE — one renderer for the portal, the admin preview, the email and the PDF
+// ============================================================================
+/**
+ * @param invoice   invoices row (+ optional customer_name/customer_email/company)
+ * @param items     [{ description, quantity, unit_price, amount }]
+ * @param opts      { agreementNumber, paidAmount, paidAt, paymentsNote, draft }
+ */
+function renderInvoiceHTML(invoice, items = [], opts = {}) {
+    const P = PALETTE;
+    const inv = invoice || {};
+    const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const subtotal = r2(inv.subtotal != null ? inv.subtotal : inv.total_amount);
+    const discount = r2(inv.discount_amount);
+    const tax = r2(inv.tax_amount);
+    let rate = Number(inv.tax_rate || 0); if (rate > 0 && rate < 1) rate *= 100;
+    const total = r2(inv.total_amount);
+    const fee = r2(inv.processing_fee);
+    const paid = String(inv.status || '').toLowerCase() === 'paid';
+    const feeBuiltIn = total > r2(subtotal + tax - discount) + 0.01;
+    const charged = paid && fee > 0 && !feeBuiltIn ? r2(total + fee) : total;
+    const due = inv.due_date ? new Date(inv.due_date) : null;
+    const overdue = !paid && due && !isNaN(due) && due < new Date(new Date().toDateString());
+    const status = opts.draft ? ['DRAFT', P.INK_MUTED] : paid ? ['PAID', P.POSITIVE] : overdue ? ['PAST DUE', P.ATTENTION] : ['DUE', P.INK_STRONG];
+    const portal = `${SITE_URL}/customer_portal.html`;
+    const feePct = (() => { try { return require('./diamondback-pricing').DEFAULT_FEE_PCT * 100; } catch (_) { return 3; } })();
+
+    // A deposit or balance invoice carries the agreement's full line items.
+    // Listing them at full price above a smaller subtotal reads as a mistake,
+    // so show them as the scope and bill one clear line for the part due.
+    const lineAmt = (it) => { const q = Number(it.quantity) || 1, u = Number(it.unit_price != null ? it.unit_price : it.amount) || 0; return it.amount != null ? Number(it.amount) : q * u; };
+    const itemsTotal = r2((items || []).filter(Boolean).reduce((t, it) => t + lineAmt(it), 0));
+    const partial = itemsTotal > 0 && subtotal > 0 && Math.abs(itemsTotal - subtotal) > 0.01;
+    const partPct = partial ? Math.round((subtotal / itemsTotal) * 100) : 100;
+    const partLabel = inv.is_deposit || /deposit/i.test(inv.short_description || '') ? 'Deposit'
+        : /balance|final/i.test(inv.short_description || '') ? 'Balance' : 'Amount billed';
+    const rowsHTML = partial ? (items || []).filter(Boolean).map((it) => `<tr>
+          <td colspan="3" style="font-size:13.5px;color:${P.INK_MUTED};padding:10px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${esc(it.description || 'Item')}${Number(it.quantity) > 1 ? ` &times; ${Number(it.quantity)}` : ''}</td>
+          <td style="font-size:13.5px;color:${P.INK_MUTED};text-align:right;padding:10px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(lineAmt(it))}</td>
+        </tr>`).join('') + `<tr>
+          <td colspan="3" style="font-size:13px;color:${P.INK_MUTED};padding:10px 0;border-bottom:1px solid ${P.PANEL_EDGE};text-align:right;">Agreement total</td>
+          <td style="font-size:13.5px;color:${P.INK};text-align:right;padding:10px 0;border-bottom:1px solid ${P.PANEL_EDGE};font-weight:600;">${money(itemsTotal)}</td>
+        </tr><tr>
+          <td colspan="3" style="font-size:14px;color:${P.INK};padding:14px 0;border-bottom:1px solid ${P.PANEL_EDGE};"><strong style="color:${P.INK_STRONG};font-weight:700;">${partLabel}</strong> <span style="color:${P.INK_MUTED};">&middot; ${partPct}% of the agreement total</span></td>
+          <td style="font-size:14px;color:${P.INK_STRONG};font-weight:700;text-align:right;padding:14px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(subtotal)}</td>
+        </tr>` : (items || []).filter(Boolean).map((it) => {
+        const q = Number(it.quantity) || 1, u = Number(it.unit_price != null ? it.unit_price : it.amount) || 0;
+        const amt = it.amount != null ? Number(it.amount) : q * u;
+        return `<tr>
+          <td style="font-size:14px;color:${P.INK};padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};"><strong style="color:${P.INK_STRONG};font-weight:600;">${esc(it.description || 'Item')}</strong>${it.detail ? `<div style="font-size:12.5px;color:${P.INK_MUTED};margin-top:3px;">${esc(it.detail)}</div>` : ''}</td>
+          <td class="dbinv-sm-hide" style="font-size:14px;color:${P.INK};text-align:right;padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${q}</td>
+          <td class="dbinv-sm-hide" style="font-size:14px;color:${P.INK};text-align:right;padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(u)}</td>
+          <td style="font-size:14px;color:${P.INK_STRONG};font-weight:600;text-align:right;padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${money(amt)}</td>
+        </tr>`;
+    }).join('') || `<tr><td colspan="4" style="font-size:14px;color:${P.INK};padding:12px 0;border-bottom:1px solid ${P.PANEL_EDGE};"><strong style="color:${P.INK_STRONG};font-weight:600;">${esc(inv.short_description || 'Services')}</strong></td></tr>`;
+
+    const tot = (label, value, strong = false) => `<tr>
+        <td colspan="3" style="text-align:right;font-size:${strong ? 15 : 14}px;font-weight:${strong ? 800 : 500};color:${strong ? P.INK_STRONG : P.INK_MUTED};padding:${strong ? '13px 12px 6px 0' : '8px 12px 0 0'};${strong ? `border-top:2px solid ${P.RULE};` : ''}">${esc(label)}</td>
+        <td style="text-align:right;font-size:${strong ? 19 : 14}px;font-weight:${strong ? 800 : 600};color:${P.INK_STRONG};padding:${strong ? '13px 0 6px' : '8px 0 0'};${strong ? `border-top:2px solid ${P.RULE};` : ''}">${value}</td></tr>`;
+
+    const info = (k, v) => v ? `<tr><td style="font-size:12.5px;color:${P.INK_MUTED};padding:4px 14px 4px 0;white-space:nowrap;">${esc(k)}</td><td style="font-size:13.5px;font-weight:600;color:${P.INK_STRONG};padding:4px 0;text-align:right;">${esc(v)}</td></tr>` : '';
+
+    return `
+<div class="dbdoc dbinv" style="background:${P.PAPER};color:${P.INK};font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;max-width:760px;margin:0 auto;">
+  <style>@media (max-width:560px){ .dbdoc-masthead-table,.dbdoc-masthead-table>tbody,.dbdoc-masthead-table>tbody>tr,.dbinv-cols,.dbinv-cols>tbody,.dbinv-cols>tbody>tr{display:block!important;width:100%!important;} .dbdoc-masthead-table>tbody>tr>td,.dbinv-cols>tbody>tr>td{display:block!important;width:100%!important;text-align:left!important;box-sizing:border-box;} .dbdoc-masthead-addr{margin-top:12px;} .dbinv-cols>tbody>tr>td+td{margin-top:12px;} .dbinv-cols>tbody>tr>td:empty{display:none!important;} .dbinv-sm-hide{display:none!important;} }</style>
+  ${mastheadHTML()}
+  <div style="border:1px solid ${P.PANEL_EDGE};border-top:0;border-radius:0 0 12px 12px;padding:28px 26px 30px;">
+    <table style="width:100%;border-collapse:collapse;margin:0 0 22px;"><tr>
+      <td style="vertical-align:bottom;">
+        <h1 style="font-size:30px;font-weight:800;letter-spacing:-.02em;color:${P.INK_STRONG};margin:0;line-height:1.1;">Invoice</h1>
+        <div style="font-size:13px;color:${P.INK_MUTED};margin-top:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">${esc(inv.invoice_number || 'Draft')}</div>
+      </td>
+      <td style="vertical-align:bottom;text-align:right;">
+        <span style="display:inline-block;font-size:11px;font-weight:800;letter-spacing:.14em;color:${status[1]};border:2px solid ${status[1]};border-radius:999px;padding:6px 14px;">${status[0]}</span>
+      </td>
+    </tr></table>
+
+    <table class="dbinv-cols" style="width:100%;border-collapse:collapse;margin:0 0 24px;"><tr>
+      <td style="vertical-align:top;width:50%;background:${P.PANEL};border-radius:10px;padding:14px 16px;">
+        <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:${P.INK_MUTED};margin-bottom:6px;">Bill to</div>
+        <div style="font-size:15px;font-weight:700;color:${P.INK_STRONG};">${esc(inv.customer_name || 'Customer')}</div>
+        ${inv.company ? `<div style="font-size:13.5px;color:${P.INK};margin-top:2px;">${esc(inv.company)}</div>` : ''}
+        ${inv.customer_email ? `<div style="font-size:13.5px;color:${P.INK};margin-top:2px;">${esc(inv.customer_email)}</div>` : ''}
+      </td>
+      <td style="width:16px;"></td>
+      <td style="vertical-align:top;width:50%;background:${P.PANEL};border-radius:10px;padding:10px 16px;">
+        <table style="width:100%;border-collapse:collapse;">
+          ${info('Issued', prettyDate(inv.issue_date || inv.created_at))}
+          ${info(inv.due_date_estimated ? 'Due (estimated)' : 'Due', prettyDate(inv.due_date) || 'On receipt')}
+          ${info('Agreement', opts.agreementNumber)}
+          ${paid ? info('Paid', prettyDate(opts.paidAt || inv.paid_at)) : ''}
+        </table>
+      </td>
+    </tr></table>
+
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr>
+        <th style="text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${P.INK_MUTED};font-weight:700;padding:8px 0;border-bottom:2px solid ${P.RULE};">Description</th>
+        <th style="text-align:right;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${P.INK_MUTED};font-weight:700;padding:8px 0;border-bottom:2px solid ${P.RULE};width:56px;" class="dbinv-sm-hide">Qty</th>
+        <th style="text-align:right;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${P.INK_MUTED};font-weight:700;padding:8px 0;border-bottom:2px solid ${P.RULE};width:100px;" class="dbinv-sm-hide">Rate</th>
+        <th style="text-align:right;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${P.INK_MUTED};font-weight:700;padding:8px 0;border-bottom:2px solid ${P.RULE};width:110px;">Amount</th>
+      </tr></thead>
+      <tbody>
+        ${rowsHTML}
+        ${tot('Subtotal', money(subtotal))}
+        ${discount > 0 ? tot('Discount', '&minus;' + money(discount)) : ''}
+        ${tax > 0 ? tot(`Sales tax${rate ? ` (${String(r2(rate)).replace(/\.?0+$/, '')}%)` : ''}`, money(tax)) : ''}
+        ${feeBuiltIn ? tot('Processing fee', money(r2(total - (subtotal + tax - discount)))) : ''}
+        ${tot(paid ? 'Invoice total' : 'Amount due', money(total), true)}
+        ${paid && fee > 0 && !feeBuiltIn ? tot(`Credit card processing fee`, money(fee)) + tot('Total paid', money(charged), true) : ''}
+      </tbody>
+    </table>
+
+    ${paid ? `
+    <div style="margin:24px 0 0;background:#ECF7EF;border:1px solid #BFE3CA;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6;color:${P.INK};">
+      <strong style="color:${P.POSITIVE};">Paid${opts.paidAt || inv.paid_at ? ` on ${esc(prettyDate(opts.paidAt || inv.paid_at))}` : ''}.</strong> Thank you. Your receipt is in your customer portal.</div>`
+    : `
+    <div style="margin:24px 0 0;background:${P.INK_STRONG};border-radius:10px;padding:16px 18px;color:${P.INK_INVERSE};">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#F4C87E;">How to pay</div>
+      <div style="font-size:14px;line-height:1.65;margin-top:6px;color:${P.INK_INVERSE};">Pay securely in your customer portal at <strong>${esc(portal.replace(/^https?:\/\//, ''))}</strong> by card, debit card or bank transfer.
+      Credit cards add a ${String(r2(feePct)).replace(/\.?0+$/, '')}% processing fee at checkout; debit cards and bank payments have no fee.</div>
+    </div>
+    ${inv.due_date_estimated ? `<p style="font-size:12.5px;color:${P.INK_MUTED};margin:10px 0 0;line-height:1.6;">This balance is due when the project is complete. The date shown is our estimate; if we finish sooner it may move up, and we will tell you first.</p>` : ''}`}
+
+    ${inv.notes ? `<div style="margin:20px 0 0;font-size:13.5px;color:${P.INK};line-height:1.65;"><strong style="color:${P.INK_STRONG};">Notes</strong><br>${esc(inv.notes).replace(/\n/g, '<br>')}</div>` : ''}
+
+    <footer style="margin-top:28px;padding-top:16px;border-top:2px solid ${P.RULE};font-size:12px;color:${P.INK_MUTED};line-height:1.75;">
+      <strong style="color:${P.INK_STRONG};">Thank you for your business.</strong> Questions about this invoice? Call ${esc(COMPANY.phone)} or email ${esc(COMPANY.email)}.<br>
+      ${esc(COMPANY.legalName)} &middot; ${esc(COMPANY.addressOneLine)} &middot; ${esc(COMPANY.website)}
+    </footer>
+  </div>
+</div>`;
+}
+
+/** A full HTML page around a document, for printing to PDF. */
+function documentPage(title, innerHTML) {
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>@page{size:Letter;margin:14mm 12mm;} html,body{margin:0;padding:0;background:#fff;} *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style>
+</head><body>${innerHTML}</body></html>`;
+}
+
 module.exports = {
     COMPANY,
     receiptFilename,
@@ -1761,6 +1972,9 @@ module.exports = {
     buildAgreementDocument,
     renderAgreementText,
     renderAgreementHTML,
+    renderInvoiceHTML,
+    documentPage,
+    mastheadHTML,
     hashAgreement,
     agreementPDF,
     receiptPDF,
@@ -1768,4 +1982,4 @@ module.exports = {
     emailFooterAddress,
     // exported for reuse by the route module and tests
     money, esc, prettyDate, prettyDateTime, ordinal, serviceLabel,
-};
+};

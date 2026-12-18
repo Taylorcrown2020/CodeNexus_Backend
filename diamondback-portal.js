@@ -222,56 +222,78 @@ module.exports = function initPortal({
 
     const CARD_FEE_PERCENT = parseFloat(process.env.STRIPE_FEE_PERCENT || '0.029');
     const CARD_FEE_FIXED   = parseFloat(process.env.STRIPE_FEE_FIXED   || '0.30');
-    const DEFAULT_TAX_RATE = parseFloat(process.env.SALES_TAX_RATE     || '8.25'); // % (TX default)
+    const pricing = require('./diamondback-pricing');
+    const DEFAULT_TAX_RATE = pricing.DEFAULT_TAX_PCT; // % — one setting, see diamondback-pricing.js
 
     // Build the checkout breakdown for an invoice.
     // invoice.total_amount already includes the invoice's own tax. We surface
     // subtotal + sales tax for transparency, then gross-up a card processing fee
     // so the business receives the full invoice total after Stripe's cut.
-    function buildCheckoutBreakdown(invoice) {
-        const subtotal = Number(invoice.subtotal || 0);
-        const discount = Number(invoice.discount_amount || 0);
-        let taxAmount  = Number(invoice.tax_amount || 0);
-        let base       = Number(invoice.total_amount || 0);
-
-        // Normalize the stored tax rate to a percentage for display
-        // (some invoices stored it as a fraction, e.g. 0.0825 instead of 8.25).
+    /**
+     * What a customer is charged for an invoice: exactly the invoice total, plus
+     * a processing fee ONLY when the payment method is a confirmed credit card.
+     *
+     * This replaces a version that (a) added 8.25% tax at checkout to any
+     * invoice that didn't show tax, so customers paid an amount they had never
+     * been shown, and (b) grossed up ~2.9% + 30c on every payment, debit cards
+     * included. Surcharging debit or prepaid cards is prohibited by federal law
+     * (Durbin Amendment), and the Pay button showed the invoice total while the
+     * card was charged the grossed-up amount.
+     *
+     * Invoices now carry their own tax line (see migration 019), so the invoice
+     * total IS the price. The fee is quoted after the customer enters payment
+     * details, once we know the card type, and before they press Pay.
+     *
+     * `method` is { type, funding } or null when not yet known.
+     */
+    function buildCheckoutBreakdown(invoice, method = null) {
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const subtotal = r2(invoice.subtotal != null ? invoice.subtotal : invoice.total_amount);
+        const discount = r2(invoice.discount_amount);
+        const tax = r2(invoice.tax_amount);
         let taxRatePct = Number(invoice.tax_rate || 0);
         if (taxRatePct > 0 && taxRatePct < 1) taxRatePct = taxRatePct * 100;
-        if (!taxRatePct) taxRatePct = DEFAULT_TAX_RATE;
+        const invoiceTotal = r2(invoice.total_amount);
 
-        // If the invoice was created without tax but a tax rate is configured, apply it.
-        if (taxAmount === 0 && DEFAULT_TAX_RATE > 0 && subtotal > 0 && base <= subtotal + 0.001) {
-            taxAmount = +(subtotal * (DEFAULT_TAX_RATE / 100)).toFixed(2);
-            base = +(subtotal + taxAmount - discount).toFixed(2);
-        }
+        // Some older agreement invoices have a processing fee built into their
+        // total. Charge those exactly as they stand; never add a second fee.
+        const itemsBeforeFee = r2(subtotal + tax - discount);
+        const bakedFee = invoiceTotal > itemsBeforeFee + 0.01 ? r2(invoiceTotal - itemsBeforeFee) : 0;
 
-        // Does the invoice total already include a card processing fee?
-        // Sales-agreement invoices bake subtotal + tax + fee into total_amount, so we must
-        // NOT gross-up a second fee on top — charge the invoice total exactly as it stands.
-        const itemsBeforeFee = +(subtotal + taxAmount - discount).toFixed(2);
-        const feeAlreadyIncluded = base > itemsBeforeFee + 0.01;
+        const feePct = pricing.DEFAULT_FEE_PCT;
+        const feeApplies = !bakedFee && pricing.isSurchargeable(method);
+        const processingFee = bakedFee || (feeApplies ? r2(invoiceTotal * feePct) : 0);
+        const total = bakedFee ? invoiceTotal : r2(invoiceTotal + processingFee);
 
-        let processingFee, grand;
-        if (feeAlreadyIncluded) {
-            processingFee = +(base - itemsBeforeFee).toFixed(2);
-            grand = +base.toFixed(2);
-        } else {
-            // Gross-up a card processing fee so the merchant nets the full invoice total.
-            grand = +(((base + CARD_FEE_FIXED) / (1 - CARD_FEE_PERCENT))).toFixed(2);
-            processingFee = +(grand - base).toFixed(2);
-        }
+        let feeReason;
+        if (bakedFee) feeReason = 'included';
+        else if (feeApplies) feeReason = 'credit_card';
+        else if (!method) feeReason = 'no_method';
+        else if (method.type && method.type !== 'card') feeReason = 'bank_account';
+        else feeReason = String(method.funding || 'unknown').toLowerCase();
 
         return {
-            subtotal: +subtotal.toFixed(2),
-            tax: +taxAmount.toFixed(2),
-            taxRate: +taxRatePct.toFixed(2),
-            discount: +discount.toFixed(2),
-            invoiceTotal: +base.toFixed(2),
-            processingFee,
-            total: grand,
-            amountCents: Math.round(grand * 100)
+            subtotal, tax, taxRate: r2(taxRatePct), discount,
+            invoiceTotal: bakedFee ? itemsBeforeFee : invoiceTotal,
+            processingFee, feePct, feeApplies, feeReason,
+            feeLabel: processingFee > 0 ? `Credit card processing fee (${r2(feePct * 100)}%)` : null,
+            feeNote: feeApplies ? `A ${r2(feePct * 100)}% fee applies to credit card payments. Debit cards and bank payments have no fee.`
+                   : (method ? 'No processing fee for this payment method.' : null),
+            total, amountCents: Math.round(total * 100),
         };
+    }
+
+    /** Card type of a Stripe PaymentMethod, in the shape pricing.isSurchargeable reads. */
+    async function methodInfo(paymentMethodId) {
+        const pm = await stripe.paymentMethods.retrieve(paymentMethodId);
+        if (!pm) throw new Error('Payment method not found.');
+        if (pm.type === 'card') {
+            return { pm, type: 'card', funding: (pm.card && pm.card.funding) || 'unknown',
+                     brand: pm.card && pm.card.brand, last4: pm.card && pm.card.last4 };
+        }
+        return { pm, type: pm.type, funding: null,
+                 brand: pm.type === 'us_bank_account' ? 'bank' : pm.type,
+                 last4: (pm.us_bank_account && pm.us_bank_account.last4) || null };
     }
 
     // Mark an invoice paid + convert lead → active customer + refresh lifetime value.
@@ -318,10 +340,16 @@ module.exports = function initPortal({
                 // Split out tax and any card surcharge so the receipt itemises
                 // them, falling back to the whole amount as base when the
                 // invoice carries no breakdown.
-                const total = Number(inv.total_amount || 0);
+                const invTotal = Number(inv.total_amount || 0);
                 const tax = Number(inv.tax_amount || 0);
                 const fee = Number(inv.processing_fee || 0);
-                const base = Number(inv.subtotal != null ? inv.subtotal : (total - tax - fee));
+                const base = Number(inv.subtotal != null ? inv.subtotal : (invTotal - tax - fee));
+                // The credit card fee is quoted at checkout and stored on the
+                // invoice, not added to its total, so the amount paid is
+                // total + fee. Older invoices that built the fee into their
+                // total are recorded as they stand.
+                const feeBuiltIn = invTotal > base + tax - Number(inv.discount_amount || 0) + 0.01;
+                const total = Math.round((feeBuiltIn ? invTotal : invTotal + fee) * 100) / 100;
                 const kind = inv.maintenance_plan_id ? 'maintenance' : 'invoice';
                 // Prefer the invoice's own title — "Monthly Maintenance
                 // Cancellation" tells the customer what they paid for, where
@@ -730,6 +758,105 @@ module.exports = function initPortal({
         }
     });
 
+    // ------------------------------------------------------------------
+    // Two-step checkout: quote, then pay.
+    //
+    // 1. The customer enters card or bank details. The browser turns them into
+    //    a PaymentMethod (nothing is charged) and asks for a quote.
+    // 2. We look up the card type with Stripe and return the exact total:
+    //    invoice total, plus 3% only for a credit card. The customer sees it.
+    // 3. Pay creates and confirms the PaymentIntent for that amount, recomputed
+    //    here, never taken from the browser.
+    // ------------------------------------------------------------------
+    async function loadPayableInvoice(req, res) {
+        const clientId = await resolveLeadId(req.user.id, req.user.email) || req.user.id;
+        const r = await pool.query(
+            `SELECT i.*, l.name AS lead_name, l.email AS lead_email
+               FROM invoices i LEFT JOIN leads l ON i.lead_id = l.id
+              WHERE i.id = $1 AND i.lead_id = $2`, [req.params.id, clientId]);
+        if (!r.rows.length) { res.status(404).json({ success: false, message: 'Invoice not found.' }); return null; }
+        const invoice = r.rows[0];
+        if (invoice.status === 'paid') { res.status(400).json({ success: false, message: 'This invoice is already paid.' }); return null; }
+        const blocked = await invoicePayableError(invoice.id);
+        if (blocked) { res.status(409).json({ success: false, message: blocked }); return null; }
+        return invoice;
+    }
+
+    app.post('/api/portal/invoices/:id/quote', authenticatePortal, async (req, res) => {
+        try {
+            const invoice = await loadPayableInvoice(req, res); if (!invoice) return;
+            const pmId = String((req.body && req.body.paymentMethodId) || '');
+            if (!/^pm_/.test(pmId)) return res.status(400).json({ success: false, message: 'Enter your payment details first.' });
+            const m = await methodInfo(pmId);
+            res.json({ success: true, breakdown: buildCheckoutBreakdown(invoice, m),
+                       method: { type: m.type, funding: m.funding, brand: m.brand, last4: m.last4 } });
+        } catch (e) {
+            console.error('[CHECKOUT QUOTE]', e.message);
+            res.status(500).json({ success: false, message: 'Could not check that payment method. ' + e.message });
+        }
+    });
+
+    app.post('/api/portal/invoices/:id/pay', authenticatePortal, async (req, res) => {
+        try {
+            const invoice = await loadPayableInvoice(req, res); if (!invoice) return;
+            const pmId = String((req.body && req.body.paymentMethodId) || '');
+            if (!/^pm_/.test(pmId)) return res.status(400).json({ success: false, message: 'Enter your payment details first.' });
+            const m = await methodInfo(pmId);
+            const breakdown = buildCheckoutBreakdown(invoice, m);
+
+            // If the customer was quoted a different total (they switched card),
+            // stop and show the new amount rather than charge a surprise.
+            const expected = Number(req.body && req.body.expectedTotal);
+            if (isFinite(expected) && expected > 0 && Math.abs(expected - breakdown.total) > 0.005) {
+                return res.status(409).json({ success: false, code: 'total_changed', breakdown,
+                    message: 'The total changed for this payment method. Please review it and pay again.' });
+            }
+
+            // Record the fee on the invoice so the receipt itemises it. Reset to
+            // 0 for a debit card or bank payment after an abandoned credit attempt.
+            if (breakdown.feeReason !== 'included') {
+                await pool.query('UPDATE invoices SET processing_fee = $2 WHERE id = $1', [invoice.id, breakdown.processingFee])
+                    .catch((e) => console.warn('[CHECKOUT] processing_fee not stored:', e.message));
+            }
+
+            const params = {
+                amount: breakdown.amountCents,
+                currency: 'usd',
+                payment_method: pmId,
+                confirm: true,
+                description: `Invoice ${invoice.invoice_number} — Diamondback Coding`,
+                receipt_email: invoice.lead_email || undefined,
+                return_url: `${(process.env.PORTAL_URL || process.env.BASE_URL || 'https://diamondbackcoding.com').replace(/\/$/, '')}/customer_portal.html`,
+                metadata: {
+                    invoice_id: String(invoice.id),
+                    invoice_number: invoice.invoice_number || '',
+                    lead_id: String(invoice.lead_id || ''),
+                    invoice_total: String(breakdown.invoiceTotal),
+                    tax_amount: String(breakdown.tax),
+                    processing_fee: String(breakdown.processingFee),
+                    card_funding: String(m.funding || m.type || ''),
+                },
+            };
+            if (m.type === 'us_bank_account') {
+                params.payment_method_types = ['us_bank_account'];
+                params.mandate_data = { customer_acceptance: { type: 'online', online: {
+                    ip_address: (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() || '0.0.0.0',
+                    user_agent: req.headers['user-agent'] || 'unknown' } } };
+            } else {
+                params.payment_method_types = [m.type];
+            }
+            const intent = await stripe.paymentIntents.create(params);
+            await pool.query('UPDATE invoices SET stripe_payment_intent_id = $1 WHERE id = $2', [intent.id, invoice.id]);
+
+            res.json({ success: true, status: intent.status, paymentIntentId: intent.id,
+                       clientSecret: intent.client_secret, breakdown,
+                       requiresAction: intent.status === 'requires_action' });
+        } catch (e) {
+            console.error('[CHECKOUT PAY]', e.message);
+            res.status(402).json({ success: false, message: e.message || 'The payment did not go through.' });
+        }
+    });
+
     // Client: confirm a just-completed card payment and mark the invoice paid immediately.
     // This does NOT depend on the Stripe webhook — it verifies the PaymentIntent directly
     // with Stripe, so the invoice flips to "paid" in both portals the moment payment succeeds.
@@ -847,13 +974,53 @@ module.exports = function initPortal({
         }
     });
 
+    // Admin: one service request, with everything said about it.
+    // The request itself, every message tied to it, and anything else the
+    // customer has written since they sent it (customers usually answer in
+    // their general inbox, not on the request).
+    app.get('/api/admin/service-requests/:id', authenticateToken, async (req, res) => {
+        try {
+            await ensurePortalSchema();
+            const r = (await pool.query(`
+                SELECT sr.*, l.name AS customer_name, l.email AS customer_email, l.phone AS customer_phone, l.company AS customer_company
+                  FROM service_requests sr LEFT JOIN leads l ON sr.lead_id = l.id
+                 WHERE sr.id = $1`, [req.params.id])).rows[0];
+            if (!r) return res.status(404).json({ success: false, message: 'Service request not found.' });
+            let thread = [], since = [];
+            if (r.lead_id) {
+                thread = (await pool.query(
+                    `SELECT id, sender, kind, subject, body, created_at FROM client_messages
+                      WHERE request_id = $1 ORDER BY created_at ASC`, [r.id])).rows;
+                since = (await pool.query(
+                    `SELECT id, sender, kind, subject, body, created_at FROM client_messages
+                      WHERE lead_id = $1 AND (request_id IS NULL OR request_id <> $2)
+                        AND created_at >= $3 AND COALESCE(kind,'message') = 'message'
+                      ORDER BY created_at ASC LIMIT 40`, [r.lead_id, r.id, r.created_at])).rows;
+                // Opening the request counts as reading what the customer wrote on it.
+                await pool.query(`UPDATE client_messages SET read_by_admin = TRUE WHERE request_id = $1 AND sender <> 'admin'`, [r.id]).catch(() => {});
+            }
+            // A reply stored before replies were threaded still belongs in the conversation.
+            if (r.admin_response && !thread.some((m) => m.sender === 'admin' && m.body === r.admin_response)) {
+                thread.push({ id: 'legacy', sender: 'admin', kind: 'message', body: r.admin_response, created_at: r.responded_at || r.updated_at });
+            }
+            res.json({ success: true, request: r, thread, since });
+        } catch (e) {
+            console.error('[ADMIN SR VIEW]', e.message);
+            res.status(500).json({ success: false, message: 'Could not load that request.' });
+        }
+    });
+
     // Admin: update a service request status.
     app.patch('/api/admin/service-requests/:id', authenticateToken, async (req, res) => {
         try {
             const { status } = req.body || {};
+            if (!['new', 'scheduled', 'in-progress', 'completed', 'closed'].includes(status)) {
+                return res.status(400).json({ success: false, message: 'Unknown status.' });
+            }
             const r = await pool.query(
                 'UPDATE service_requests SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
                 [status, req.params.id]);
+            if (!r.rows.length) return res.status(404).json({ success: false, message: 'Service request not found.' });
             res.json({ success: true, request: r.rows[0] });
         } catch (e) {
             res.status(500).json({ success: false, message: 'Could not update request.' });
@@ -919,29 +1086,30 @@ module.exports = function initPortal({
 
     // Build the notification-only email (no message content included).
     function buildPortalMessageEmail(name, email, opts = {}) {
-        const portalUrl = `${BASE_URL}/client_portal.html`;
-        const heading = opts.marketing ? 'A new offer is waiting in your portal' : 'You have a new message';
+        // Customers read messages in the CUSTOMER portal. This used to link to
+        // client_portal.html, which is the staff CRM, so the button took them
+        // to a login they don't have.
+        const E = require('./diamondback-email');
+        const portalUrl = `${BASE_URL}/customer_portal.html`;
+        const heading = opts.marketing ? 'A new offer is waiting for you' : 'You have a new message';
         const line = opts.marketing
-            ? 'Diamondback Coding just posted a new offer to your client portal.'
-            : 'Diamondback Coding sent you a new message in your client portal.';
+            ? 'We just posted a new offer to your customer portal.'
+            : 'We sent you a new message in your customer portal. Sign in to read it and reply.';
         return {
             to: email,
             subject: opts.marketing
                 ? (opts.subject ? `${opts.subject} — Diamondback Coding` : 'A new offer from Diamondback Coding')
                 : 'You have a new message — Diamondback Coding',
-            html: `
-                <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#222;">
-                  <h2 style="border-bottom:2px solid #c9a14a;padding-bottom:10px;color:#1a1a1a;">Diamondback Coding</h2>
-                  <p>Hi ${name || 'there'},</p>
-                  <p style="font-size:16px;font-weight:600;">${heading}.</p>
-                  <p>${line} Sign in to read it and reply.</p>
-                  <p style="text-align:center;margin:26px 0;">
-                    <a href="${portalUrl}" style="display:inline-block;background:#c9a14a;color:#1a1a1a;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:8px;">View message in your portal →</a>
-                  </p>
-                  <p style="color:#777;font-size:13px;">Or go to: <a href="${portalUrl}">${portalUrl}</a></p>
-                  <p style="color:#777;font-size:13px;">Questions? Reply to this email or call (940) 217-8680.</p>
-                  <p>— Diamondback Coding</p>
-                </div>`
+            html: E.layout({
+                preheader: line,
+                eyebrow: opts.marketing ? 'New offer' : 'New message',
+                title: heading,
+                intro: `Hi ${E.esc(String(name || 'there').split(' ')[0])}, ${E.esc(line.charAt(0).toLowerCase() + line.slice(1))}`,
+                body: E.callout('For your privacy, the message itself stays in your portal rather than in email.', { tone: 'neutral' }),
+                cta: { url: portalUrl, label: opts.marketing ? 'See the offer' : 'Read your message' },
+                secondary: { text: 'Questions? Reply to this email or call', url: 'tel:+19402178680', label: '(940) 217-8680' },
+                reason: 'You received this because you have an account with Diamondback Coding.',
+            }),
         };
     }
     global.buildPortalMessageEmail = buildPortalMessageEmail;
@@ -1606,6 +1774,7 @@ module.exports = function initPortal({
                            (SELECT COUNT(*) FROM project_milestones WHERE project_id = cp.id AND status = 'completed') as completed_milestones
                     FROM client_projects cp
                     WHERE cp.lead_id = $1
+                      AND LOWER(COALESCE(cp.status,'')) NOT IN ('cancelled','canceled')
                     ORDER BY cp.created_at DESC
                 `, [clientId]);
                 projects = projectsResult.rows;
@@ -1753,11 +1922,14 @@ module.exports = function initPortal({
         try {
             const leadId = await resolveLeadId(req.user.id, req.user.email) || req.user.id;
             const owns = await pool.query(
-                'SELECT id FROM client_projects WHERE id = $1 AND lead_id = $2',
+                'SELECT id, status FROM client_projects WHERE id = $1 AND lead_id = $2',
                 [req.params.projectId, leadId]
             );
             if (!owns.rows.length) {
                 return res.status(404).json({ success: false, message: 'Project not found.' });
+            }
+            if (['cancelled', 'canceled'].includes(String(owns.rows[0].status || '').toLowerCase())) {
+                return res.json({ success: true, milestones: [], cancelled: true });
             }
             const r = await pool.query(
                 'SELECT * FROM project_milestones WHERE project_id = $1 ORDER BY COALESCE(due_date, created_at) ASC',
@@ -1771,4 +1943,4 @@ module.exports = function initPortal({
     });
 
     console.log('[PORTAL] Diamondback customer portal routes mounted at /api/portal/*');
-};
+};

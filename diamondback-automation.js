@@ -49,7 +49,7 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
   const EMAIL_FROM = 'Diamondback Coding <contact@diamondbackcoding.com>';
   const REPLY_TO = 'contact@diamondbackcoding.com';
   const SITE = process.env.PUBLIC_BASE_URL || 'https://diamondbackcoding.com';
-  const SHOP_ADDRESS = process.env.SHOP_ADDRESS || 'Forney, TX (full address provided in your confirmation)';
+  const SHOP_ADDRESS = process.env.SHOP_ADDRESS || require('./diamondback-documents').COMPANY.addressOneLine;
 
   const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
   const dowInTZ = (d) => {
@@ -119,28 +119,18 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
   const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const SERIF = "Georgia,'Times New Roman',serif";
 
+  // Same email design as everything else: diamondback-email.js.
   function shell(kicker, title, innerHtml, preheader = '') {
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:${C.page};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};"><tr><td align="center" style="padding:28px 14px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:${C.card};border-radius:12px;overflow:hidden;">
-  <tr><td style="background:${C.card};padding:28px 40px 20px;border-bottom:1px solid ${C.line};">
-    <span style="font-family:${SERIF};font-size:13px;letter-spacing:6px;color:${C.gold};text-transform:uppercase;">&#9819; Diamondback</span>
-    <span style="font-family:${FONT};font-size:11px;letter-spacing:3px;color:${C.muted};text-transform:uppercase;"> &nbsp;Web Development</span>
-  </td></tr>
-  <tr><td style="background:linear-gradient(135deg,#1f1d1a,#141312);padding:30px 40px 24px;border-bottom:1px solid ${C.line};">
-    ${kicker ? `<div style="font-family:${FONT};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${C.gold};margin-bottom:10px;">${kicker}</div>` : ''}
-    <div style="font-family:${SERIF};font-size:26px;line-height:1.2;color:${C.text};font-weight:700;">${title}</div>
-  </td></tr>
-  <tr><td style="background:${C.card};padding:30px 40px;font-family:${FONT};font-size:15px;line-height:1.75;color:${C.text};">${innerHtml}</td></tr>
-  <tr><td style="background:#111010;padding:24px 40px;border-top:1px solid ${C.line};font-family:${FONT};font-size:12px;line-height:1.7;color:${C.muted};">
-    <strong style="color:${C.text};">Diamondback Coding</strong> &middot; Forney &amp; the DFW metro<br>
-    ${PHONE} &middot; <a href="mailto:${REPLY_TO}" style="color:${C.gold};text-decoration:none;">${REPLY_TO}</a><br>${OPEN_LABEL}
-  </td></tr>
-</table></td></tr></table></body></html>`;
+    const E = require('./diamondback-email');
+    return E.layout({
+      preheader: preheader || String(title || '').replace(/<[^>]+>/g, ''),
+      eyebrow: String(kicker || '').replace(/<[^>]+>/g, ''),
+      title: String(title || '').replace(/<[^>]+>/g, ''),
+      body: `<div style="font-family:${E.FONT};font-size:15.5px;line-height:1.7;color:${E.BRAND.body};">${innerHtml}</div>`,
+      reason: OPEN_LABEL ? String(OPEN_LABEL).replace(/<[^>]+>/g, '') : undefined,
+    });
   }
-  const btn = (label, href) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0;"><tr><td bgcolor="${C.gold}" style="border-radius:6px;"><a href="${href}" target="_blank" style="display:inline-block;padding:14px 34px;font-family:${FONT};font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#16130c;text-decoration:none;border-radius:6px;">${label}</a></td></tr></table>`;
+  const btn = (label, href) => require('./diamondback-email').button(href, label);
   const P = (t) => `<p style="margin:0 0 15px;">${t}</p>`;
 
   async function sendMail({ to, subject, html, attachments }) {
@@ -251,7 +241,7 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         const gold = '#b8923f';
         doc.fillColor(gold).fontSize(20).font('Helvetica-Bold').text('CROWN CERAMIC COATING', { align: 'center' });
-        doc.moveDown(0.2).fillColor('#444').fontSize(10).font('Helvetica').text('Web Development · CRM Implementation · Detailing — Forney & DFW, TX', { align: 'center' });
+        doc.moveDown(0.2).fillColor('#444').fontSize(10).font('Helvetica').text('Web Design · SEO · Custom CRM Development — Austin, TX', { align: 'center' });
         doc.moveDown(1).strokeColor(gold).lineWidth(1).moveTo(54, doc.y).lineTo(558, doc.y).stroke();
         doc.moveDown(1).fillColor('#111').fontSize(16).font('Helvetica-Bold').text('Service Agreement');
         doc.moveDown(0.5).fontSize(11).font('Helvetica').fillColor('#222');
@@ -529,4 +519,4 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
     setInterval(runScheduler, 30 * 60 * 1000); // every 30 minutes
     console.log('[CROWN] Automation initialized — scheduler running every 30 min.');
   });
-};
+};

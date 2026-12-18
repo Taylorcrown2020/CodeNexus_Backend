@@ -193,21 +193,8 @@
 }
 </script>
 
-<!-- Google Analytics - Deferred Loading -->
-<script>
-window.addEventListener('load', function() {
-    var gaScript = document.createElement('script');
-    gaScript.async = true;
-    gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-BPM3E78KK0';
-    document.head.appendChild(gaScript);
-    gaScript.onload = function() {
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-BPM3E78KK0');
-    };
-});
-</script>
+<!-- Google Analytics loads only after the visitor allows analytics cookies (see assets/consent.js) -->
+<script src="assets/consent.js" defer></script>
 
 <!-- Google Fonts -->
     <!-- Async Font Loading -->
@@ -3721,7 +3708,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 <header class="lgl-hero">
     <div class="wrap">
         <h1>Terms of Service</h1>
-        <p class="lgl-meta">Last updated: February 1, 2026</p>
+        <p class="lgl-meta">Last updated: December 18, 2026</p>
     </div>
 </header>
 
@@ -3738,6 +3725,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <h2>1. Acceptance of Terms</h2>
             <p>By accessing and using Diamondback Coding's website (diamondbackcoding.com) or engaging our web development services, you accept and agree to be bound by these Terms of Service and our Privacy Policy. These Terms apply to all visitors, users, and clients of our services nationwide.</p>
             <p>If you are entering into this agreement on behalf of a company or other legal entity, you represent that you have the authority to bind such entity to these Terms.</p>
+            <p><strong>Signed service agreements come first.</strong> Before we start any paid work, software subscription or other service, you sign a service agreement with us in your customer portal. That signed agreement governs the services it covers. Where it and these website terms differ (for example on payment, liability, indemnity or how disputes are handled), the signed service agreement controls. These website terms apply to your use of this website and to anything not covered by a signed agreement.</p>
 
             <h2>2. Description of Services</h2>
             <p>Diamondback Coding provides web development and design services for businesses across the United States, including but not limited to:</p>
@@ -6702,4 +6690,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

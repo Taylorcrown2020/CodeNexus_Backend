@@ -449,6 +449,273 @@ const CLAUSES = {
     },
 };
 
+// =====================================================================
+// STANDARD TERMS, VERSION 2  (December 2026)
+// ---------------------------------------------------------------------
+// Used by every agreement created or still unsigned after this update
+// (sales_agreements.terms_version = 2). Agreements signed earlier keep
+// rendering CLAUSES exactly as above, because their signature hash was
+// taken over that text. Never edit a version once agreements have been
+// signed under it: add a version 3 instead.
+//
+// Keys here either REPLACE a clause of the same name in CLAUSES, or are new.
+// This is strong, protective drafting, but it is not a substitute for a
+// Texas attorney's review before relying on it.
+// =====================================================================
+const TERMS_VERSION_CURRENT = 3;
+
+const CLAUSES_V2 = {
+    businessUse: {
+        heading: 'Business use and authority',
+        body: [
+            `You are entering into this agreement for business or commercial purposes, not for personal, family or household use.`,
+            `The person signing confirms they are authorized to sign for, and bind, the business or person named as Client.`,
+        ],
+    },
+
+    servicesCovered: {
+        heading: 'Services this agreement covers',
+        body: [
+            `These terms apply to the work described in this agreement and to every other product or service we provide to you, now or later, including website design and development, hosting, maintenance and support, search engine optimization, marketing, custom software, integrations, and any subscription to software we provide, including the Diamondback CRM.`,
+            `A later quote, plan, order, invoice or agreement for another service adds to these terms; it does not replace them, unless it is signed by both of us and says that it replaces them. If a later signed agreement conflicts with this one, the later agreement controls for that service.`,
+        ],
+    },
+
+    dataAndSecurity: {
+        heading: 'Your data and security',
+        body: [
+            `You own the data you put into, or collect through, anything we build or host for you. You are responsible for that data: for having the right to collect, store and use it, for its accuracy, and for keeping your own backups.`,
+            `We use reasonable, industry-standard measures to protect systems we control. No system can be made completely secure, and we do not guarantee that any deliverable, hosted service or third-party service will be free from unauthorized access, malware, attack, outage or data loss.`,
+            `We are not responsible for any incident caused by you, your staff or your users; by passwords or credentials that are weak, shared or disclosed; by devices, networks or accounts we do not control; by a third-party provider; or by an attack we could not reasonably have prevented.`,
+            `If we learn of a security incident in systems we control that affects your data, we will tell you without unreasonable delay and reasonably cooperate with you. Any notice your business owes its own customers or regulators is your responsibility.`,
+        ],
+    },
+
+    softwareUse: {
+        heading: 'Software and CRM subscriptions',
+        body: [
+            `If you use software we host, including the Diamondback CRM, you receive a non-exclusive, non-transferable right to use it for your own internal business for as long as your subscription is active and paid.`,
+            `You may not resell, sublicense, copy, modify, reverse engineer or attempt to gain unauthorized access to it, or use it to send spam or unlawful messages, store unlawful content, infringe anyone's rights, or harm anyone. You are responsible for everything done under your account and your users' logins.`,
+            `We may improve, change or retire features. Unless your plan states a written uptime commitment, we do not guarantee any level of availability. We may suspend access immediately for non-payment, misuse, a breach of these terms, or a security risk.`,
+            `When a subscription ends, you may export your data for thirty (30) days. After that we may permanently delete it.`,
+        ],
+    },
+
+    thirdPartyServices: {
+        heading: 'Third-party services',
+        body: [
+            `Your project may rely on services run by other companies, such as hosting providers, domain registrars, payment processors, email and text-message providers, Google, social media platforms, app stores, analytics tools, plugins and AI services. Your use of them is governed by their own terms, and their fees are yours.`,
+            `We do not control those companies and are not responsible for their outages, errors, security failures, data loss, price increases, policy changes, ranking or algorithm changes, or decisions to suspend or close an account.`,
+        ],
+    },
+
+    clientCompliance: {
+        heading: 'Your legal responsibilities',
+        body: [
+            `You are solely responsible for your business, your products and services, the content and claims on your website and marketing, and how you use what we deliver, including compliance with every law that applies to you.`,
+            `That includes, without limitation: the privacy policy, cookie notice and data handling for your own customers; the consent you need before sending emails or text messages, under laws such as CAN-SPAM and the Telephone Consumer Protection Act; rules specific to your industry, such as health, financial or licensing rules; and collecting any sales tax on what you sell.`,
+            `ACCESSIBILITY: We follow accessibility good practice, but we do not certify or guarantee that any deliverable complies with the Americans with Disabilities Act, the Web Content Accessibility Guidelines or any other accessibility standard. If you need a certified accessibility audit or remediation, that is a separate service.`,
+            `We are not your HIPAA business associate unless we sign a separate business associate agreement. Do not put protected health information into any system we provide without one.`,
+            `We do not provide legal, tax, accounting or compliance advice. Anything we say on those subjects is general information only.`,
+        ],
+    },
+
+    warrantyAndDisclaimer: {
+        heading: 'Warranty and disclaimer',
+        body: [
+            `We warrant that we will perform in a professional and workmanlike manner consistent with industry standards. For thirty (30) days after delivery we will correct, at no charge, any defect that stops a deliverable working as described in this agreement.`,
+            `That thirty-day correction is your sole and exclusive remedy for a defect. It does not cover changes of mind, new requirements, problems caused by changes made by you or a third party, or failures in third-party software or services.`,
+            `EXCEPT AS STATED ABOVE, ALL DELIVERABLES, SOFTWARE AND SERVICES ARE PROVIDED "AS IS" AND "AS AVAILABLE". WE DISCLAIM ALL OTHER WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. WE DO NOT WARRANT UNINTERRUPTED OR ERROR-FREE OPERATION, SECURITY FROM EVERY THREAT, COMPATIBILITY WITH EVERY BROWSER OR DEVICE, ANY SEARCH RANKING, TRAFFIC, LEADS, SALES OR OTHER BUSINESS RESULT, OR THAT ANY DELIVERABLE MEETS LEGAL REQUIREMENTS THAT APPLY TO YOUR BUSINESS.`,
+        ],
+    },
+
+    limitationOfLiability: {
+        heading: 'Limitation of liability',
+        emphasis: true,
+        body: [
+            `TO THE FULLEST EXTENT PERMITTED BY LAW, WE ARE NOT LIABLE TO YOU FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, LOST REVENUE, LOST DATA, LOST BUSINESS OPPORTUNITY, LOSS OF GOODWILL, BUSINESS INTERRUPTION, OR THE COST OF REPLACEMENT SERVICES, HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, EVEN IF WE WERE ADVISED THAT THEY WERE POSSIBLE.`,
+            `OUR TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THIS AGREEMENT OR ANY SERVICE WE PROVIDE, COMBINED, WILL NOT EXCEED THE AMOUNTS YOU ACTUALLY PAID US IN THE SIX (6) MONTHS IMMEDIATELY BEFORE THE FIRST EVENT GIVING RISE TO A CLAIM.`,
+            `These limits apply even if a limited remedy fails of its essential purpose, and they protect our owners, employees and contractors as well as us. They do not limit liability that the law does not allow to be limited, such as liability for fraud or gross negligence.`,
+            `You are responsible for keeping your own backups of your data and content.`,
+        ],
+    },
+
+    indemnity: {
+        heading: 'Indemnity',
+        emphasis: true,
+        body: [
+            `YOU WILL DEFEND, INDEMNIFY AND HOLD HARMLESS US AND OUR OWNERS, EMPLOYEES AND CONTRACTORS FROM AND AGAINST ANY CLAIM, DEMAND, LAWSUIT, FINE, PENALTY, DAMAGE, LOSS, LIABILITY, COST AND REASONABLE ATTORNEYS' FEES ARISING FROM: (a) content, data or materials you supply or collect; (b) your use, or your users' use, of any deliverable, software or service; (c) emails, text messages or other communications you send; (d) your products, services or business; (e) any claim by your customers, users, employees or website visitors; (f) your violation of any law, including privacy, accessibility, consumer protection and marketing laws; or (g) your breach of this agreement.`,
+            `This does not cover a claim to the extent it is caused by our own gross negligence or willful misconduct.`,
+            `We will tell you promptly about a claim you must cover. You will control its defense with counsel reasonably acceptable to us, we may take part with our own counsel at our own cost, and you may not settle in a way that admits fault for us or binds us without our written consent.`,
+        ],
+    },
+
+    paymentDisputes: {
+        heading: 'Billing questions and chargebacks',
+        body: [
+            `If you question a charge, tell us first and give us thirty (30) days to resolve it before disputing it with your bank or card issuer.`,
+            `Disputing a charge for work that was delivered or a service that was available is a breach of this agreement. You remain responsible for the disputed amount, any fee our bank or processor charges us, and our reasonable costs of responding, and we may suspend services until it is resolved.`,
+        ],
+    },
+
+    disputes: {
+        heading: 'Governing law and disputes',
+        emphasis: true,
+        body: [
+            `This agreement is governed by the laws of the State of {{STATE_FULL}}, without regard to conflict-of-law rules.`,
+            `If a dispute arises, we will each first try in good faith to resolve it by direct discussion within thirty (30) days. If that fails, the exclusive venue for any action is the state or federal courts located in {{COUNTY}}, {{STATE_FULL}}, and both of us consent to personal jurisdiction there.`,
+            `Any claim arising out of or relating to this agreement must be filed within two (2) years after it arises, or it is permanently barred.`,
+            `The prevailing party in any action to enforce this agreement is entitled to recover its reasonable attorneys' fees and costs.`,
+            `EACH OF US WAIVES ANY RIGHT TO A JURY TRIAL AND AGREES THAT CLAIMS WILL BE BROUGHT ONLY INDIVIDUALLY, NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.`,
+        ],
+    },
+
+    generalTerms: {
+        heading: 'General',
+        body: [
+            `Neither of us is liable for delay or failure caused by events outside our reasonable control, including outages at a third-party provider, cyberattacks, power or internet failures, natural disaster, or civil disruption. Payment obligations are not excused by such events.`,
+            `We may use subcontractors, and remain responsible for their work.`,
+            `We are independent contractors. Nothing here creates a partnership, joint venture, employment relationship or agency.`,
+            `Notices go to the email addresses on this agreement and are deemed received on the day sent.`,
+            `You may not assign this agreement without our written consent. We may assign it in connection with a sale or merger of our business.`,
+            `If any provision is held unenforceable, the rest stays in force and that provision is narrowed to the minimum extent needed to make it enforceable.`,
+            `Sections on payment, ownership, confidentiality, your data, your legal responsibilities, warranty, limitation of liability, indemnity and disputes survive the end of this agreement.`,
+            `A failure or delay in enforcing any term is not a waiver of it. Any change to this agreement must be in writing and signed by both of us; electronic signatures count.`,
+            `This document, together with any written change order or later agreement signed by both of us, is the entire agreement between us and replaces every prior discussion, quote, proposal and understanding on this subject.`,
+        ],
+    },
+
+    acknowledgment: {
+        heading: 'Your acknowledgment',
+        emphasis: true,
+        body: [
+            `By signing, you confirm that you have read this entire agreement, including the warranty disclaimer, limitation of liability, indemnity, jury trial waiver and class action waiver; that you had the chance to ask questions and to have a lawyer of your choice review it before signing; and that you are signing voluntarily.`,
+        ],
+    },
+};
+
+// The specific acknowledgment ticked at signing, stored with the signature.
+const KEY_TERMS_TEXT =
+    'I understand that this agreement limits Diamondback Coding\'s liability to me and disclaims warranties, ' +
+    'that I must defend and cover Diamondback Coding for claims arising from my content, data, messages and business, ' +
+    'and that I am waiving my right to a jury trial and to bring or join a class action.';
+
+function termsVersionOf(a) {
+    if (a && a.terms_version != null) return Number(a.terms_version) || 1;
+    // A row read before migration 020, or a draft built from the admin form.
+    return a && (a.signed_at || a.status === 'signed') ? 1 : TERMS_VERSION_CURRENT;
+}
+
+// =====================================================================
+// STANDARD TERMS, VERSION 3  (December 2026): California-ready
+// ---------------------------------------------------------------------
+// Builds on version 2. Keys here replace the version 2 (or version 1)
+// clause of the same name, or are new. Version 2 keeps rendering exactly
+// as above for anyone who signed it.
+//
+// Why each change exists:
+//  * limitationOfLiability / indemnity: California Civil Code 1668 voids
+//    any attempt to escape liability for fraud, willful injury, gross
+//    negligence or violation of law. Saying so up front keeps a California
+//    court from striking the whole cap.
+//  * disputes: California will not enforce a jury waiver signed before a
+//    dispute (Grafton Partners, 2005) but does enforce an agreement to use a
+//    judicial referee (Code Civ. Proc. 638). The referee is the fallback.
+//  * nonSolicitation: California Bus. & Prof. Code 16600 voids broad
+//    restraints; a narrow no-recruiting promise is far more defensible.
+//  * automaticRenewal: California's Automatic Renewal Law (as amended July
+//    2025) wants the renewal terms stated clearly and separately consented
+//    to. The autopay tick-box at signing is that separate consent.
+//  * dataProcessing: the terms the CCPA requires in a contract with a
+//    "service provider", for when our CRM or hosting holds your customers'
+//    personal information.
+// Not a substitute for review by a California-licensed attorney.
+// =====================================================================
+const CLAUSES_V3 = {
+    limitationOfLiability: {
+        heading: 'Limitation of liability',
+        emphasis: true,
+        body: [
+            `TO THE FULLEST EXTENT PERMITTED BY LAW, WE ARE NOT LIABLE TO YOU FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, LOST REVENUE, LOST DATA, LOST BUSINESS OPPORTUNITY, LOSS OF GOODWILL, BUSINESS INTERRUPTION, OR THE COST OF REPLACEMENT SERVICES, HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, EVEN IF WE WERE ADVISED THAT THEY WERE POSSIBLE.`,
+            `OUR TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THIS AGREEMENT OR ANY SERVICE WE PROVIDE, COMBINED, WILL NOT EXCEED THE AMOUNTS YOU ACTUALLY PAID US IN THE SIX (6) MONTHS IMMEDIATELY BEFORE THE FIRST EVENT GIVING RISE TO A CLAIM.`,
+            `These limits reflect the price of our services and are an essential part of the bargain between us. They apply even if a limited remedy fails of its essential purpose, and they protect our owners, employees and contractors as well as us.`,
+            `Nothing in this agreement limits or excludes liability for fraud, willful injury to a person or property, willful misconduct, gross negligence, or violation of law, or any other liability that the law of the place where you are located (including California Civil Code section 1668) does not allow to be limited. Any such liability is limited only to the extent that law allows.`,
+            `You are responsible for keeping your own backups of your data and content.`,
+        ],
+    },
+
+    indemnity: {
+        heading: 'Indemnity',
+        emphasis: true,
+        body: [
+            `TO THE FULLEST EXTENT PERMITTED BY LAW, YOU WILL DEFEND, INDEMNIFY AND HOLD HARMLESS US AND OUR OWNERS, EMPLOYEES AND CONTRACTORS FROM AND AGAINST ANY CLAIM, DEMAND, LAWSUIT, FINE, PENALTY, DAMAGE, LOSS, LIABILITY, COST AND REASONABLE ATTORNEYS' FEES ARISING FROM: (a) content, data or materials you supply or collect; (b) your use, or your users' use, of any deliverable, software or service; (c) emails, text messages or other communications you send; (d) your products, services or business; (e) any claim by your customers, users, employees or website visitors; (f) your violation of any law, including privacy, accessibility, consumer protection and marketing laws; or (g) your breach of this agreement.`,
+            `This does not cover a claim to the extent it is caused by our own fraud, gross negligence, willful misconduct or violation of law.`,
+            `We will tell you promptly about a claim you must cover. You will control its defense with counsel reasonably acceptable to us, we may take part with our own counsel at our own cost, and you may not settle in a way that admits fault for us or binds us without our written consent.`,
+        ],
+    },
+
+    disputes: {
+        heading: 'Governing law and disputes',
+        emphasis: true,
+        body: [
+            `This agreement is governed by the laws of the State of {{STATE_FULL}}, without regard to conflict-of-law rules, except where the law of the place you are located requires otherwise.`,
+            `If a dispute arises, we will each first try in good faith to resolve it by direct discussion within thirty (30) days. If that fails, the exclusive venue for any action is the state or federal courts located in {{COUNTY}}, {{STATE_FULL}}, and both of us consent to personal jurisdiction there.`,
+            `Any claim arising out of or relating to this agreement must be filed within two (2) years after it arises, or it is permanently barred.`,
+            `The prevailing party in any action to enforce this agreement is entitled to recover its reasonable attorneys' fees and costs.`,
+            `EACH OF US WAIVES ANY RIGHT TO A JURY TRIAL AND AGREES THAT CLAIMS WILL BE BROUGHT ONLY INDIVIDUALLY, NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.`,
+            `JUDICIAL REFERENCE: IF A DISPUTE IS HEARD IN A COURT IN CALIFORNIA, OR ANY COURT HOLDS THE JURY WAIVER ABOVE UNENFORCEABLE, EACH OF US AGREES THAT ALL ISSUES OF FACT AND LAW WILL BE DECIDED BY A GENERAL JUDICIAL REFERENCE UNDER CALIFORNIA CODE OF CIVIL PROCEDURE SECTIONS 638 AND 641 THROUGH 645.1 (OR THE EQUIVALENT PROCEDURE WHERE THE CASE IS HEARD), BEFORE A SINGLE RETIRED JUDGE CHOSEN BY AGREEMENT OR, FAILING AGREEMENT, APPOINTED BY THE COURT. THE REFEREE'S DECISION IS ENTERED AS THE JUDGMENT OF THE COURT. WE UNDERSTAND THIS MEANS THE DISPUTE IS NOT DECIDED BY A JURY.`,
+        ],
+    },
+
+    nonSolicitation: {
+        heading: 'Non-solicitation',
+        body: [
+            `While this agreement is in force and for twelve (12) months after it ends, you agree not to actively recruit any of our employees or contractors who worked on your project to leave us.`,
+            `This does not stop anyone from responding to a general job advertisement, and it does not restrict any person's right to work where they choose. It applies only to the extent permitted by the law of the place where you are located, including California Business and Professions Code section 16600.`,
+        ],
+    },
+
+    latePayment: {
+        heading: 'Late payment',
+        body: [
+            `Invoices are due on the date shown. Any amount not paid when due carries a late charge of one and one-half percent (1.5%) per month, or the maximum permitted by applicable law if lower, from the due date until paid.`,
+            `If an amount is more than fifteen (15) days overdue we may suspend work and withhold deliverables until the account is current, without liability for any resulting delay. You remain responsible for our reasonable costs of collection, including reasonable attorneys' fees.`,
+            `If a payment is reversed, charged back or returned unpaid, you are responsible for the original amount plus any fee our bank or processor charges us, and we may require a different payment method going forward.`,
+        ],
+    },
+
+    automaticRenewal: {
+        heading: 'Automatic renewal terms',
+        emphasis: true,
+        body: [
+            `THIS PLAN RENEWS AUTOMATICALLY. Unless you cancel, it continues for successive {{INTERVAL_NOUN}} periods and we charge {{AUTOPAY_AMOUNT}} plus applicable tax to your payment method on file at the start of each period, beginning {{AUTOPAY_START}}.`,
+            `HOW TO CANCEL: at any time, online, from your customer portal, or by emailing {{COMPANY_EMAIL}}. You do not need to call us or speak to anyone to cancel. We confirm every cancellation in writing. {{CANCEL_EFFECT_SENTENCE}}`,
+            `For a plan billed yearly, we will email you a reminder at least fifteen (15) and no more than forty-five (45) days before it renews, with the price and how to cancel. We will tell you in writing at least seven (7) days before any change to the price or other renewal terms takes effect.`,
+            `You consent to these automatic renewal terms separately, by ticking the automatic-payment box when you sign. You will receive a copy of this agreement, including these terms and how to cancel, by email once it is signed.`,
+        ],
+    },
+
+    dataProcessing: {
+        heading: 'Personal information we handle for you',
+        body: [
+            `When we host, store or process personal information on your behalf (for example, your customers' details in the Diamondback CRM or on a website we host), we act as your "service provider" or "processor" under the California Consumer Privacy Act and similar laws, and we do so only to provide the services described in this agreement.`,
+            `For that personal information we will: (a) process it only for those business purposes and on your instructions; (b) not sell or share it, as those terms are defined in the CCPA; (c) not retain, use or disclose it outside our direct business relationship with you, or combine it with personal information we receive from others, except as the CCPA permits a service provider to do; (d) comply with the CCPA and give it the level of privacy protection the CCPA requires; (e) tell you if we decide we can no longer meet these obligations; (f) let you take reasonable and appropriate steps to stop and remedy any unauthorized use; (g) help you respond to consumers' privacy requests where we hold the information; (h) bind any subcontractor that handles it to the same obligations; and (i) delete or return it when our services end, as you direct, unless the law requires us to keep it.`,
+            `You are responsible for having a lawful basis to collect that personal information, for giving the notices and obtaining the consents the law requires, and for deciding how it is used.`,
+        ],
+    },
+};
+
+const KEY_TERMS_TEXT_V3 =
+    'I understand that this agreement limits Diamondback Coding\'s liability to me and disclaims warranties, ' +
+    'that I must defend and cover Diamondback Coding for claims arising from my content, data, messages and business, ' +
+    'and that I am waiving my right to a jury trial (or, where a jury waiver is not allowed, agreeing to have disputes decided by a judicial referee) ' +
+    'and my right to bring or join a class action.';
+
+function keyTermsTextFor(version) {
+    return version >= 3 ? KEY_TERMS_TEXT_V3 : version >= 2 ? KEY_TERMS_TEXT : null;
+}
+
+
 // ============================================================================
 // DOCUMENT ASSEMBLY
 // ============================================================================
@@ -610,6 +877,12 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     // both for fairness and because "buried in the terms" is the argument that
     // loses a chargeback.
     const sections = [];
+    const termsVersion = termsVersionOf(a);
+    const V2 = termsVersion >= 2;
+    const V3 = termsVersion >= 3;
+    // Each version replaces some clauses and adds others. An agreement always
+    // renders the version it was created under, so signed text never changes.
+    const T = (name) => (V3 && CLAUSES_V3[name]) || (V2 && CLAUSES_V2[name]) || CLAUSES[name];
 
     sections.push(clause(CLAUSES.parties));
 
@@ -724,37 +997,53 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         };
     }
 
+    if (V2) {
+        sections.push(clause(T('businessUse')));
+        sections.push(clause(T('servicesCovered')));
+    }
+
     if (isRecurring) {
-        sections.push(clause(CLAUSES.autopayAuthorization));
-        sections.push(clause(CLAUSES.recurringScope));
+        sections.push(clause(T('autopayAuthorization')));
+        sections.push(clause(T('recurringScope')));
         // A one-year period changes what "30 days' notice" means, so annual
         // plans get their own cancellation clause rather than the monthly one.
-        sections.push(clause(isAnnual ? CLAUSES.annualTerm : CLAUSES.recurringTerm));
-        sections.push(clause(CLAUSES.priceChanges));
+        sections.push(clause(isAnnual ? T('annualTerm') : T('recurringTerm')));
+        if (V3) sections.push(clause(CLAUSES_V3.automaticRenewal));
+        sections.push(clause(T('priceChanges')));
         // The recurring version, NOT the generic invoice-terms one: a plan
         // charges the card on the due date, so "payable within N days of the
         // invoice" describes something that does not exist here.
-        sections.push(clause(CLAUSES.recurringLatePayment));
-        sections.push(clause(CLAUSES.taxesAndFees));
-        sections.push(clause(CLAUSES.recurringProtections));
+        sections.push(clause(T('recurringLatePayment')));
+        sections.push(clause(T('taxesAndFees')));
+        sections.push(clause(T('recurringProtections')));
     } else {
-        sections.push(clause(CLAUSES.scopeAndChanges));
-        sections.push(clause(CLAUSES.projectPayment));
-        sections.push(clause(CLAUSES.latePayment));
-        sections.push(clause(CLAUSES.taxesAndFees));
-        sections.push(clause(CLAUSES.clientResponsibilities));
+        sections.push(clause(T('scopeAndChanges')));
+        sections.push(clause(T('projectPayment')));
+        sections.push(clause(T('latePayment')));
+        sections.push(clause(T('taxesAndFees')));
+        sections.push(clause(T('clientResponsibilities')));
     }
 
-    sections.push(clause(CLAUSES.intellectualProperty));
-    sections.push(clause(CLAUSES.confidentiality));
-    sections.push(clause(CLAUSES.warrantyAndDisclaimer));
-    sections.push(clause(CLAUSES.limitationOfLiability));
-    sections.push(clause(CLAUSES.indemnity));
-    sections.push(clause(CLAUSES.termination));
-    sections.push(clause(CLAUSES.nonSolicitation));
-    sections.push(clause(CLAUSES.disputes));
-    sections.push(clause(CLAUSES.electronicSignature));
-    sections.push(clause(CLAUSES.generalTerms));
+    sections.push(clause(T('intellectualProperty')));
+    sections.push(clause(T('confidentiality')));
+    if (V2) {
+        sections.push(clause(T('dataAndSecurity')));
+        sections.push(clause(T('softwareUse')));
+        sections.push(clause(T('thirdPartyServices')));
+        sections.push(clause(T('clientCompliance')));
+    }
+    if (V3) sections.push(clause(CLAUSES_V3.dataProcessing));
+    sections.push(clause(T('warrantyAndDisclaimer')));
+    sections.push(clause(T('limitationOfLiability')));
+    sections.push(clause(T('indemnity')));
+    sections.push(clause(T('termination')));
+    sections.push(clause(T('nonSolicitation')));
+    // Recurring plans already cover chargebacks in their late-payment clause.
+    if (V2 && !isRecurring) sections.push(clause(T('paymentDisputes')));
+    sections.push(clause(T('disputes')));
+    sections.push(clause(T('electronicSignature')));
+    sections.push(clause(T('generalTerms')));
+    if (V2) sections.push(clause(T('acknowledgment')));
 
     // Anything the admin typed on this specific agreement goes last, labelled
     // as specific to this job — and it OVERRIDES the standard terms, which is
@@ -864,6 +1153,9 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
             dueDate: m.due_date ? prettyDate(m.due_date) : null,
         })),
         sections,
+        termsVersion,
+        // Version 2: a separate tick-box for the protective terms, stored with the signature.
+        keyTermsText: keyTermsTextFor(termsVersion),
         // The exact consent text stored alongside the signature.
         autopayConsentText: isRecurring
             ? `I authorize ${COMPANY.legalName} to automatically charge my saved payment method ${scheduleSentence}, beginning ${prettyDate(startDate) || 'on signing'}, until I cancel with ${noticeDays} days' notice.`
@@ -1965,6 +2257,12 @@ function documentPage(title, innerHTML) {
 
 module.exports = {
     COMPANY,
+    CLAUSES_V2,
+    TERMS_VERSION_CURRENT,
+    KEY_TERMS_TEXT,
+    CLAUSES_V3,
+    keyTermsTextFor,
+    termsVersionOf,
     receiptFilename,
     PALETTE,
     assertReadable,

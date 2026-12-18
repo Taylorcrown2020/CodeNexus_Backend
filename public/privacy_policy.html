@@ -193,21 +193,8 @@
 }
 </script>
 
-<!-- Google Analytics - Deferred Loading -->
-<script>
-window.addEventListener('load', function() {
-    var gaScript = document.createElement('script');
-    gaScript.async = true;
-    gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-BPM3E78KK0';
-    document.head.appendChild(gaScript);
-    gaScript.onload = function() {
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-BPM3E78KK0');
-    };
-});
-</script>
+<!-- Google Analytics loads only after the visitor allows analytics cookies (see assets/consent.js) -->
+<script src="assets/consent.js" defer></script>
 
 <!-- Google Fonts -->
     <!-- Async Font Loading -->
@@ -3492,6 +3479,13 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 }
 .lgl-body .info-box p, .lgl-body .disclaimer-box p { margin: 0; }
 
+.lgl-body .ca-table-wrap{ overflow-x:auto; margin:10px 0 22px; border:1px solid var(--line-l); border-radius:10px; width:min(1120px, calc(100vw - 40px)); max-width:none; background:#fff; }
+.lgl-body .ca-table{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:880px; }
+.lgl-body .ca-table th, .lgl-body .ca-table td{ text-align:left; vertical-align:top; padding:11px 12px; border-bottom:1px solid var(--line-l); line-height:1.5; color:var(--muted-l); }
+.lgl-body .ca-table th{ background:var(--paper-2); color:var(--ink); font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+.lgl-body .ca-table td:first-child{ color:var(--ink); font-weight:600; }
+.lgl-body .ca-table tr:last-child td{ border-bottom:0; }
+
 /* 404 */
 .nf { margin-top: calc(var(--ann-h) + var(--nav-h)); padding: 76px 0 90px; background: var(--paper-2); text-align: center; }
 @media (min-width: 1000px) { .nf { padding: 118px 0 128px; } }
@@ -3721,7 +3715,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 <header class="lgl-hero">
     <div class="wrap">
         <h1>Privacy Policy</h1>
-        <p class="lgl-meta">Last updated: February 1, 2026</p>
+        <p class="lgl-meta">Last updated: December 18, 2026</p>
     </div>
 </header>
 
@@ -3730,6 +3724,10 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
     <div class="wrap">
         <div class="lgl-body">
             <p>At Diamondback Coding we take your privacy seriously. This policy explains what we collect, why we collect it, who we share it with and what you can ask us to do about it.</p>
+
+            <div class="info-box" id="notice-at-collection">
+                <p><strong>Notice at Collection.</strong> We collect the information you give us in our forms (such as your name, email, phone and project details) to reply to you and to provide our services, and basic technical information (such as IP address and browser) to keep this site secure. With your permission only, we also use analytics cookies and measure our marketing emails. We do not sell or share your personal information. We keep lead information for up to 3 years and customer records for the length of our relationship plus 7 years. See <a href="#california">your California rights</a> and our <a href="privacy_request.html">privacy request form</a>.</p>
+            </div>
 
             <div class="info-box">
                 <p><strong>Contact Us:</strong> If you have questions about this Privacy Policy, please contact us at <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a></p>
@@ -3837,16 +3835,46 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                 <li><strong>Data Portability:</strong> Request a copy of your data in a structured, commonly used format</li>
             </ul>
 
-            <h3>6.2 California Residents (CCPA/CPRA)</h3>
-            <p>California residents have additional rights under the California Consumer Privacy Act and California Privacy Rights Act:</p>
+            <h3 id="california">6.2 California Residents (CCPA/CPRA)</h3>
+            <p>This section is our California privacy notice under the California Consumer Privacy Act, as amended by the California Privacy Rights Act ("CCPA"). It covers the 12 months before the date at the top of this page.</p>
+
+            <p><strong>Categories of personal information we collect</strong>, where it comes from, why, and who receives it:</p>
+            <div class="ca-table-wrap"><table class="ca-table">
+                <thead><tr><th>Category</th><th>Examples</th><th>Source</th><th>Why we use it</th><th>Disclosed to (for a business purpose)</th><th>How long we keep it</th></tr></thead>
+                <tbody>
+                    <tr><td>Identifiers</td><td>Name, email, phone, postal address, account name, IP address</td><td>You; your device</td><td>Replying to you, providing services, security</td><td>Hosting, email and payment service providers</td><td>Leads: up to 3 years. Customers: the relationship plus 7 years</td></tr>
+                    <tr><td>Customer records (Cal. Civ. Code 1798.80)</td><td>Billing details, signed agreements, invoices</td><td>You</td><td>Contracts, billing, accounting, legal obligations</td><td>Payment processor (Stripe), accountants</td><td>The relationship plus 7 years</td></tr>
+                    <tr><td>Commercial information</td><td>Services bought or considered, quotes, payment history</td><td>You; our records</td><td>Providing services, billing, improving our offers</td><td>Payment processor</td><td>The relationship plus 7 years</td></tr>
+                    <tr><td>Internet or network activity</td><td>Pages viewed, browser type, how you reached the site; email opens and clicks (only with your consent)</td><td>Your device; with consent, analytics and email tracking</td><td>Security; with consent, analytics and measuring our marketing</td><td>Google (Analytics, only with your consent)</td><td>Analytics: up to 14 months. Consent records: 3 years</td></tr>
+                    <tr><td>Approximate location</td><td>City or region derived from IP address</td><td>Your device</td><td>Security; with consent, analytics</td><td>Google (only with your consent)</td><td>As for internet activity</td></tr>
+                    <tr><td>Professional information</td><td>Business name, role, industry</td><td>You</td><td>Providing services</td><td>Service providers</td><td>As for identifiers</td></tr>
+                    <tr><td>Communications content</td><td>Messages, project details, service requests</td><td>You</td><td>Providing services and support</td><td>Hosting and email service providers</td><td>The relationship plus 7 years</td></tr>
+                </tbody>
+            </table></div>
+            <p>We do not collect sensitive personal information for the purpose of inferring characteristics about you. Account passwords are stored only in encrypted (hashed) form and are used only to let you sign in. Card numbers are handled by our payment processor; we do not store them.</p>
+
+            <p><strong>No sale or sharing.</strong> We do not sell personal information, and we do not "share" it for cross-context behavioral advertising, as those terms are defined in the CCPA. We have not done so in the past 12 months, and we have no actual knowledge of selling or sharing the personal information of anyone under 16. We honor Global Privacy Control signals as described in <a href="#cookies">section 7</a>, and confirm on screen when we have done so ("Opt-Out Request Honored").</p>
+
+            <p><strong>Your rights.</strong> If you are a California resident you have the right to:</p>
             <ul>
-                <li>Right to know what personal information is collected, used, shared, or sold and with whom</li>
-                <li>Right to delete personal information (with exceptions for legal compliance)</li>
-                <li>Right to opt-out of the sale or sharing of personal information (we do not sell personal information)</li>
-                <li>Right to correct inaccurate personal information</li>
-                <li>Right to limit the use and disclosure of sensitive personal information</li>
-                <li>Right to non-discrimination for exercising your CCPA/CPRA rights</li>
+                <li><strong>Know and access</strong> the categories and specific pieces of personal information we have collected about you, the categories of sources, our purposes, and the categories of third parties we disclose it to;</li>
+                <li><strong>Get a copy</strong> of your personal information in a portable format;</li>
+                <li><strong>Delete</strong> personal information we collected from you, subject to exceptions the law allows (for example, records we must keep for taxes or to complete a transaction);</li>
+                <li><strong>Correct</strong> inaccurate personal information;</li>
+                <li><strong>Opt out</strong> of the sale or sharing of personal information (we do neither, but you may still ask);</li>
+                <li><strong>Limit</strong> the use of sensitive personal information (we use it only as the CCPA permits);</li>
+                <li><strong>Not be discriminated against</strong> for exercising any of these rights. We will not deny you services, charge you a different price, or give you a different level of service because you made a request.</li>
             </ul>
+
+            <p><strong>How to make a request.</strong> Use our <a href="privacy_request.html">privacy request form</a>, email <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a>, or call <a href="tel:+19402178680">(940) 217-8680</a>. To protect you, we confirm requests to know, copy, delete or correct by email before acting on them, and may ask for information that matches what we already hold. Opt-out requests need no confirmation and take effect right away. We confirm receipt within 10 business days and respond within 45 days, which we may extend once by 45 more days if we tell you why.</p>
+
+            <p><strong>Authorized agents.</strong> You may use an authorized agent. We may ask the agent for your signed permission and ask you to confirm your identity directly with us, unless the agent holds a valid power of attorney.</p>
+
+            <p><strong>Shine the Light (Cal. Civ. Code 1798.83).</strong> We do not disclose personal information to third parties for their own direct marketing purposes.</p>
+
+            <p><strong>Financial incentives.</strong> We do not offer financial incentives or price differences in exchange for personal information.</p>
+
+            <p><strong>Information we hold for our clients.</strong> When we host a website or run the Diamondback CRM for one of our clients, we process their customers' information as their service provider. If you are one of their customers, please contact that business directly; we will help them respond.</p>
 
             <h3>6.3 EU/UK Residents (GDPR)</h3>
             <p>If you are located in the European Union or United Kingdom, you have rights under GDPR:</p>
@@ -3859,28 +3887,31 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                 <li>Right to not be subject to automated decision-making</li>
             </ul>
 
-            <h3>6.4 Other State Privacy Rights</h3>
-            <p>Residents of Virginia (VCDPA), Colorado (CPA), Connecticut (CTDPA), and other states with comprehensive privacy laws have similar rights. These may include rights to access, correct, delete, and obtain a copy of personal information, as well as to opt-out of certain processing activities.</p>
+            <h3>6.4 Texas and Other State Privacy Rights</h3>
+            <p>Residents of Texas (Texas Data Privacy and Security Act), Virginia (VCDPA), Colorado (CPA), Connecticut (CTDPA), and other states with comprehensive privacy laws have similar rights. These may include rights to access, correct, delete, and obtain a copy of personal information, as well as to opt-out of certain processing activities.</p>
 
-            <p><strong>To exercise any of these rights, please contact us at <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a>. We will respond to your request within 30-45 days depending on your jurisdiction.</strong></p>
+            <p><strong>To exercise any of these rights, use our <a href="privacy_request.html">privacy request form</a> or email <a href="mailto:contact@diamondbackcoding.com">contact@diamondbackcoding.com</a>. We respond within 45 days, or sooner where the law of your state requires.</strong></p>
 
-            <h2>7. Cookies and Tracking Technologies</h2>
-            
-            <p>We use cookies and similar technologies to enhance your experience:</p>
-            
-            <h3>7.1 Types of Cookies We Use</h3>
+            <h2 id="cookies">7. Cookies, Tracking and Your Choices</h2>
+
+            <p>The first time you visit, we show a short notice explaining the data we collect and asking which cookies you allow. Nothing beyond necessary cookies is used until you choose. You can change your answer at any time with the <a href="#cookie-settings" data-cookie-settings>Cookie settings</a> link at the bottom of every page.</p>
+
+            <h3>7.1 What we use, and when</h3>
             <ul>
-                <li><strong>Essential Cookies:</strong> Required for website functionality (e.g., authentication, session management, security)</li>
-                <li><strong>Analytics Cookies:</strong> Help us understand how visitors use our website (e.g., page views, traffic sources, user behavior)</li>
-                <li><strong>Preference Cookies:</strong> Remember your settings and preferences</li>
-                <li><strong>Marketing Cookies:</strong> Track visitors across websites to display relevant advertisements (we obtain consent where required)</li>
+                <li><strong>Necessary (always on):</strong> keep the site secure, make forms work, and remember your cookie choice. The cookie that remembers your choice is called <code>db_consent</code> and lasts up to 12 months.</li>
+                <li><strong>Analytics (only if you allow it):</strong> Google Analytics, which tells us which pages are visited, from what kind of device and roughly where, in totals. If you do not allow analytics, Google Analytics is never loaded.</li>
+                <li><strong>Marketing (only if you allow it):</strong> lets us see whether our emails to you are opened or their links clicked, and which website or ad brought you to us. If you do not allow marketing, our emails to you carry no open or click tracking and we do not record where you came from.</li>
             </ul>
+            <p>We do not use advertising cookies that follow you across other websites, and we do not sell your personal data.</p>
 
-            <h3>7.2 Managing Cookies</h3>
-            <p>You can control cookies through your browser settings. Most browsers allow you to refuse or delete cookies. Note that disabling cookies may affect website functionality and your user experience. You can learn more about managing cookies at <a href="https://www.aboutcookies.org" target="_blank">www.aboutcookies.org</a>.</p>
+            <h3>7.2 Your record</h3>
+            <p>When you answer the notice we keep a record of your answer: what you allowed, the date and time, the page, your browser type, a scrambled (hashed) form of your IP address and a shortened form of it. We keep this record to show that we respected your choice. If you later contact us through a form, your answer is linked to your enquiry so that it applies to our emails to you too.</p>
 
-            <h3>7.3 Do Not Track</h3>
-            <p>Some browsers have "Do Not Track" features. Currently, no uniform technology standard for recognizing and implementing Do Not Track signals has been finalized. We do not currently respond to Do Not Track signals.</p>
+            <h3>7.3 Global Privacy Control</h3>
+            <p>If your browser sends a Global Privacy Control (GPC) signal, we treat it as an opt-out of marketing tracking and of any sale of personal data or targeted advertising, and we keep marketing tracking off for you. We do not currently act on the older "Do Not Track" signal, which has no agreed standard.</p>
+
+            <h3>7.4 Browser controls</h3>
+            <p>You can also block or delete cookies in your browser settings. Blocking necessary cookies may stop parts of the site, such as forms, from working. More information is at <a href="https://www.aboutcookies.org" target="_blank" rel="noopener">www.aboutcookies.org</a>.</p>
 
             <h2>8. Third-Party Links</h2>
             
@@ -6608,4 +6639,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

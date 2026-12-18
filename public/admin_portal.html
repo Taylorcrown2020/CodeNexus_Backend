@@ -4026,6 +4026,26 @@ body.light-mode .sr-meta{ background:#fafafa; border-color:rgba(0,0,0,.08); }
 .sr-row:hover td{ background:rgba(var(--db-gold-rgb,244,200,126),.04); }
 @media (max-width:600px){ .sr-meta{ grid-template-columns:1fr; } .sr-msg{ max-width:94%; } }
 
+/* privacy & consent */
+.cx-tabs{ display:flex; gap:6px; margin:0 0 18px; flex-wrap:wrap; }
+.cx-count{ display:inline-block; min-width:18px; padding:1px 6px; margin-left:4px; border-radius:999px; font-size:11px; font-weight:800; background:var(--db-gold,#f4c87e); color:#0A0A0B; }
+.cx-intro{ display:flex; justify-content:space-between; align-items:flex-start; gap:18px; margin:0 0 20px; flex-wrap:wrap; }
+.cx-toolbar{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:16px 18px 6px; }
+.cx-filters{ display:flex; gap:6px; flex-wrap:wrap; }
+.cx-search{ max-width:320px; width:100%; }
+.cx-pager{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 18px 16px; font-size:13px; color:var(--text-muted); }
+.cx-pager span:last-child{ display:flex; gap:8px; }
+.cx-pill{ display:inline-block; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+.cx-yes{ background:rgba(16,185,129,.14); color:#34d399; border-color:rgba(16,185,129,.35); }
+.cx-no{ background:rgba(239,68,68,.12); color:#f87171; border-color:rgba(239,68,68,.32); }
+.cx-part{ background:rgba(var(--db-gold-rgb,244,200,126),.12); color:var(--db-gold,#f4c87e); border-color:rgba(var(--db-gold-rgb,244,200,126),.35); }
+.cx-none{ background:rgba(255,255,255,.06); color:var(--text-muted); border-color:rgba(255,255,255,.12); }
+.cx-dot{ font-size:12px; font-weight:700; color:var(--text-muted); }
+.cx-dot.cx-on{ color:#34d399; }
+body.light-mode .cx-yes{ color:#047857; } body.light-mode .cx-no{ color:#b91c1c; } body.light-mode .cx-part{ color:#8a6620; }
+body.light-mode .cx-none{ background:#f4f4f5; border-color:rgba(0,0,0,.08); }
+@media (max-width:600px){ .cx-search{ max-width:none; } }
+
 /* heading moved into the panel header by the UI script */
 .db-dup-title{ display:none !important; }
 
@@ -4321,6 +4341,12 @@ body.light-mode ::-webkit-scrollbar-thumb{ background:rgba(0,0,0,.15); border-ra
                     <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
                 </svg>
                 Marketing
+            </div>
+            <div class="nav-item" data-section="consent">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+                </svg>
+                Privacy &amp; Consent
             </div>
             <div class="nav-item" data-section="pipeline">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -5338,6 +5364,7 @@ async function renderSection(section) {
         schedule: 'Schedule',
         team: 'Team Performance',
         marketing: 'Marketing',
+        consent: 'Privacy & Consent',
         clientPortal: 'Client Portal',
         serviceRequests: 'Service Requests',
         salesAgreements: 'Sales Agreements',
@@ -5574,6 +5601,9 @@ case 'client-portal':
 
         case 'marketing':
             await renderMarketing(content);
+            break;
+        case 'consent':
+            await renderConsent(content);
             break;
 
         case 'schedule':
@@ -8927,6 +8957,15 @@ async function launchAdminSubscriptionCheckout() {
             body: JSON.stringify(body)
         });
         const d = await r.json();
+        if (d.needsAgreement) {
+            // No CRM without a signed agreement: offer to start one for this customer.
+            if (confirm(`${d.message}\n\nStart a service agreement for this customer now?`)) {
+                document.getElementById('setupSubModal').style.display = 'none';
+                showSection('salesAgreements');
+                setTimeout(() => openSalesAgreementModal(null, { leadId: _setupSubLeadId, service: 'crm_implementation' }), 400);
+            }
+            return;
+        }
         if (d.success && d.checkoutUrl) {
             document.getElementById('setupSubModal').style.display = 'none';
             // Open checkout in new tab so admin can share link or complete on behalf of customer
@@ -11897,8 +11936,17 @@ async function openDetailModal(type, id) {
     const footerEl = document.getElementById('detailModalFooter');
     
     if (type === 'lead') {
-        const lead = [...state.leads, ...state.customers].find(l => l.id === id);
-        if (!lead) return;
+        let lead = [...(state.leads || []), ...(state.customers || [])].find(l => l.id === id);
+        if (!lead) {
+            // Opened from somewhere the lead list hasn't been loaded yet
+            // (e.g. the Privacy & Consent log): fetch just this lead.
+            try {
+                const r = await fetch(`${API_URL}/api/leads/${id}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await r.json();
+                lead = d && d.lead;
+            } catch (_) {}
+            if (!lead) { showToast('Could not find that lead', 'error'); return; }
+        }
         
         state.currentLead = lead;
         const expenses = await loadExpenses(id);
@@ -11969,6 +12017,10 @@ async function openDetailModal(type, id) {
                     <div class="detail-item">
                         <div class="detail-label">Project Type</div>
                         <div class="detail-value">${lead.project_type || 'N/A'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Website tracking</div>
+                        <div class="detail-value">${consentBadge(lead)}</div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">Budget</div>
@@ -21868,6 +21920,245 @@ async function sendServiceReply(id) {
 }
 window.openServiceReply = (id) => openServiceRequest(id);
 
+// ============================================================
+// PRIVACY & CONSENT
+// Every answer to the website's data and cookie notice. Headline numbers
+// count people (each visitor's latest answer); the log shows every answer.
+// ============================================================
+function consentBadge(lead) {
+    const c = lead && lead.tracking_consent;
+    if (!c) return '<span class="cx-pill cx-none" title="No answer on record. Older leads and leads you added yourself are treated as before.">Not asked</span>';
+    if (c === 'none') return '<span class="cx-pill cx-no" title="Submitted a form without answering the notice, so nothing is tracked.">No answer, not tracked</span>';
+    if (lead.marketing_consent) return '<span class="cx-pill cx-yes">Allowed</span>';
+    return `<span class="cx-pill cx-no">${c === 'declined' ? 'Declined' : 'Analytics only'}, emails not tracked</span>`;
+}
+
+const CONSENT_VIEW = { filter: '', q: '', offset: 0, limit: 50, tab: 'log', prStatus: 'active' };
+
+function consentTabs(active, openCount) {
+    return `<div class="cx-tabs">
+        <button class="filter-btn ${active === 'log' ? 'active' : ''}" onclick="CONSENT_VIEW.tab='log';renderConsent(document.getElementById('contentArea'))">Consent log</button>
+        <button class="filter-btn ${active === 'requests' ? 'active' : ''}" onclick="CONSENT_VIEW.tab='requests';renderConsent(document.getElementById('contentArea'))">Privacy requests${openCount ? ` <span class="cx-count">${openCount}</span>` : ''}</button>
+    </div>`;
+}
+
+async function renderPrivacyRequests(content) {
+    const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    content.innerHTML = '<div style="padding:24px;color:var(--text-muted);">Loading privacy requests…</div>';
+    let d;
+    try {
+        const r = await fetch(`${API_URL}/api/admin/privacy-requests?status=${encodeURIComponent(CONSENT_VIEW.prStatus)}`, { headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
+        d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.message || 'Could not load privacy requests');
+    } catch (e) { content.innerHTML = consentTabs('requests') + `<div class="dbm-alert">${esc(e.message)}</div>`; return; }
+    const c = d.counts || {};
+    const day = t => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+    const dueCell = r => {
+        if (['completed', 'denied'].includes(r.status)) return `<span style="color:var(--text-muted);">Closed ${day(r.completed_at)}</span>`;
+        if (r.status === 'unverified') return '<span style="color:var(--text-muted);">Waiting for them to confirm by email</span>';
+        const days = Math.ceil((new Date(r.due_at) - Date.now()) / 86400000);
+        const cls = days < 0 ? 'cx-no' : days <= 7 ? 'cx-part' : 'cx-none';
+        return `<span class="cx-pill ${cls}">${days < 0 ? `${-days} days overdue` : days === 0 ? 'Due today' : `${days} days left`}</span><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">by ${day(r.due_at)}${r.extended_at ? ' (extended)' : ''}</div>`;
+    };
+    const statusLabel = { unverified: 'Not confirmed yet', open: 'New', in_progress: 'In progress', extended: 'Extended', completed: 'Completed', denied: 'Denied' };
+    const rows = d.requests.map(r => `<tr class="sr-row" style="cursor:pointer;" onclick="openPrivacyRequest(${r.id})">
+        <td style="white-space:nowrap;font-family:var(--font-mono);font-size:12.5px;">PR-${r.id}</td>
+        <td><strong>${esc(r.name)}</strong><div style="font-size:12px;color:var(--text-muted);">${esc(r.email)}${r.is_agent ? ' · via agent' : ''}</div></td>
+        <td>${esc(d.types[r.request_type] || r.request_type)}</td>
+        <td>${esc(r.state || '—')}</td>
+        <td>${day(r.created_at)}</td>
+        <td><span class="cx-pill ${r.status === 'completed' ? 'cx-yes' : r.status === 'denied' ? 'cx-no' : 'cx-none'}">${statusLabel[r.status] || esc(r.status)}</span></td>
+        <td>${dueCell(r)}</td>
+    </tr>`).join('');
+    const sf = [['active', 'Open'], ['completed', 'Completed'], ['denied', 'Denied'], ['unverified', 'Not confirmed'], ['', 'All']];
+    content.innerHTML = `
+        ${consentTabs('requests', c.open)}
+        <div class="cx-intro">
+            <div>
+                <h2 style="margin:0 0 6px;font-size:22px;">Privacy requests</h2>
+                <p style="margin:0;color:var(--text-secondary);font-size:14px;line-height:1.6;max-width:760px;">
+                    People ask to see, copy, correct or delete their information, or to opt out, at <a href="privacy_request.html" target="_blank" style="color:inherit;">privacy_request.html</a>.
+                    They get a confirmation email right away. You must answer within <strong>45 days</strong> of receipt, and can extend once by 45 more days if you tell them why.
+                    Opt-outs take effect automatically.
+                </p>
+            </div>
+        </div>
+        <div class="stats-grid" style="margin-bottom:22px;">
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Open</div><div class="stat-value">${c.open || 0}</div><div class="stat-change">${c.unverified || 0} waiting for email confirmation</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Due within 7 days</div><div class="stat-value">${c.due_soon || 0}</div><div class="stat-change">Answer these first</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Overdue</div><div class="stat-value" style="${c.overdue ? 'color:#f87171;-webkit-text-fill-color:#f87171;' : ''}">${c.overdue || 0}</div><div class="stat-change">Past the legal deadline</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Completed this year</div><div class="stat-value">${c.completed_year || 0}</div><div class="stat-change">Kept for your records</div></div></div>
+        </div>
+        <div class="card">
+            <div class="cx-toolbar"><div class="cx-filters">${sf.map(([k, t]) => `<button class="filter-btn ${CONSENT_VIEW.prStatus === k ? 'active' : ''}" onclick="CONSENT_VIEW.prStatus='${k}';renderConsent(document.getElementById('contentArea'))">${t}</button>`).join('')}</div></div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>Ref</th><th>Person</th><th>Request</th><th>State</th><th>Received</th><th>Status</th><th>Deadline</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="7" style="text-align:center;padding:34px;color:var(--text-muted);">No requests here.</td></tr>'}</tbody>
+                </table>
+            </div>
+        </div>`;
+}
+
+async function openPrivacyRequest(id) {
+    const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    showModal('Privacy request', '<div style="padding:30px;color:var(--text-muted);">Loading…</div>');
+    let d;
+    try {
+        const r = await fetch(`${API_URL}/api/admin/privacy-requests/${id}`, { headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
+        d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.message || 'Could not load that request');
+    } catch (e) { showModal('Privacy request', `<div class="dbm-alert">${esc(e.message)}</div>`); return; }
+    const q = d.request, h = d.holdings;
+    const day = t => t ? new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—';
+    const closed = ['completed', 'denied'].includes(q.status);
+    const guide = {
+        know: 'List the categories of information you hold (see "What we hold" below), where it came from, why you use it and who you share it with. The privacy policy has the categories.',
+        copy: 'Export their information (lead details, messages, invoices, agreements) and send it in a commonly used format, such as PDF or CSV.',
+        delete: 'Delete what you can. You may keep what you need to complete a transaction, keep records the law requires (invoices, signed agreements, tax records), or protect against fraud. Tell them what you kept and why.',
+        correct: 'Fix the information in their lead record, then confirm what changed.',
+        optout: 'Already applied automatically: marketing tracking is off for this email address. Close it with a short confirmation.',
+        limit: 'Already applied automatically. Close it with a short confirmation.',
+        other: 'Read the details and respond.',
+    }[q.request_type];
+    const leadLinks = h.leads.length ? h.leads.map(l => `<a href="#" onclick="event.preventDefault();closeModal();openDetailModal('lead',${l.id})" style="color:inherit;font-weight:600;">${esc(l.name || l.email)}</a>${l.is_customer ? ' (customer)' : ''}`).join(', ') : 'No lead or customer record with this email.';
+    showModal(`PR-${q.id}: ${esc(d.typeLabel)}`, `
+        <div class="sr-view">
+            <div class="sr-meta">
+                <div><span>Person</span><b>${esc(q.name)}</b><small>${esc(q.email)}</small></div>
+                <div><span>State</span><b>${esc(q.state || 'Not given')}</b><small>${esc(q.relationship || '')}</small></div>
+                <div><span>Received</span><b>${day(q.created_at)}</b><small>${q.verified_at ? 'Email confirmed ' + day(q.verified_at) : 'Email not confirmed yet'}</small></div>
+                <div><span>Answer by</span><b>${closed ? 'Closed ' + day(q.completed_at) : day(q.due_at)}</b><small>${q.extended_at ? 'Extended once' : 'Can be extended once'}</small></div>
+                ${q.is_agent ? `<div><span>Authorized agent</span><b>${esc(q.agent_name || '')}</b><small>${esc(q.agent_email || '')} · ask for written permission</small></div>` : ''}
+            </div>
+            ${q.details ? `<div class="sr-section">Their message</div><div class="sr-msg"><div class="sr-msg-body">${esc(q.details).replace(/\n/g, '<br>')}</div></div>` : ''}
+            <div class="sr-section">What we hold for ${esc(q.email)}</div>
+            <div style="font-size:14px;line-height:1.7;">${leadLinks}<br>
+                ${h.messages} messages · ${h.invoices} invoices · ${h.agreements} agreements · ${h.emails} emails sent · ${h.consentRecords} consent records</div>
+            <div class="sr-section">How to answer</div>
+            <p style="margin:0;font-size:14px;line-height:1.6;color:var(--text-secondary);">${guide}</p>
+            ${closed ? `<div class="sr-section">Response sent</div><div class="sr-msg mine"><div class="sr-msg-body">${esc(q.response || '').replace(/\n/g, '<br>')}</div></div>` : `
+            <div class="sr-section">Your response (emailed to them)</div>
+            <textarea id="prReply" class="form-textarea" rows="6" placeholder="Write your answer. For a delete request, say what you deleted and anything you had to keep, and why."></textarea>
+            <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px;">
+                ${q.status === 'open' ? `<button class="btn btn-secondary" onclick="updatePrivacyRequest(${q.id},'in_progress')">Mark in progress</button>` : ''}
+                ${!q.extended_at && q.status !== 'unverified' ? `<button class="btn btn-secondary" onclick="updatePrivacyRequest(${q.id},'extended')" title="Adds 45 days. Your response box text is sent as the reason.">Extend 45 days</button>` : ''}
+                <button class="btn btn-secondary" onclick="updatePrivacyRequest(${q.id},'denied')">Deny and send</button>
+                <button class="btn btn-primary" onclick="updatePrivacyRequest(${q.id},'completed')">Complete and send</button>
+            </div>`}
+            <div class="sr-section">Private note</div>
+            <textarea id="prNote" class="form-textarea" rows="3" placeholder="Only you see this.">${esc(q.admin_note || '')}</textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="updatePrivacyRequest(${q.id},null)">Save note</button></div>
+        </div>`);
+}
+
+async function updatePrivacyRequest(id, status) {
+    const reply = (document.getElementById('prReply') || {}).value || '';
+    const note = (document.getElementById('prNote') || {}).value;
+    if (status && status !== 'in_progress' && !reply.trim()) { showToast(status === 'extended' ? 'Write the reason you need more time in the response box.' : 'Write your response first.', 'error'); return; }
+    if ((status === 'completed' || status === 'denied') && !confirm(`Email this response to the person and ${status === 'completed' ? 'close' : 'deny'} the request?`)) return;
+    try {
+        const r = await fetch(`${API_URL}/api/admin/privacy-requests/${id}`, {
+            method: 'PATCH', headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...(status ? { status } : {}), reply, note })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.message || 'Could not update');
+        showToast(d.emailed ? 'Saved and emailed' : 'Saved', 'success');
+        if (status && status !== 'in_progress') closeModal(); else openPrivacyRequest(id);
+        if (state.currentSection === 'consent') renderConsent(document.getElementById('contentArea'));
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function renderConsent(content) {
+    if (CONSENT_VIEW.tab === 'requests') return renderPrivacyRequests(content);
+    const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const v = CONSENT_VIEW;
+    content.innerHTML = '<div style="padding:24px;color:var(--text-muted);">Loading consent records…</div>';
+    let d;
+    try {
+        const qs = new URLSearchParams({ limit: v.limit, offset: v.offset, ...(v.filter ? { filter: v.filter } : {}), ...(v.q ? { q: v.q } : {}) });
+        const r = await fetch(`${API_URL}/api/admin/consent?${qs}`, { headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
+        d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.message || 'Could not load consent records');
+    } catch (e) {
+        content.innerHTML = `<div class="dbm-alert">${esc(e.message)}</div>`;
+        return;
+    }
+    const s = d.stats || {};
+    const pct = n => s.visitors ? Math.round((n / s.visitors) * 100) + '%' : '—';
+    const when = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const yn = b => b ? '<span class="cx-dot cx-on" title="Allowed">On</span>' : '<span class="cx-dot" title="Not allowed">Off</span>';
+    const label = { accepted: 'Accepted', declined: 'Declined', custom: 'Partly' };
+    const device = ua => /iPhone|Android.+Mobile|Mobile/i.test(ua || '') ? 'Phone' : /iPad|Tablet/i.test(ua || '') ? 'Tablet' : ua ? 'Computer' : '—';
+    const filters = [['', 'Everything'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['custom', 'Partly'], ['gpc', 'Privacy signal'], ['leads', 'Linked to a lead']];
+
+    const rows = d.records.map(r => `<tr>
+        <td style="white-space:nowrap;">${when(r.created_at)}</td>
+        <td><span class="cx-pill cx-${r.decision === 'accepted' ? 'yes' : r.decision === 'declined' ? 'no' : 'part'}">${label[r.decision] || esc(r.decision)}</span>${r.gpc ? ' <span class="cx-pill cx-none" title="The browser sent a Global Privacy Control signal">GPC</span>' : ''}</td>
+        <td>${yn(r.analytics)}</td>
+        <td>${yn(r.marketing)}</td>
+        <td>${r.lead_id ? `<a href="#" onclick="event.preventDefault();openDetailModal('lead',${r.lead_id})" style="color:inherit;font-weight:600;">${esc(r.lead_name || 'Lead')}</a><div style="font-size:12px;color:var(--text-muted);">${esc(r.lead_email || '')}</div>` : '<span style="color:var(--text-muted);">Visitor only</span>'}</td>
+        <td style="font-size:12.5px;">${esc(r.page || '—')}${r.source ? `<div style="color:var(--text-muted);">from ${esc(r.source)}</div>` : ''}</td>
+        <td style="font-size:12.5px;color:var(--text-muted);" title="${esc(r.user_agent || '')}">${device(r.user_agent)}${r.ip_coarse ? ` · ${esc(r.ip_coarse)}` : ''}</td>
+        <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);" title="${esc(r.visitor_id)}">${esc(String(r.visitor_id).slice(0, 8))}</td>
+    </tr>`).join('');
+
+    const pageFrom = d.total ? v.offset + 1 : 0, pageTo = Math.min(d.total, v.offset + v.limit);
+    content.innerHTML = `
+        ${consentTabs('log')}
+        <div class="cx-intro">
+            <div>
+                <h2 style="margin:0 0 6px;font-size:22px;">Who said yes, and who said no</h2>
+                <p style="margin:0;color:var(--text-secondary);font-size:14px;line-height:1.6;max-width:760px;">
+                    Every visitor sees the data and cookie notice before anything is tracked. Google Analytics only loads for people who allow analytics.
+                    People who decline marketing get no email open or click tracking, and we don't record where they came from.
+                    Notice version <strong>${esc(d.policyVersion)}</strong>.
+                </p>
+            </div>
+            <button class="btn btn-secondary" onclick="exportConsentCsv()">Export CSV</button>
+        </div>
+        <div class="stats-grid" style="margin-bottom:22px;">
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">People who answered</div><div class="stat-value">${s.visitors || 0}</div><div class="stat-change">${s.last30 || 0} in the last 30 days</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Accepted all</div><div class="stat-value">${s.accepted || 0}</div><div class="stat-change">${pct(s.accepted || 0)}</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Declined</div><div class="stat-value">${s.declined || 0}</div><div class="stat-change">${pct(s.declined || 0)}</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Partly</div><div class="stat-value">${s.custom || 0}</div><div class="stat-change">${s.gpc || 0} sent a privacy signal</div></div></div>
+            <div class="stat-card"><div class="stat-content"><div class="stat-label">Leads you can track</div><div class="stat-value">${s.leadsTracked || 0}</div><div class="stat-change">${s.leadsUntracked || 0} leads not tracked</div></div></div>
+        </div>
+        <div class="card">
+            <div class="cx-toolbar">
+                <div class="cx-filters">${filters.map(([k, t]) => `<button class="filter-btn ${v.filter === k ? 'active' : ''}" onclick="CONSENT_VIEW.filter='${k}';CONSENT_VIEW.offset=0;renderConsent(document.getElementById('contentArea'))">${t}</button>`).join('')}</div>
+                <input type="search" class="form-input cx-search" placeholder="Search name, email, page or visitor id" value="${esc(v.q)}"
+                       onkeydown="if(event.key==='Enter'){CONSENT_VIEW.q=this.value.trim();CONSENT_VIEW.offset=0;renderConsent(document.getElementById('contentArea'))}">
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>When</th><th>Answer</th><th>Analytics</th><th>Marketing</th><th>Lead</th><th>Page</th><th>Device</th><th>Visitor</th></tr></thead>
+                    <tbody>${rows || `<tr><td colspan="8" style="text-align:center;padding:34px;color:var(--text-muted);">${v.filter || v.q ? 'No answers match.' : 'No answers yet. They appear here as soon as visitors respond to the notice on your website.'}</td></tr>`}</tbody>
+                </table>
+            </div>
+            <div class="cx-pager">
+                <span>${pageFrom}–${pageTo} of ${d.total}</span>
+                <span>
+                    <button class="btn btn-secondary btn-sm" ${v.offset ? '' : 'disabled'} onclick="CONSENT_VIEW.offset=Math.max(0,CONSENT_VIEW.offset-CONSENT_VIEW.limit);renderConsent(document.getElementById('contentArea'))">Previous</button>
+                    <button class="btn btn-secondary btn-sm" ${pageTo < d.total ? '' : 'disabled'} onclick="CONSENT_VIEW.offset+=CONSENT_VIEW.limit;renderConsent(document.getElementById('contentArea'))">Next</button>
+                </span>
+            </div>
+        </div>`;
+}
+
+async function exportConsentCsv() {
+    const v = CONSENT_VIEW;
+    const qs = new URLSearchParams({ ...(v.filter ? { filter: v.filter } : {}), ...(v.q ? { q: v.q } : {}) });
+    try {
+        const r = await fetch(`${API_URL}/api/admin/consent/export?${qs}`, { headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
+        if (!r.ok) throw new Error('Export failed');
+        const b = await r.blob(); const a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = `consent-log-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
 async function renderSurveys(content) {
     const token = getAuthToken();
     content.innerHTML = `<div style="padding:24px;color:var(--text-muted);">Loading surveys…</div>`;
@@ -22493,7 +22784,7 @@ async function saLoadDefaults() {
         if (d && d.success) SA_DEFAULTS = { taxPct: Number(d.taxPct), cardFeePct: Number(d.cardFeePct) };
     } catch (_) { /* keep the built-in defaults */ }
 }
-async function openSalesAgreementModal(id) {
+async function openSalesAgreementModal(id, prefill) {
     await saLoadDefaults();
     const token = getAuthToken();
     const editing = SA_CACHE.find(a => a.id === id) || null;
@@ -22618,6 +22909,12 @@ async function openSalesAgreementModal(id) {
             </div>
         </div>`;
     document.body.appendChild(overlay);
+    if (!editing && prefill) {
+        const ls = document.getElementById('saLeadId');
+        if (ls && prefill.leadId) ls.value = String(prefill.leadId);
+        const sv = document.getElementById('saServiceType');
+        if (sv && prefill.service) { sv.value = prefill.service; sv.dispatchEvent(new Event('change')); }
+    }
     saApplyPreset();
     saSyncDeposit();
     saLoadItems(id);        // line-item editor (empty for a new agreement)

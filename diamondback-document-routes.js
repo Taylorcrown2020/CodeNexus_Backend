@@ -186,6 +186,8 @@ module.exports = function initDocumentRoutes({
                 meta: document.meta,
                 autopay: document.meta.autopay,
                 autopayConsentText: document.autopayConsentText,
+                keyTermsText: document.keyTermsText || null,
+                termsVersion: document.termsVersion || 1,
                 documentHash: hashAgreement(document),
                 pdfUrl: `/api/portal/sales-agreements/${ctx.agreement.id}/pdf`,
             });

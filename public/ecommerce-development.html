@@ -257,21 +257,8 @@
 }
 </script>
 
-<!-- Google Analytics - Deferred Loading -->
-<script>
-window.addEventListener('load', function() {
-    var gaScript = document.createElement('script');
-    gaScript.async = true;
-    gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-BPM3E78KK0';
-    document.head.appendChild(gaScript);
-    gaScript.onload = function() {
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-BPM3E78KK0');
-    };
-});
-</script>
+<!-- Google Analytics loads only after the visitor allows analytics cookies (see assets/consent.js) -->
+<script src="assets/consent.js" defer></script>
 
 <!-- Google Fonts -->
     <!-- Async Font Loading -->
@@ -6791,4 +6778,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

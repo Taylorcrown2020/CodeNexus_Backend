@@ -2125,6 +2125,10 @@ async function openSign(agreementId){
       '<label class="consent"><input type="checkbox" id="sgAgree">' +
         '<span>I have read this agreement in full and agree to its terms, and I consent to signing ' +
         'electronically. I understand this is legally binding.</span></label>' +
+      (doc.keyTermsText
+        ? '<label class="consent consent-key"><input type="checkbox" id="sgKeyTerms">' +
+            '<span>' + esc(doc.keyTermsText) + '</span></label>'
+        : '') +
       '<div id="sgErr" class="alert alert-err hidden"></div>' +
       '<div class="sheet-actions">' +
         '<button class="btn btn-ghost" onclick="closeSheet()">Cancel</button>' +
@@ -2183,6 +2187,12 @@ async function openSign(agreementId){
       /* Separate from the terms box on purpose. One tick standing for both the
          agreement and the recurring-payment authorization is treated by card
          networks as no authorization at all. */
+      /* Version 2 terms: the protective terms get their own tick. */
+      const cbKey = document.getElementById('sgKeyTerms');
+      if(cbKey && !cbKey.checked){
+        err.textContent = 'Please tick the box confirming you understand the liability, indemnity and waiver terms.';
+        err.classList.remove('hidden'); return;
+      }
       if(autopay && cbAuto && !cbAuto.checked){
         err.textContent = 'Please authorize automatic payment to continue.';
         err.classList.remove('hidden'); return;
@@ -2194,6 +2204,7 @@ async function openSign(agreementId){
           typedName: name,
           agree: true,
           autopayConsent: autopay ? true : undefined,
+          keyTermsAck: document.getElementById('sgKeyTerms') ? true : undefined,
           viewedInFull: true,
           /* Proves the signature applies to the text that was on screen, not a
              version edited while the sheet sat open. */

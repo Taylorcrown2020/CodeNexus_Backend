@@ -6357,7 +6357,7 @@ module.exports = function initLifecycle({
             // recurring agreement. Bundling them would mean one tick standing
             // for two different consents, which is exactly the arrangement a
             // card network treats as no consent at all.
-            const { typedName, agree, autopayConsent, viewedInFull, documentHash } = req.body || {};
+            const { typedName, agree, autopayConsent, keyTermsAck, viewedInFull, documentHash } = req.body || {};
             if (!agree) {
                 return res.status(400).json({ success: false, message: 'Please check the box to agree to the terms.' });
             }
@@ -6366,7 +6366,7 @@ module.exports = function initLifecycle({
             }
 
             const own = await pool.query(
-                `SELECT id, lead_id, status, agreement_kind,
+                `SELECT id, lead_id, status, agreement_kind, terms_version, signed_at,
                         COALESCE(autopay, FALSE) AS autopay
                    FROM sales_agreements WHERE id=$1`, [req.params.id]
             );
@@ -6388,6 +6388,18 @@ module.exports = function initLifecycle({
                     success: false,
                     needsAutopayConsent: true,
                     message: 'Please tick the box authorizing automatic payment before signing.',
+                });
+            }
+
+            // Version 2 terms: the protective terms need their own tick, separate
+            // from "I agree", so nobody can later say they were buried.
+            const needsKeyTerms = a.agreement_kind !== 'price_change'
+                && require('./diamondback-documents.js').termsVersionOf(a) >= 2;
+            if (needsKeyTerms && !keyTermsAck) {
+                return res.status(400).json({
+                    success: false,
+                    needsKeyTerms: true,
+                    message: 'Please tick the box confirming you understand the liability, indemnity and waiver terms.',
                 });
             }
 
@@ -6437,6 +6449,14 @@ module.exports = function initLifecycle({
             // signing. Say so plainly and let the UI refresh — the old code fell
             // through to the SLA branch and claimed a timeline and invoice that
             // were never created.
+            if (needsKeyTerms && !out.alreadySigned) {
+                await pool.query(
+                    `UPDATE agreement_signatures SET key_terms_acknowledged = TRUE, key_terms_text = $2
+                      WHERE agreement_id = $1`,
+                    [a.id, (() => { const D = require('./diamondback-documents.js'); return D.keyTermsTextFor(D.termsVersionOf(a)); })()]
+                ).catch((e) => console.warn('[PORTAL SIGN] could not store key-terms acknowledgment:', e.message));
+            }
+
             if (out.alreadySigned) {
                 return res.json({
                     success: true,
@@ -7678,4 +7698,4 @@ module.exports = function initLifecycle({
         agreementTotal,
         TRANSACTIONAL_TYPES,
     };
-};
+};

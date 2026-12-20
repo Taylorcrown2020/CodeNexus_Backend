@@ -22606,7 +22606,7 @@ function aplDraw(content) {
     const sent30 = (APL.stats || []).reduce((t, x) => t + Number(x.sent30 || 0), 0);
     const failed30 = (APL.stats || []).reduce((t, x) => t + Number(x.failed30 || 0), 0);
     const lastRun = (APL.runs || [])[0];
-    const sw = (id, checked, onchange) => `<label class="apl-sw"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="${onchange}"><span></span></label>`;
+    const sw = (id, checked, onchange) => `<label class="apl-sw"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="${String(onchange).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><span></span></label>`;
 
     content.innerHTML = `
     <div class="apl">

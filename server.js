@@ -854,8 +854,8 @@ function generateBookingWidgetHTML(leadEmail = '') {
 // Modern email template matching follow-up design
 // Usage: buildEmailHTML(bodyHTML, { eyebrow, headline, ctaLabel, ctaUrl, accentColor, tagline, unsubscribeUrl })
 
-const emailDesign = require('./diamondback-email.js');
-const marketingTemplates = require('./diamondback-marketing.js');
+const emailDesign = require('./diamondback-email');
+const marketingTemplates = require('./diamondback-marketing');
 
 /**
  * The shared email page, used by 36 senders. Same options as before
@@ -884,22 +884,22 @@ function buildEmailHTML(bodyHTML, opts = {}) {
 // Pool + schema bootstrap live in db.js. ensureSchema() must run before
 // initializeDatabase() (see startServer below) because initializeDatabase's
 // first statements ALTER tables it assumes already exist.
-const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db.js');
+const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db');
 
 // Data and cookie consent from the website banner (see diamondback-consent.js).
 // Mounted here, before the routes below, so its step on POST /api/leads runs
 // ahead of the contact-form handler and can link the new lead to its choice.
-const consent = require('./diamondback-consent.js')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
-const appointmentsMod = require('./diamondback-appointments.js')({ app, pool, authenticateToken });
+const consent = require('./diamondback-consent')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
+const appointmentsMod = require('./diamondback-appointments')({ app, pool, authenticateToken });
 // Client satisfaction surveys (sent when an agreement completes). The lifecycle
 // module reaches them through this global, since it is mounted further down.
-const surveysMod = require('./diamondback-surveys.js')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
+const surveysMod = require('./diamondback-surveys')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
 global.__dbSurveys = surveysMod;
 // Autopilot: lead follow-ups, client journey emails and the yearly marketing
 // calendar, sent without anyone pressing a button (see diamondback-autopilot.js).
-const autopilot = require('./diamondback-autopilot.js')({ app, pool, authenticateToken,
+const autopilot = require('./diamondback-autopilot')({ app, pool, authenticateToken,
     sendTrackedEmail: (o) => sendTrackedEmail(o), sendDirectEmail: (o) => sendDirectEmail(o),
-    marketing: require('./diamondback-marketing.js'), BASE_URL, SCHEDULING_URL });
+    marketing: require('./diamondback-marketing'), BASE_URL, SCHEDULING_URL });
 
 // Test database connection
 pool.connect((err, client, release) => {
@@ -6200,10 +6200,20 @@ app.patch('/api/invoices/:id/status', authenticateToken, async (req, res) => {
             });
         }
 
+        // Marked paid by hand (cash, check): if that was the last open invoice
+        // on a milestone agreement, complete it now, the same as an online
+        // payment would, rather than waiting for the nightly run.
+        let completed = null;
+        if (status === 'paid') {
+            try { completed = await lifecycle.maybeAutoComplete(invoiceId); }
+            catch (e) { console.error('[INVOICE STATUS] auto-complete check failed:', e.message); }
+        }
+
         res.json({
             success: true,
-            message: 'Invoice status updated.',
-            invoice: result.rows[0]
+            message: completed ? 'Invoice marked paid. Everything on the agreement is paid, so it is now complete and the survey has been sent.' : 'Invoice status updated.',
+            invoice: result.rows[0],
+            agreementCompleted: !!completed
         });
     } catch (error) {
         console.error('Update invoice status error:', error);
@@ -7059,7 +7069,7 @@ app.post('/api/email/send-invoice', authenticateToken, async (req, res) => {
                 }
             } catch (e) { console.warn('[INVOICE EMAIL] using the invoice sent by the browser:', e.message); }
         }
-        const invoiceDocHTML = require('./diamondback-documents.js').renderInvoiceHTML(invoice, invItems);
+        const invoiceDocHTML = require('./diamondback-documents').renderInvoiceHTML(invoice, invItems);
 
         console.log(' Generating invoice PDF...');
         const pdfHTML = generateInvoicePDFHTML(invoice);
@@ -8558,7 +8568,7 @@ async function generatePDFFromHTML(html) {
 // service agreement in the customer portal is the document that gets signed.
 // (This used to print "SERVICE LEVEL AGREEMENT" in green with no terms on it.)
 function generateTimelinePDFHTML(timeline) {
-    const docs = require('./diamondback-documents.js');
+    const docs = require('./diamondback-documents');
     const P = docs.PALETTE;
     const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const money = (n) => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8576,7 +8586,7 @@ function generateTimelinePDFHTML(timeline) {
     const oneTime = rows.filter((r) => !r.recurring && !r.free).reduce((t, r) => t + r.price, 0);
     const monthly = rows.filter((r) => r.recurring && !r.free).reduce((t, r) => t + r.price, 0);
     const subtotal = Number(timeline.totalPrice) > 0 && !monthly ? Number(timeline.totalPrice) : oneTime;
-    const taxPct = require('./diamondback-pricing.js').DEFAULT_TAX_PCT;
+    const taxPct = require('./diamondback-pricing').DEFAULT_TAX_PCT;
     const tax = Math.round(subtotal * taxPct) / 100;
     const free = timeline.isFreeProject || (!subtotal && !monthly);
     const terms = free ? 'No payment required'
@@ -8639,7 +8649,7 @@ ${docs.mastheadHTML()}
 
 function generateInvoicePDFHTML(invoice) {
     // Same invoice document as the customer portal, the admin preview and the email.
-    const docs = require('./diamondback-documents.js');
+    const docs = require('./diamondback-documents');
     return docs.documentPage(`Invoice ${invoice.invoice_number || ''}`,
         docs.renderInvoiceHTML(invoice, invoice.items || [], {}));
 }

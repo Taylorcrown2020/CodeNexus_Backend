@@ -61,6 +61,10 @@ const COMPANY = {
     taxRatePct: require('./diamondback-pricing').DEFAULT_TAX_PCT,
 };
 
+// The registered company name, used from terms version 4 on. Older
+// agreements keep the name they were signed under, so their signed text and
+// its hash never change.
+COMPANY.llcName = process.env.COMPANY_LLC_NAME || 'Diamondback Coding LLC';
 COMPANY.cityStateZip = `${COMPANY.city}, ${COMPANY.state} ${COMPANY.zip}`;
 COMPANY.addressBlock = [COMPANY.street, COMPANY.cityStateZip].filter(Boolean);
 COMPANY.addressOneLine = `${COMPANY.street}, ${COMPANY.cityStateZip}`;
@@ -462,7 +466,7 @@ const CLAUSES = {
 // This is strong, protective drafting, but it is not a substitute for a
 // Texas attorney's review before relying on it.
 // =====================================================================
-const TERMS_VERSION_CURRENT = 3;
+const TERMS_VERSION_CURRENT = 4;
 
 const CLAUSES_V2 = {
     businessUse: {
@@ -711,8 +715,23 @@ const KEY_TERMS_TEXT_V3 =
     'and that I am waiving my right to a jury trial (or, where a jury waiver is not allowed, agreeing to have disputes decided by a judicial referee) ' +
     'and my right to bring or join a class action.';
 
+const V4TERMS = require('./diamondback-terms-v4');
+const { CLAUSES_V4, SERVICE_TERMS_V4, SERVICE_SCOPE_INTRO_V4, HOSTING_OPTIONS_V4 } = V4TERMS;
+
 function keyTermsTextFor(version) {
-    return version >= 3 ? KEY_TERMS_TEXT_V3 : version >= 2 ? KEY_TERMS_TEXT : null;
+    return version >= 4 ? V4TERMS.KEY_TERMS_TEXT_V4 : version >= 3 ? KEY_TERMS_TEXT_V3 : version >= 2 ? KEY_TERMS_TEXT : null;
+}
+
+const NUMBER_WORDS = { 14: 'fourteen', 30: 'thirty', 45: 'forty-five', 60: 'sixty', 90: 'ninety', 120: 'one hundred twenty', 180: 'one hundred eighty' };
+const numberWords = (n) => (NUMBER_WORDS[n] ? `${NUMBER_WORDS[n]} (${n})` : String(n));
+
+/** "2 weeks", "1 month", "10 days" from a number of days. */
+function durationLabel(days) {
+    const d = Number(days) || 0;
+    if (!d) return null;
+    if (d % 30 === 0) { const m = d / 30; return `${m} month${m === 1 ? '' : 's'}`; }
+    if (d % 7 === 0) { const w = d / 7; return `${w} week${w === 1 ? '' : 's'}`; }
+    return `${d} day${d === 1 ? '' : 's'}`;
 }
 
 
@@ -788,6 +807,27 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     const cardFeePct = require('./diamondback-pricing').DEFAULT_FEE_PCT * 100;
     const cardFeeSentence = `Paying by credit card adds a ${String(r2(cardFeePct)).replace(/\.?0+$/, '')}% processing fee, shown before you pay. Debit cards, prepaid cards and bank payments have no fee.`;
 
+
+    // ---- version 4: milestone payment schedule -----------------------------
+    const tv = termsVersionOf(a);
+    const v4Project = tv >= 4 && !isRecurring && !isPriceChange;
+    const company = tv >= 4 ? Object.assign({}, COMPANY, { legalName: COMPANY.llcName }) : COMPANY;
+    const msRows = (milestones || []).map((m) => ({
+        title: m.title, description: m.description || null, amount: Number(m.amount || 0),
+        due_date: m.due_date || null, duration_days: m.duration_days || null,
+    }));
+    const schedule = v4Project
+        ? require('./diamondback-pricing').paymentSchedule({
+            subtotal, taxRatePct: showTax ? taxRatePct : 0, deposit, milestones: msRows })
+        : null;
+    const depRow = schedule ? schedule.rows.find((r) => r.kind === 'deposit') : null;
+    const netDays = Number(a.net_days) || 14;
+    const lateFeePct = a.late_fee_pct != null && a.late_fee_pct !== '' ? Number(a.late_fee_pct) : 1.5;
+    const graceDays = Number(a.late_grace_days || 0);
+    const supportDays = Number(a.support_days || 90);
+    const hostingKey = HOSTING_OPTIONS_V4[a.hosting_arrangement] ? a.hosting_arrangement : 'client';
+    const pctText = (n) => String(Math.round(Number(n) * 100) / 100);
+
     // ---- autopay schedule sentence -----------------------------------------
     // Written out longhand because "billed on day 1" is how a customer ends up
     // surprised, and a surprised customer files a chargeback.
@@ -808,7 +848,36 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     }
 
     const substitutions = {
-        COMPANY_LEGAL:        COMPANY.legalName,
+        COMPANY_LEGAL:        company.legalName,
+        CLIENT_PARTY:         (a.client_business_name || '').trim() || a.customer_name || 'Client',
+        SIGNER_SENTENCE:      (a.client_business_name || '').trim()
+            ? `${a.customer_name || 'The person signing'}${a.client_signer_title ? `, ${a.client_signer_title},` : ''} signs this agreement on the Client's behalf and confirms they are authorized to bind it.`
+            : `You are signing this agreement for yourself, or for a business you are authorized to bind.`,
+        SCOPE_INTRO:          SERVICE_SCOPE_INTRO_V4[a.service_type] || 'We will carry out the work described below.',
+        START_DATE:           prettyDate(a.start_date) || 'a date we agree in writing after signing',
+        END_DATE:             prettyDate(a.est_completion_date) || 'the date set when the start date is agreed',
+        TOTAL:                money(schedule ? schedule.total : total),
+        SUBTOTAL:             money(subtotal),
+        TAX:                  money(schedule ? schedule.tax : tax),
+        NET_DAYS:             String(netDays),
+        DEPOSIT_SENTENCE:     depRow
+            ? `A down payment of ${pctText(depositPct)}% of the price (${money(depRow.total)}, including ${money(depRow.tax)} sales tax) is due when you sign. It reserves your place in our schedule, and work begins once it clears.`
+            : `No down payment is required. The first installment is invoiced when the first milestone is accepted.`,
+        LATE_FEE_PCT_V4:      pctText(lateFeePct),
+        GRACE_PHRASE:         graceDays > 0 ? `a grace period of ${graceDays} day${graceDays === 1 ? '' : 's'} after its due date` : 'its due date',
+        HOSTING_SENTENCE:     (HOSTING_OPTIONS_V4[hostingKey].sentence
+            .replace('{{HOSTING_COST}}', Number(a.hosting_monthly_estimate) > 0
+                ? `The hosting is currently estimated at ${money(a.hosting_monthly_estimate)} per month, set by the provider and subject to its own pricing.`
+                : 'The provider sets the price, and we will confirm it with you before setting anything up.')
+            .replace('{{HOSTING_MONTHS}}', String(Number(a.hosting_months) || 12)))
+            + ((a.hosting_notes || '').trim() ? ` ${String(a.hosting_notes).trim().replace(/\.?$/, '.')}` : ''),
+        THIRD_PARTY_SENTENCE: (a.third_party_notes || '').trim()
+            ? `Third-party services this project uses: ${String(a.third_party_notes).trim().replace(/\.?$/, '.')} Their fees are paid by you directly unless this agreement says they are included in the price.`
+            : 'Third-party services the project uses, such as premium fonts, plugins, stock images, email delivery or payment processing, are paid by you directly unless the scope says they are included in the price.',
+        SUPPORT_DAYS_WORDS:   numberWords(supportDays),
+        MAINTENANCE_SENTENCE: (a.maintenance_offer || '').trim()
+            ? `After the support period you may continue with our ${String(a.maintenance_offer).trim()} maintenance plan${Number(a.maintenance_monthly) > 0 ? ` at ${money(a.maintenance_monthly)} per month plus applicable tax` : ''}, which covers ongoing updates, security, backups, monitoring and support as described in its own agreement. It is optional, it starts only if you sign up for it, and it is a separate subscription with its own terms.`
+            : 'After the support period, ongoing updates, security, backups and support are available through an optional maintenance plan, which is a separate subscription with its own agreement. Nothing in this agreement commits you to it.',
         COMPANY_ADDRESS:      COMPANY.addressOneLine,
         COMPANY_EMAIL:        COMPANY.email,
         STATE_FULL:           COMPANY.state_full,
@@ -880,11 +949,13 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     const termsVersion = termsVersionOf(a);
     const V2 = termsVersion >= 2;
     const V3 = termsVersion >= 3;
+    const V4 = termsVersion >= 4;
+    const V4P = V4 && !isRecurring && !isPriceChange;   // version 4 project terms
     // Each version replaces some clauses and adds others. An agreement always
     // renders the version it was created under, so signed text never changes.
-    const T = (name) => (V3 && CLAUSES_V3[name]) || (V2 && CLAUSES_V2[name]) || CLAUSES[name];
+    const T = (name) => (V4P && CLAUSES_V4[name]) || (V3 && CLAUSES_V3[name]) || (V2 && CLAUSES_V2[name]) || CLAUSES[name];
 
-    sections.push(clause(CLAUSES.parties));
+    sections.push(clause(V4P ? CLAUSES_V4.parties : CLAUSES.parties));
 
     // ------------------------------------------------------------------
     // A PRICE CHANGE AGREEMENT IS DELIBERATELY SHORT.
@@ -997,12 +1068,60 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         };
     }
 
-    if (V2) {
+    if (V4P) {
+        // Version 4 project agreement: scope and money first, then the
+        // standard protections. Built as its own sequence so earlier versions
+        // keep rendering exactly as they were signed.
+        sections.push(clause(T('businessUse')));
+        sections.push(clause(T('servicesCovered')));
+        const scopeLines = (a.terms || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        sections.push({
+            heading: 'What this project includes',
+            emphasis: false,
+            paragraphs: [fill('{{SCOPE_INTRO}}')].concat(scopeLines.length ? scopeLines
+                : ['The deliverables are the milestones listed in the payment schedule of this agreement.']),
+        });
+        if (SERVICE_TERMS_V4[a.service_type]) sections.push(clause(SERVICE_TERMS_V4[a.service_type]));
+        sections.push(clause(CLAUSES.scopeAndChanges));
+        sections.push(clause(CLAUSES_V4.timeline));
+        sections.push(clause(CLAUSES_V4.milestonePayment));
+        sections.push(clause(CLAUSES_V4.acceptance));
+        sections.push(clause(CLAUSES_V4.latePayment));
+        sections.push(clause(T('taxesAndFees')));
+        sections.push({
+            heading: 'What we need from you',
+            emphasis: false,
+            paragraphs: CLAUSES.clientResponsibilities.body.slice(0, 2).map(fill),
+        });
+        sections.push(clause(CLAUSES_V4.hostingAndThirdParty));
+        sections.push(clause(CLAUSES_V4.postLaunchSupport));
+        sections.push(clause(T('intellectualProperty')));
+        sections.push(clause(T('confidentiality')));
+        sections.push(clause(T('dataAndSecurity')));
+        sections.push(clause(T('softwareUse')));
+        sections.push(clause(T('thirdPartyServices')));
+        sections.push(clause(T('clientCompliance')));
+        sections.push(clause(CLAUSES_V3.dataProcessing));
+        sections.push(clause(CLAUSES_V4.warrantyAndDisclaimer));
+        sections.push(clause(CLAUSES_V4.limitationOfLiability));
+        sections.push(clause(CLAUSES_V3.indemnity));
+        sections.push(clause(CLAUSES_V4.termination));
+        sections.push(clause(CLAUSES_V3.nonSolicitation));
+        sections.push(clause(T('paymentDisputes')));
+        sections.push(clause(CLAUSES_V3.disputes));
+        sections.push(clause(T('electronicSignature')));
+        sections.push(clause(T('generalTerms')));
+        sections.push(clause(T('acknowledgment')));
+    }
+
+    if (V2 && !V4P) {
         sections.push(clause(T('businessUse')));
         sections.push(clause(T('servicesCovered')));
     }
 
-    if (isRecurring) {
+    if (V4P) {
+        /* sections already complete */
+    } else if (isRecurring) {
         sections.push(clause(T('autopayAuthorization')));
         sections.push(clause(T('recurringScope')));
         // A one-year period changes what "30 days' notice" means, so annual
@@ -1024,6 +1143,7 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         sections.push(clause(T('clientResponsibilities')));
     }
 
+    if (!V4P) {
     sections.push(clause(T('intellectualProperty')));
     sections.push(clause(T('confidentiality')));
     if (V2) {
@@ -1044,11 +1164,12 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
     sections.push(clause(T('electronicSignature')));
     sections.push(clause(T('generalTerms')));
     if (V2) sections.push(clause(T('acknowledgment')));
+    }
 
     // Anything the admin typed on this specific agreement goes last, labelled
     // as specific to this job — and it OVERRIDES the standard terms, which is
     // stated so a custom promise can't be argued away by a boilerplate clause.
-    const custom = (a.terms || '').trim();
+    const custom = V4P ? (a.additional_terms || '').trim() : (a.terms || '').trim();
     if (custom) {
         sections.push({
             heading: 'Additional terms specific to this agreement',
@@ -1084,6 +1205,31 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         summary.push(isAnnual
             ? ['Cancellation', 'No notice period — settles the year, ends the day before renewal']
             : ['Cancellation notice', `${noticeDays} days`]);
+    } else if (V4P) {
+        // Version 4 summary: who, when, and how the money is paid.
+        summary.length = 0;
+        summary.push(['Agreement number', a.agreement_number || `#${a.id}`]);
+        summary.push(['Date issued', prettyDate(a.created_at) || prettyDate(new Date())]);
+        summary.push(['Client', (a.client_business_name || '').trim() || a.customer_name || '—']);
+        if ((a.client_business_name || '').trim()) {
+            summary.push(['Signing for the client', `${a.customer_name || '—'}${a.client_signer_title ? `, ${a.client_signer_title}` : ''}`]);
+        }
+        summary.push(['Client email', a.customer_email || '—']);
+        if ((a.client_address || '').trim()) summary.push(['Client address', String(a.client_address).trim()]);
+        summary.push(['Service', serviceLabel(a.service_type)]);
+        if (a.package_name) summary.push(['Plan', a.package_name]);
+        if (a.project || a.vehicle) summary.push(['Project', a.project || a.vehicle]);
+        summary.push(['Start date', prettyDate(a.start_date) || 'To be agreed after signing']);
+        summary.push(['Target completion', prettyDate(a.est_completion_date) || 'To be agreed after signing']);
+        summary.push(['Subtotal', money(subtotal)]);
+        if (showTax) summary.push([taxLabel, money(schedule.tax)]);
+        summary.push(['Total', money(schedule.total)]);
+        if (depRow) summary.push(['Down payment, due on signing', `${pctText(depositPct)}% — ${money(depRow.total)}${showTax ? ' incl. tax' : ''}`]);
+        const msCount = schedule.rows.filter((r) => r.kind === 'milestone').length;
+        summary.push(['Milestone payments', `${msCount} installment${msCount === 1 ? '' : 's'}, each invoiced when its milestone is accepted and due within ${netDays} days`]);
+        summary.push(['Post-launch support', `${supportDays} days of bug fixes after the final milestone`]);
+        summary.push(['Hosting', HOSTING_OPTIONS_V4[hostingKey].label]);
+        if (showTax) summary.push(['Card payments', cardFeeSentence]);
     } else {
         summary.push(['Start date', prettyDate(a.start_date) || 'To be scheduled']);
         if (a.est_completion_date) summary.push(['Estimated completion', prettyDate(a.est_completion_date)]);
@@ -1130,9 +1276,22 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
             signed: !!(a.signed_at || a.status === 'signed'),
             signedAt: a.signed_at || null,
             signatureName: a.signature_name || null,
-            company: COMPANY,
+            company,
+            termsVersion,
         },
         summary,
+        // Version 4: the payment schedule, row by row (null for older versions).
+        paymentSchedule: schedule ? {
+            rows: schedule.rows.map((r) => ({
+                kind: r.kind, title: r.title,
+                when: r.kind === 'deposit' ? 'Due on signing'
+                    : `Invoiced when accepted${r.milestone && r.milestone.due_date ? `, target ${prettyDate(r.milestone.due_date)}` : ''}`,
+                period: r.milestone ? durationLabel(r.milestone.duration_days) : null,
+                amount: r.amount, tax: r.tax, total: r.total, isFinal: r.isFinal,
+            })),
+            subtotal: schedule.subtotal, tax: schedule.tax, total: schedule.total,
+            balanced: schedule.balanced, netDays, showTax,
+        } : null,
         // Structured, so the renderers don't re-derive money from raw columns.
         totals: {
             lineItems: lineItems.map((i) => ({
@@ -1147,7 +1306,9 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
             showTax, taxRatePct, taxLabel, tax, total, depositTax, depositTotal, balanceTax, balanceTotal,
             cardFeeSentence,
         },
-        milestones: (milestones || []).map((m) => ({
+        // Version 4 schedules list the milestones with their money, so the
+        // separate milestone list is left out there to avoid saying it twice.
+        milestones: V4P ? [] : (milestones || []).map((m) => ({
             title: m.title,
             description: m.description || null,
             dueDate: m.due_date ? prettyDate(m.due_date) : null,
@@ -1158,7 +1319,7 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
         keyTermsText: keyTermsTextFor(termsVersion),
         // The exact consent text stored alongside the signature.
         autopayConsentText: isRecurring
-            ? `I authorize ${COMPANY.legalName} to automatically charge my saved payment method ${scheduleSentence}, beginning ${prettyDate(startDate) || 'on signing'}, until I cancel with ${noticeDays} days' notice.`
+            ? `I authorize ${company.legalName} to automatically charge my saved payment method ${scheduleSentence}, beginning ${prettyDate(startDate) || 'on signing'}, until I cancel with ${noticeDays} days' notice.`
             : null,
     };
 }
@@ -1172,7 +1333,7 @@ function buildAgreementDocument({ agreement, items = [], milestones = [], plan =
  */
 function renderAgreementText(doc) {
     const L = [];
-    L.push(COMPANY.legalName.toUpperCase());
+    L.push(((doc.meta && doc.meta.company) || COMPANY).legalName.toUpperCase());
     COMPANY.addressBlock.forEach((l) => L.push(l));
     L.push(`${COMPANY.phone}  |  ${COMPANY.email}`);
     L.push('');
@@ -1194,6 +1355,16 @@ function renderAgreementText(doc) {
             L.push(`  ${doc.totals.taxLabel}: ${money(doc.totals.tax)}`);
             L.push(`  Total: ${money(doc.totals.total)}`);
         }
+        L.push('');
+    }
+
+    if (doc.paymentSchedule) {
+        L.push('PAYMENT SCHEDULE');
+        doc.paymentSchedule.rows.forEach((r, i) => {
+            L.push(`  ${i + 1}. ${r.title}${r.period ? ` (${r.period})` : ''} — ${r.when} — ${money(r.amount)}`
+                + (doc.paymentSchedule.showTax ? ` + ${money(r.tax)} tax = ${money(r.total)}` : ''));
+        });
+        L.push(`  Total: ${money(doc.paymentSchedule.total)}`);
         L.push('');
     }
 
@@ -1328,6 +1499,39 @@ function renderAgreementHTML(doc) {
           Target dates are estimates, not guarantees, and may move if scope changes or if we are waiting on you.</p>
       </section>` : '';
 
+    const scheduleBlock = doc.paymentSchedule ? `
+      <section class="dbdoc-block">
+        <h2 style="font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;
+                   color:${P.INK_STRONG};margin:0 0 10px;padding-bottom:8px;
+                   border-bottom:2px solid ${P.RULE};">Payment schedule</h2>
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr>
+            <th style="text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${P.INK_MUTED};padding:0 12px 8px 0;font-weight:700;">Installment</th>
+            <th style="text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${P.INK_MUTED};padding:0 12px 8px 0;font-weight:700;">Amount</th>
+            ${doc.paymentSchedule.showTax ? `<th style="text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${P.INK_MUTED};padding:0 12px 8px 0;font-weight:700;">Tax</th>` : ''}
+            <th style="text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:${P.INK_MUTED};padding:0 0 8px;font-weight:700;">Total</th>
+          </tr></thead>
+          <tbody>
+          ${doc.paymentSchedule.rows.map((r, i) => `
+            <tr>
+              <td style="padding:11px 12px 11px 0;border-top:1px solid ${P.RULE};vertical-align:top;">
+                <div style="font-size:14px;font-weight:600;color:${P.INK_STRONG};">${i + 1}. ${esc(r.title)}</div>
+                <div style="font-size:12.5px;color:${P.INK_MUTED};margin-top:2px;line-height:1.5;">${esc(r.when)}${r.period ? ` &middot; ${esc(r.period)}` : ''}</div>
+              </td>
+              <td style="padding:11px 12px 11px 0;border-top:1px solid ${P.RULE};text-align:right;font-size:14px;color:${P.INK};white-space:nowrap;vertical-align:top;">${money(r.amount)}</td>
+              ${doc.paymentSchedule.showTax ? `<td style="padding:11px 12px 11px 0;border-top:1px solid ${P.RULE};text-align:right;font-size:14px;color:${P.INK};white-space:nowrap;vertical-align:top;">${money(r.tax)}</td>` : ''}
+              <td style="padding:11px 0;border-top:1px solid ${P.RULE};text-align:right;font-size:14px;font-weight:600;color:${P.INK_STRONG};white-space:nowrap;vertical-align:top;">${money(r.total)}</td>
+            </tr>`).join('')}
+            <tr>
+              <td colspan="${doc.paymentSchedule.showTax ? 3 : 2}" style="padding:13px 12px 0 0;border-top:2px solid ${P.RULE};text-align:right;font-size:14px;color:${P.INK_MUTED};">Total of all installments</td>
+              <td style="padding:13px 0 0;border-top:2px solid ${P.RULE};text-align:right;font-size:19px;font-weight:800;color:${P.INK_STRONG};white-space:nowrap;">${money(doc.paymentSchedule.total)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:${P.INK_MUTED};margin:12px 0 0;line-height:1.6;">
+          Milestone installments are invoiced when each milestone is accepted and are due within ${doc.paymentSchedule.netDays} days of the invoice. Target dates are estimates and move as described in the timeline section.</p>
+      </section>` : '';
+
     // Numbered because the clauses ARE a sequence you cite by number in a
     // dispute ("section 7 of your agreement"), not for decoration.
     const sectionsHTML = doc.sections.map((s, idx) => {
@@ -1418,13 +1622,14 @@ function renderAgreementHTML(doc) {
     </section>
 
     ${itemsTable}
+    ${scheduleBlock}
     ${milestonesBlock}
     ${sectionsHTML}
     ${signedBlock}
 
     <footer style="margin-top:30px;padding-top:18px;border-top:2px solid ${P.RULE};
                    font-size:12px;color:${P.INK_MUTED};line-height:1.75;">
-      <strong style="color:${P.INK_STRONG};font-weight:700;">${esc(COMPANY.legalName)}</strong><br>
+      <strong style="color:${P.INK_STRONG};font-weight:700;">${esc(((doc.meta && doc.meta.company) || COMPANY).legalName)}</strong><br>
       ${COMPANY.addressBlock.map((l) => esc(l)).join('<br>')}<br>
       ${esc(COMPANY.phone)} &middot; ${esc(COMPANY.email)} &middot; ${esc(COMPANY.website)}<br>
       <span style="display:inline-block;margin-top:8px;">
@@ -1471,7 +1676,7 @@ function paintFooter(pdf, docNumber, pageLabel) {
         pdf.moveTo(PAGE.margin, y - 10).lineTo(PAGE.width - PAGE.margin, y - 10)
            .lineWidth(0.5).strokeColor(PALETTE.PANEL_EDGE).stroke();
         pdf.font('Helvetica').fontSize(7.5).fillColor(PALETTE.INK_MUTED);
-        pdf.text(`${COMPANY.legalName}  ·  ${COMPANY.addressOneLine}`,
+        pdf.text(`${COMPANY.llcName}  ·  ${COMPANY.addressOneLine}`,
                  PAGE.margin, y, { width: CONTENT_WIDTH - 110, lineBreak: false });
         pdf.text(`${COMPANY.phone}  ·  ${COMPANY.email}  ·  ${docNumber || ''}`,
                  PAGE.margin, y + 10, { width: CONTENT_WIDTH - 110, lineBreak: false });
@@ -1510,7 +1715,7 @@ async function agreementPDF(document) {
         bufferPages: true,
         info: {
             Title: `${d.meta.title} ${num}`,
-            Author: COMPANY.legalName,
+            Author: ((d.meta && d.meta.company) || COMPANY).legalName,
             Subject: d.meta.autopay ? 'Recurring service agreement with autopay authorization'
                                     : 'Service agreement',
         },
@@ -1519,7 +1724,7 @@ async function agreementPDF(document) {
     // ---- masthead: solid black band, white type. The one inverted block. ----
     pdf.rect(0, 0, PAGE.width, 92).fill(PALETTE.INK_STRONG);
     pdf.fillColor(PALETTE.INK_INVERSE).font('Helvetica-Bold').fontSize(15)
-       .text(COMPANY.legalName.toUpperCase(), PAGE.margin, 26, { characterSpacing: 1.6 });
+       .text(((d.meta && d.meta.company) || COMPANY).legalName.toUpperCase(), PAGE.margin, 26, { characterSpacing: 1.6 });
     pdf.font('Helvetica').fontSize(7.6).fillColor(PALETTE.INK_INVERSE)
        .text('WEB DEVELOPMENT  ·  CRM IMPLEMENTATION  ·  DIGITAL MARKETING',
              PAGE.margin, 47, { characterSpacing: .7 });
@@ -1628,6 +1833,32 @@ async function agreementPDF(document) {
         pdf.y += 16;
     }
 
+    // ---- payment schedule (version 4) ---------------------------------------
+    if (d.paymentSchedule) {
+        ensureRoom(pdf, 90);
+        sectionHeading(pdf, 'PAYMENT SCHEDULE');
+        const ps = d.paymentSchedule;
+        d.paymentSchedule.rows.forEach((r, i) => {
+            ensureRoom(pdf, 34);
+            const y0 = pdf.y;
+            pdf.font('Helvetica-Bold').fontSize(9.5).fillColor(PALETTE.INK_STRONG)
+               .text(`${i + 1}.  ${r.title}`, PAGE.margin, y0, { width: CONTENT_WIDTH - 150 });
+            pdf.font('Helvetica-Bold').fontSize(9.5).fillColor(PALETTE.INK_STRONG)
+               .text(money(r.total), PAGE.margin + CONTENT_WIDTH - 140, y0, { width: 140, align: 'right' });
+            pdf.font('Helvetica').fontSize(8.6).fillColor(PALETTE.INK_MUTED)
+               .text(`${r.when}${r.period ? `  ·  ${r.period}` : ''}`, PAGE.margin + 16, y0 + 13, { width: CONTENT_WIDTH - 166 });
+            if (ps.showTax) {
+                pdf.text(`${money(r.amount)} + ${money(r.tax)} tax`, PAGE.margin + CONTENT_WIDTH - 140, y0 + 13, { width: 140, align: 'right' });
+            }
+            pdf.y = y0 + 30;
+        });
+        moneyRow(pdf, 'Total of all installments', money(ps.total), { bold: true, size: 10.5, gap: 20 });
+        pdf.font('Helvetica-Oblique').fontSize(8).fillColor(PALETTE.INK_MUTED)
+           .text(`Milestone installments are invoiced when each milestone is accepted and are due within ${ps.netDays} days of the invoice.`,
+                 PAGE.margin, pdf.y + 2, { width: CONTENT_WIDTH });
+        pdf.y += 16;
+    }
+
     // ---- milestones --------------------------------------------------------
     if (d.milestones.length) {
         ensureRoom(pdf, 70);
@@ -1707,7 +1938,7 @@ async function agreementPDF(document) {
            .text('Executed under the federal E-SIGN Act and the '
                + `${COMPANY.state_full} Uniform Electronic Transactions Act. `
                + 'The signing record — document hash, IP address and browser — is retained by '
-               + `${COMPANY.legalName}.`,
+               + `${((d.meta && d.meta.company) || COMPANY).legalName}.`,
                  PAGE.margin + 14, sy + 54, { width: CONTENT_WIDTH - 28, lineGap: 1 });
         pdf.y = sigTop + 104;
     } else {
@@ -1803,7 +2034,7 @@ async function receiptPDF({ payment, lead = {}, invoice = null, plan = null, ref
         size: 'LETTER', margin: PAGE.margin, bufferPages: true,
         info: {
             Title: what ? `Receipt — ${what} (${receiptNo})` : `Receipt ${receiptNo}`,
-            Author: COMPANY.legalName,
+            Author: COMPANY.llcName,
             Subject: what ? `Payment receipt — ${what}` : 'Payment receipt',
         },
     });
@@ -1811,7 +2042,7 @@ async function receiptPDF({ payment, lead = {}, invoice = null, plan = null, ref
     // ---- masthead ----------------------------------------------------------
     pdf.rect(0, 0, PAGE.width, 92).fill(PALETTE.INK_STRONG);
     pdf.fillColor(PALETTE.INK_INVERSE).font('Helvetica-Bold').fontSize(15)
-       .text(COMPANY.legalName.toUpperCase(), PAGE.margin, 26, { characterSpacing: 1.6 });
+       .text(COMPANY.llcName.toUpperCase(), PAGE.margin, 26, { characterSpacing: 1.6 });
     // Width stops short of the right column so the address can't run underneath
     // the receipt number stacked there.
     pdf.font('Helvetica').fontSize(8).fillColor(PALETTE.INK_INVERSE)
@@ -1868,7 +2099,7 @@ async function receiptPDF({ payment, lead = {}, invoice = null, plan = null, ref
     pdf.font('Helvetica-Bold').fontSize(8).fillColor(PALETTE.INK_MUTED)
        .text('ISSUED BY', rightX, colTop, { characterSpacing: .8 });
     pdf.font('Helvetica-Bold').fontSize(11).fillColor(PALETTE.INK_STRONG)
-       .text(COMPANY.legalName, rightX, colTop + 13, { width: colW });
+       .text(COMPANY.llcName, rightX, colTop + 13, { width: colW });
     pdf.font('Helvetica').fontSize(9).fillColor(PALETTE.INK)
        .text([...COMPANY.addressBlock, COMPANY.phone, COMPANY.email].join('\n'),
              rightX, pdf.y + 1, { width: colW, lineGap: 1.5 });
@@ -1911,7 +2142,7 @@ async function receiptPDF({ payment, lead = {}, invoice = null, plan = null, ref
         Number(p.tax_amount || 0) > 0 ? ['Sales tax', money(p.tax_amount)] : null,
         // Its own line, named for what it is. A fee folded into a total is a
         // fee the customer disputes.
-        lateFee > 0 ? ['Late fee (1.5%)', money(lateFee)] : null,
+        lateFee > 0 ? ['Late charge', money(lateFee)] : null,
         Number(p.processing_fee || 0) > 0
             ? ['Credit card processing fee', money(p.processing_fee)] : null,
         ['Total charged', money(p.amount)],
@@ -1956,7 +2187,7 @@ async function receiptPDF({ payment, lead = {}, invoice = null, plan = null, ref
             // Named as a CREDIT CARD surcharge, not a vague "processing fee".
             // Card network rules require the surcharge be identified as such on
             // the receipt; a generic label does not satisfy that.
-            invoice.late_fee_amount ? ['Late fee (1.5%)', money(invoice.late_fee_amount)] : null,
+            invoice.late_fee_amount ? ['Late charge', money(invoice.late_fee_amount)] : null,
             invoice.processing_fee ? ['Credit card processing fee', money(invoice.processing_fee)] : null,
             ['Invoice total', money(invoice.total_amount ?? p.amount)],
         ].filter(Boolean);
@@ -2061,7 +2292,7 @@ function emailRows(pairs) {
 
 /** The address block every email footer should carry. */
 function emailFooterAddress() {
-    return `${esc(COMPANY.legalName)} &middot; ${esc(COMPANY.addressOneLine)}`;
+    return `${esc(COMPANY.llcName)} &middot; ${esc(COMPANY.addressOneLine)}`;
 }
 
 /**
@@ -2098,7 +2329,7 @@ function mastheadHTML() {
           <table class="dbdoc-brand" style="border-collapse:collapse;width:auto;"><tr>
             <td style="vertical-align:middle;padding-right:12px;"><img src="${esc(MARK_URL)}" width="38" height="38" alt="" style="display:block;width:38px;height:38px;border-radius:9px;border:0;"></td>
             <td style="vertical-align:middle;">
-              <div style="font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:${P.INK_INVERSE};">${esc(COMPANY.legalName)}</div>
+              <div style="font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:${P.INK_INVERSE};">${esc(COMPANY.llcName)}</div>
               <div style="font-size:12px;color:#E9D6AE;margin-top:4px;line-height:1.5;">Web Design &middot; SEO &middot; Custom CRM Development</div>
             </td>
           </tr></table>
@@ -2132,8 +2363,9 @@ function renderInvoiceHTML(invoice, items = [], opts = {}) {
     let rate = Number(inv.tax_rate || 0); if (rate > 0 && rate < 1) rate *= 100;
     const total = r2(inv.total_amount);
     const fee = r2(inv.processing_fee);
+    const lateCharge = r2(inv.late_fee_amount);
     const paid = String(inv.status || '').toLowerCase() === 'paid';
-    const feeBuiltIn = total > r2(subtotal + tax - discount) + 0.01;
+    const feeBuiltIn = total > r2(subtotal + tax - discount + lateCharge) + 0.01;
     const charged = paid && fee > 0 && !feeBuiltIn ? r2(total + fee) : total;
     const due = inv.due_date ? new Date(inv.due_date) : null;
     const overdue = !paid && due && !isNaN(due) && due < new Date(new Date().toDateString());
@@ -2148,7 +2380,8 @@ function renderInvoiceHTML(invoice, items = [], opts = {}) {
     const itemsTotal = r2((items || []).filter(Boolean).reduce((t, it) => t + lineAmt(it), 0));
     const partial = itemsTotal > 0 && subtotal > 0 && Math.abs(itemsTotal - subtotal) > 0.01;
     const partPct = partial ? Math.round((subtotal / itemsTotal) * 100) : 100;
-    const partLabel = inv.is_deposit || /deposit/i.test(inv.short_description || '') ? 'Deposit'
+    const partLabel = inv.is_deposit || /deposit|down payment/i.test(inv.short_description || '') ? 'Down payment'
+        : /^(final )?milestone:/i.test(inv.short_description || '') ? String(inv.short_description).split(' · ')[0]
         : /balance|final/i.test(inv.short_description || '') ? 'Balance' : 'Amount billed';
     const rowsHTML = partial ? (items || []).filter(Boolean).map((it) => `<tr>
           <td colspan="3" style="font-size:13.5px;color:${P.INK_MUTED};padding:10px 0;border-bottom:1px solid ${P.PANEL_EDGE};">${esc(it.description || 'Item')}${Number(it.quantity) > 1 ? ` &times; ${Number(it.quantity)}` : ''}</td>
@@ -2221,7 +2454,8 @@ function renderInvoiceHTML(invoice, items = [], opts = {}) {
         ${tot('Subtotal', money(subtotal))}
         ${discount > 0 ? tot('Discount', '&minus;' + money(discount)) : ''}
         ${tax > 0 ? tot(`Sales tax${rate ? ` (${String(r2(rate)).replace(/\.?0+$/, '')}%)` : ''}`, money(tax)) : ''}
-        ${feeBuiltIn ? tot('Processing fee', money(r2(total - (subtotal + tax - discount)))) : ''}
+        ${lateCharge > 0 ? tot('Late charge', money(lateCharge)) : ''}
+        ${feeBuiltIn ? tot('Processing fee', money(r2(total - (subtotal + tax - discount + lateCharge)))) : ''}
         ${tot(paid ? 'Invoice total' : 'Amount due', money(total), true)}
         ${paid && fee > 0 && !feeBuiltIn ? tot(`Credit card processing fee`, money(fee)) + tot('Total paid', money(charged), true) : ''}
       </tbody>
@@ -2242,7 +2476,7 @@ function renderInvoiceHTML(invoice, items = [], opts = {}) {
 
     <footer style="margin-top:28px;padding-top:16px;border-top:2px solid ${P.RULE};font-size:12px;color:${P.INK_MUTED};line-height:1.75;">
       <strong style="color:${P.INK_STRONG};">Thank you for your business.</strong> Questions about this invoice? Call ${esc(COMPANY.phone)} or email ${esc(COMPANY.email)}.<br>
-      ${esc(COMPANY.legalName)} &middot; ${esc(COMPANY.addressOneLine)} &middot; ${esc(COMPANY.website)}
+      ${esc(COMPANY.llcName)} &middot; ${esc(COMPANY.addressOneLine)} &middot; ${esc(COMPANY.website)}
     </footer>
   </div>
 </div>`;
@@ -2280,4 +2514,4 @@ module.exports = {
     emailFooterAddress,
     // exported for reuse by the route module and tests
     money, esc, prettyDate, prettyDateTime, ordinal, serviceLabel,
-};
+};

@@ -166,6 +166,11 @@ module.exports = function initLateFees({ pool }) {
                   WHERE i.status NOT IN ('paid','void','cancelled','refunded','draft')
                     AND i.due_date IS NOT NULL
                     AND COALESCE(i.obligation,'due_now') = 'due_now'
+                    -- Milestone invoices carry the agreement's own percentage
+                    -- late charge (added to the invoice by the lifecycle job),
+                    -- so they never also get the flat fee.
+                    AND NOT EXISTS (SELECT 1 FROM sales_agreements sa
+                                     WHERE sa.id = i.agreement_id AND sa.billing_model = 'milestones')
                     AND ($1::int IS NULL OR i.lead_id = $1)`,
                 [leadId]);
 

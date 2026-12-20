@@ -244,7 +244,54 @@ function agreementPricingSentence(plan, interval = 'month') {
          + `${(withFee.feePct * 100).toFixed(2).replace(/\.?0+$/, '')}% credit card processing fee`;
 }
 
+// ----------------------------------------------------------------------------
+// Project payment schedule: a down payment on signing, then one payment per
+// milestone. Every row carries its own sales tax, and the LAST row absorbs the
+// rounding so the rows always add up to exactly the agreement's subtotal, tax
+// and total. The agreement document, the admin editor and the invoices all use
+// this one function, so the numbers a client signs are the numbers billed.
+// ----------------------------------------------------------------------------
+const DEFAULT_DEPOSIT_PCT = Number(process.env.DEFAULT_DEPOSIT_PCT || 30);
+const MIN_DEPOSIT_PCT = 20;
+const MAX_DEPOSIT_PCT = 50;
+const cents = (n) => Math.round((Number(n) || 0) * 100);
+
+function paymentSchedule({ subtotal, taxRatePct = 0, deposit = 0, milestones = [] }) {
+    let rate = Number(taxRatePct) || 0;
+    if (rate > 0 && rate < 1) rate = rate * 100;
+    const subC = cents(subtotal);
+    const rows = [];
+    if (cents(deposit) > 0) rows.push({ kind: 'deposit', title: 'Down payment', amountC: cents(deposit) });
+    (milestones || []).forEach((m, i) => {
+        rows.push({ kind: 'milestone', index: i, title: m.title || `Milestone ${i + 1}`, amountC: cents(m.amount), milestone: m });
+    });
+    const sumC = rows.reduce((t, r) => t + r.amountC, 0);
+    const taxTotalC = Math.round(subC * rate / 100);
+    let taxSoFar = 0;
+    rows.forEach((r, i) => {
+        r.taxC = i === rows.length - 1 ? taxTotalC - taxSoFar : Math.round(r.amountC * rate / 100);
+        taxSoFar += r.taxC;
+    });
+    const out = rows.map((r, i) => ({
+        kind: r.kind, index: r.index, title: r.title,
+        amount: r.amountC / 100, tax: r.taxC / 100, total: (r.amountC + r.taxC) / 100,
+        isFinal: i === rows.length - 1,
+        milestone: r.milestone || null,
+    }));
+    return {
+        rows: out,
+        subtotal: subC / 100,
+        tax: taxTotalC / 100,
+        total: (subC + taxTotalC) / 100,
+        allocated: sumC / 100,
+        unallocated: (subC - sumC) / 100,
+        balanced: sumC === subC,
+        taxRatePct: rate,
+    };
+}
+
 module.exports = {
+    paymentSchedule, DEFAULT_DEPOSIT_PCT, MIN_DEPOSIT_PCT, MAX_DEPOSIT_PCT,
     DEFAULT_TAX_RATE,
     DEFAULT_TAX_PCT,
     normalizeTaxPct,
@@ -257,4 +304,4 @@ module.exports = {
     agreementPricingSentence,
     buildLines,
     round2,
-};
+};

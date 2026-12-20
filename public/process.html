@@ -240,7 +240,7 @@
           "name": "What happens if I want to stop partway?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You pay for the work done to that point and you keep it. We do not hold designs or code hostage."
+            "text": "You pay for the milestones already delivered, plus a fair share of the one in progress, and you keep that work. The down payment is not refunded once work has started. We do not hold designs or code hostage."
           }
         }
       ]
@@ -1435,6 +1435,22 @@ footer { background: var(--surface); color: #fff; padding-bottom: 150px; margin-
   .foot-legal { order: 2; }
   .foot-social { order: 3; }
   .foot-bottom { position: relative; }
+}
+/* Footer bottom row: copyright left, logo centered, links and social right.
+   A three column grid keeps the logo in its own column so the links can never
+   slide under it, however many legal links there are. */
+@media (min-width: 1000px) {
+  .foot-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 40px; }
+  .foot-bottom > p { grid-column: 1; grid-row: 1; margin: 0; }
+  .foot-mark { grid-column: 2; grid-row: 1; position: static; left: auto; transform: none; }
+  .foot-legal { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; margin-right: 216px; gap: 8px 20px; }
+  .foot-social { grid-column: 3; grid-row: 1; justify-self: end; }
+}
+/* Medium desktops: the legal links get their own centered row under the
+   copyright, logo and social icons instead of stacking into a tall column. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .foot-bottom { row-gap: 18px; }
+  .foot-legal { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; margin: 0; gap: 8px 26px; }
 }
 
 .foot-pay { padding: 0 0 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -3862,7 +3878,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="pfeat-text">
                 <span class="pfeat-eyebrow">Stage 6&ndash;7 &middot; Launch and after</span>
                 <h2>Launch day, then the part most agencies skip</h2>
-                <p>We handle DNS, redirects from your old URLs, SSL, analytics and search console, then watch it for the first week. After that, hosting, backups, security and support are covered from day one, and if you are on a marketing plan, the SEO and follow-up work starts the week you go live.</p>
+                <p>We handle DNS, redirects from your old URLs, SSL, analytics and search console, then watch it for the first week. Every build then comes with 90 days of bug fixes at no charge. If you add a monthly plan, hosting, backups, security and support are covered from the day you go live, and if you are on a marketing plan, the SEO and follow-up work starts that same week.</p>
             </div>
             <div class="pfeat-media"><img src="Paid.jpg" alt="SEO and AI search optimization" loading="lazy"></div>
         </div>
@@ -4088,8 +4104,16 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                 <div class="faq-panel"><div class="faq-panel-in">Three things: the services you want to be known for, about an hour of your time twice (the first call and the strategy call), and honest numbers on what you charge and how many leads turn into customers.</div></div>
             </div>
             <div class="faq-item">
+                <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>How do payments work during the project?</button>
+                <div class="faq-panel"><div class="faq-panel-in">A 30% down payment when you sign, then one payment per milestone. Each milestone in your agreement has its own price and target date, and its invoice goes to your email and portal when you approve it, due within 14 days. Nothing is held back for a big payment at the end.</div></div>
+            </div>
+            <div class="faq-item">
+                <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>What support do I get after launch?</button>
+                <div class="faq-panel"><div class="faq-panel-in">90 days of bug fixes are included with every build: if something we built does not work the way the agreement describes, we fix it at no charge. New features, content changes and hosting after that are covered by an optional monthly plan, or quoted as you need them.</div></div>
+            </div>
+            <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>What happens if I want to stop partway?</button>
-                <div class="faq-panel"><div class="faq-panel-in">You pay for the work done to that point and you keep it. We do not hold designs or code hostage.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">You pay for the milestones already delivered, plus a fair share of the one in progress, and you keep that work. The down payment is not refunded once work has started. We do not hold designs or code hostage.</div></div>
             </div>
         </div>
     </div>
@@ -4263,8 +4287,8 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                         <label for="clientStatus">Are you currently a Diamondback Coding client?</label>
                         <select id="clientStatus" name="clientStatus">
                             <option value="">Please select</option>
-                            <option>No &mdash; new here</option>
-                            <option>Yes &mdash; current client</option>
+                            <option>No, new here</option>
+                            <option>Yes, current client</option>
                         </select>
                     </div>
                 </div>
@@ -6766,4 +6790,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

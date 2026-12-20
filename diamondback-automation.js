@@ -388,7 +388,7 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
        VALUES ($1,$2,$3,$4,$5,$6,NOW(),NOW())`,
       [token, leadId || null, name || null, email || null, serviceType || null, appointmentId || null]);
     const link = `${SITE}/survey.html?token=${token}`;
-    await sendMail({ to: email, subject: 'How did we do? — Diamondback Coding', html: mailSurvey(name, link, serviceType) });
+    await sendMail({ to: email, subject: 'How did we do?', html: mailSurvey(name, link, serviceType) });
     return token;
   }
 
@@ -468,7 +468,7 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
   global.__diamondbackMail = {
     consultationCancelled: (name, email, whenStr) => sendMail({ to: email, subject: 'Your Diamondback consultation was canceled', html: mailCancelled(name, whenStr, 'consultation') }),
     serviceCancelled: (name, email, whenStr) => sendMail({ to: email, subject: 'Your Diamondback service was canceled', html: mailCancelled(name, whenStr, 'service appointment') }),
-    paymentReceipt: (name, email, amount, invNo) => sendMail({ to: email, subject: 'Payment received — Diamondback Coding', html: mailPaymentReceipt(name, amount, invNo) }),
+    paymentReceipt: (name, email, amount, invNo) => sendMail({ to: email, subject: 'Payment received', html: mailPaymentReceipt(name, amount, invNo) }),
     serviceRequestReceived: (name, email, type) => sendMail({ to: email, subject: 'We received your service request', html: mailServiceRequestReceived(name, type) }),
     sendSurvey: createAndSendSurvey
   };
@@ -519,4 +519,4 @@ module.exports = function initDiamondbackAutomation({ app, pool, transporter, st
     setInterval(runScheduler, 30 * 60 * 1000); // every 30 minutes
     console.log('[CROWN] Automation initialized — scheduler running every 30 min.');
   });
-};
+};

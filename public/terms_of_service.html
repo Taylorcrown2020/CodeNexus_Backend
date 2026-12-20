@@ -1374,6 +1374,22 @@ footer { background: var(--surface); color: #fff; padding-bottom: 150px; margin-
   .foot-social { order: 3; }
   .foot-bottom { position: relative; }
 }
+/* Footer bottom row: copyright left, logo centered, links and social right.
+   A three column grid keeps the logo in its own column so the links can never
+   slide under it, however many legal links there are. */
+@media (min-width: 1000px) {
+  .foot-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 40px; }
+  .foot-bottom > p { grid-column: 1; grid-row: 1; margin: 0; }
+  .foot-mark { grid-column: 2; grid-row: 1; position: static; left: auto; transform: none; }
+  .foot-legal { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; margin-right: 216px; gap: 8px 20px; }
+  .foot-social { grid-column: 3; grid-row: 1; justify-self: end; }
+}
+/* Medium desktops: the legal links get their own centered row under the
+   copyright, logo and social icons instead of stacking into a tall column. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .foot-bottom { row-gap: 18px; }
+  .foot-legal { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; margin: 0; gap: 8px 26px; }
+}
 
 .foot-pay { padding: 0 0 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .foot-pay p { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255,255,255,0.35); }
@@ -3708,7 +3724,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 <header class="lgl-hero">
     <div class="wrap">
         <h1>Terms of Service</h1>
-        <p class="lgl-meta">Last updated: December 18, 2026</p>
+        <p class="lgl-meta">Last updated: December 20, 2026</p>
     </div>
 </header>
 
@@ -3723,7 +3739,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             </div>
 
             <h2>1. Acceptance of Terms</h2>
-            <p>By accessing and using Diamondback Coding's website (diamondbackcoding.com) or engaging our web development services, you accept and agree to be bound by these Terms of Service and our Privacy Policy. These Terms apply to all visitors, users, and clients of our services nationwide.</p>
+            <p>Diamondback Coding LLC ("Diamondback Coding", "we", "us") operates diamondbackcoding.com. By accessing and using the website or engaging our services, you accept and agree to be bound by these Terms of Service and our Privacy Policy. These Terms apply to all visitors, users, and clients of our services nationwide.</p>
             <p>If you are entering into this agreement on behalf of a company or other legal entity, you represent that you have the authority to bind such entity to these Terms.</p>
             <p><strong>Signed service agreements come first.</strong> Before we start any paid work, software subscription or other service, you sign a service agreement with us in your customer portal. That signed agreement governs the services it covers. Where it and these website terms differ (for example on payment, liability, indemnity or how disputes are handled), the signed service agreement controls. These website terms apply to your use of this website and to anything not covered by a signed agreement.</p>
 
@@ -3776,14 +3792,14 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <h2>4. Payment Terms</h2>
 
             <h3>4.1 Pricing and Invoicing</h3>
-            <p>Project pricing will be clearly outlined in your project proposal, contract, or statement of work. Unless otherwise specified in writing:</p>
+            <p>Project pricing, the payment schedule and the project milestones are set out in your signed sales agreement. If your agreement and these Terms differ, the agreement controls. Unless your agreement says otherwise:</p>
             <ul>
-                <li><strong>No upfront payment required:</strong> No payment is required before work begins on your project</li>
-                <li><strong>Payment upon completion:</strong> Full payment (100%) is due upon project completion and delivery</li>
-                <li><strong>Invoice issuance:</strong> An itemized invoice will be issued upon completion of the project</li>
-                <li><strong>Payment due date:</strong> Invoices are payable within 14 calendar days of receipt</li>
-                <li><strong>Late payment fees:</strong> Late payments may incur a 1.5% monthly interest charge (18% APR)</li>
-                <li><strong>Payment methods:</strong> We accept payment via bank transfer, credit card, PayPal, and other approved methods</li>
+                <li><strong>Down payment:</strong> A down payment (normally 30% of the project price, and between 20% and 50%) is due when you sign. Work begins once it is paid</li>
+                <li><strong>Milestone payments:</strong> The rest of the price is divided among the project milestones listed in your agreement, each with its own amount. A milestone is invoiced when it is completed, and the total of the down payment and the milestones equals the project price. No payment is held back until the end of the project</li>
+                <li><strong>Payment due date:</strong> Each invoice is payable within the number of days stated in your agreement (14 days unless the agreement says otherwise)</li>
+                <li><strong>Sales tax:</strong> Applicable sales tax is shown on each invoice</li>
+                <li><strong>Late charges:</strong> If an invoice is not paid by its due date and any grace period in your agreement, the late charge stated in your agreement is added to that invoice (1.5% of the unpaid amount for each 30 days past due, unless your agreement says otherwise)</li>
+                <li><strong>Payment methods:</strong> Card, debit card and bank payment (ACH) through your customer portal. Debit card and bank payments carry no processing fee; a credit card processing fee, if any, is shown before you pay</li>
             </ul>
 
             <h3>4.2 Scope Changes and Additional Work</h3>
@@ -3800,7 +3816,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <p>Due to the custom, time-intensive nature of our web development services:</p>
             <ul>
                 <li><strong>No refunds for completed work:</strong> No refunds will be issued for work that has been completed and delivered</li>
-                <li><strong>Cancellation before completion:</strong> If a project is canceled before completion, you will only be billed for work completed up to the termination date at our standard rates</li>
+                <li><strong>Cancellation before completion:</strong> If a project is canceled before completion, you pay for the milestones already delivered plus a pro-rated share of the milestone in progress. The down payment is not refundable once work has started; if we cancel before any work starts, it is refunded in full</li>
                 <li><strong>Unpaid invoices:</strong> Any unpaid invoices for completed work remain due and payable regardless of project status</li>
                 <li><strong>Satisfaction guarantee:</strong> We work with you to ensure satisfaction through revisions during the agreed-upon revision period</li>
             </ul>
@@ -3852,7 +3868,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <p>Diamondback Coding warrants that:</p>
             <ul>
                 <li><strong>Professional standards:</strong> All services will be performed in a professional, workmanlike manner consistent with industry standards</li>
-                <li><strong>Workmanship guarantee:</strong> Delivered work will be free from defects in workmanship for 30 days after project completion</li>
+                <li><strong>Workmanship guarantee:</strong> Delivered work will be free from defects in workmanship during the post-launch support period (90 days after launch unless your agreement says otherwise)</li>
                 <li><strong>Original work:</strong> All custom code and designs will be original or properly licensed</li>
                 <li><strong>Functional delivery:</strong> The website will function as described in the project scope at the time of delivery</li>
             </ul>
@@ -3933,14 +3949,16 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
             <h3>12.1 Post-Launch Support</h3>
             <ul>
-                <li><strong>Bug fixes:</strong> We will fix any bugs or errors that were present at the time of launch for 30 days post-launch at no additional charge</li>
+                <li><strong>Bug fixes:</strong> For 90 days after launch (or the support period stated in your agreement), we will fix, at no additional charge, any defect in the work we delivered that keeps it from working as described in your agreement</li>
+                <li><strong>What post-launch support does not include:</strong> New features or pages, content changes, design changes, hosting, security and software updates, backups, monitoring, and problems caused by changes made by you or a third party, by third-party services, or by hosting you manage. These are covered by an optional maintenance plan or quoted separately</li>
                 <li><strong>Training:</strong> Basic training on how to update and maintain your website is included</li>
                 <li><strong>Documentation:</strong> We provide documentation for custom features and functionality</li>
             </ul>
 
             <h3>12.2 Ongoing Maintenance</h3>
             <ul>
-                <li>Extended support and maintenance plans are available for purchase separately</li>
+                <li>Maintenance plans are an optional monthly subscription with their own agreement, available at any time. Depending on the plan, they cover hosting, security and software updates, backups, uptime monitoring, content changes and ongoing support</li>
+                <li>Hosting and third-party costs depend on your needs: you may host the site yourself, have us set up hosting billed to you, or have hosting included in a maintenance plan, as stated in your agreement</li>
                 <li>Emergency or priority support may be available for additional fees</li>
                 <li>Updates, enhancements, and new features beyond the original scope are billed separately</li>
                 <li>Third-party plugin/theme updates and compatibility fixes may require additional charges</li>
@@ -4187,8 +4205,8 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                         <label for="clientStatus">Are you currently a Diamondback Coding client?</label>
                         <select id="clientStatus" name="clientStatus">
                             <option value="">Please select</option>
-                            <option>No &mdash; new here</option>
-                            <option>Yes &mdash; current client</option>
+                            <option>No, new here</option>
+                            <option>Yes, current client</option>
                         </select>
                     </div>
                 </div>
@@ -6690,4 +6708,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

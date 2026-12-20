@@ -886,6 +886,16 @@ function buildEmailHTML(bodyHTML, opts = {}) {
 // first statements ALTER tables it assumes already exist.
 const { pool, ensureSchema, applyMigrations, verifySchema } = require('./db.js');
 
+// Data and cookie consent from the website banner (see diamondback-consent.js).
+// Mounted here, before the routes below, so its step on POST /api/leads runs
+// ahead of the contact-form handler and can link the new lead to its choice.
+const consent = require('./diamondback-consent.js')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
+const appointmentsMod = require('./diamondback-appointments.js')({ app, pool, authenticateToken });
+// Client satisfaction surveys (sent when an agreement completes). The lifecycle
+// module reaches them through this global, since it is mounted further down.
+const surveysMod = require('./diamondback-surveys.js')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
+global.__dbSurveys = surveysMod;
+
 // Test database connection
 pool.connect((err, client, release) => {
     if (err) {
@@ -1142,6 +1152,7 @@ async function sendTrackedEmail({ leadId, to, subject, html, isMarketing = false
     // 2. Determine if this email should be tracked (open pixel + link tracking)
     // Confirmation emails should NOT be tracked — they're transactional, not engagement-driven
     const confirmationTypes = [
+        'privacy_request',          // privacy-rights correspondence is never tracked
         'appointment_confirmation', 
         'appointment_cancelled', 
         'appointment_rescheduled', 
@@ -1175,7 +1186,13 @@ async function sendTrackedEmail({ leadId, to, subject, html, isMarketing = false
         'crm_subscription_active',
         'dunning_reminder'
     ];
-    const shouldTrack = !confirmationTypes.includes(emailType);
+    let shouldTrack = !confirmationTypes.includes(emailType);
+    // A lead who declined marketing tracking on the website gets no open pixel
+    // and no click tracking, on any email.
+    if (shouldTrack && leadId && !(await consent.leadAllowsTracking(leadId))) {
+        shouldTrack = false;
+        console.log(`[EMAIL] Lead ${leadId} declined marketing tracking — sending without pixel or click tracking`);
+    }
     
     if (!shouldTrack) {
         console.log(`[EMAIL] Type '${emailType}' is a confirmation — skipping tracking pixel and link wrapping`);
@@ -2810,7 +2827,7 @@ app.post('/api/client/subscription/:id/change-plan', authenticateClient, async (
             await sendTrackedEmail({
                 leadId: sub.lead_id,
                 to: sub.lead_email,
-                subject: `${isUpgrade ? 'Upgrade' : 'Downgrade'} Confirmed — ${newPlan.name}`,
+                subject: `Your plan change is confirmed: ${newPlan.name}`,
                 html: changeHtml,
                 emailType: 'subscription_change'
             });
@@ -2997,12 +3014,22 @@ app.post('/api/scheduling/webhook', async (req, res) => {
         }
         
         // Store the appointment in database
-        await pool.query(
-            `INSERT INTO appointments (lead_email, lead_name, scheduled_time, event_type, status, created_at)
-             VALUES ($1, $2, $3, $4, 'scheduled', NOW())
-             ON CONFLICT DO NOTHING`,
-            [inviteeEmail, inviteeName, scheduledTime, eventType]
+        const aptRow = await pool.query(
+            `INSERT INTO appointments (lead_email, lead_name, scheduled_time, event_type, status, notes, created_at)
+             VALUES ($1, $2, $3, $4, 'scheduled', $5, NOW())
+             ON CONFLICT DO NOTHING RETURNING id`,
+            [inviteeEmail, inviteeName, scheduledTime, eventType, payload?.notes || null]
         );
+        // Keep everything the person typed into the booking form with the appointment.
+        if (aptRow.rows[0]) {
+            await appointmentsMod.recordBookingDetails(aptRow.rows[0].id, {
+                email: inviteeEmail,
+                phone: payload?.phone,
+                company: payload?.company,
+                message: String(payload?.notes || '').replace(/^\[CRM Setup Call\]\s*/, ''),
+                source: payload?.appointment_source || 'website',
+            }).catch(e => console.error('[SCHEDULING WEBHOOK] details:', e.message));
+        }
         
         console.log('[SCHEDULING WEBHOOK]  Appointment stored successfully');
         
@@ -3025,26 +3052,12 @@ app.post('/api/scheduling/webhook', async (req, res) => {
         const confirmationEmail = buildEmailHTML(`
             <p>Hi ${inviteeName || 'there'},</p>
             
-            <p>Thank you for scheduling a consultation with Diamondback Coding. We're excited to discuss your project and explore how we can help bring your vision to life.</p>
+            <p>Thank you for booking a consultation. Your time is set, and I look forward to hearing about your project.</p>
             
-            <p style="margin: 24px 0; padding: 20px; background: #F7F9FB; border-radius: 6px; border-left: 4px solid #7A5A18;">
-                <strong style="display: block; margin-bottom: 8px; color: #2D3142;">Appointment Details</strong>
-                <strong>Date:</strong> ${formattedDate}<br>
-                <strong>Time:</strong> ${formattedTime}<br>
-                <strong>Type:</strong> ${eventType || 'Consultation'}
-            </p>
-            
-            <p><strong>What to Expect:</strong></p>
-            <p>We'll call you at the scheduled time to discuss:</p>
-            <ul style="margin: 12px 0; padding-left: 24px;">
-                <li>Your project goals and requirements</li>
-                <li>Timeline and budget expectations</li>
-                <li>How Diamondback Coding can help bring your vision to life</li>
-            </ul>
-            
-            <p style="margin-top: 24px; text-align: center; font-size: 13px; color: #666;">
-                Need to make changes? Contact us at <a href="tel:+19402178680" style="color:#7A5A18;font-weight:600;">(940) 217-8680</a> or reply to this email.
-            </p>
+            ${emailDesign.summary([['Date', formattedDate], ['Time', formattedTime + ' Central'], ['Type', eventType || 'Consultation']])}
+            <p>We will call you at that time. In about thirty minutes we will cover:</p>
+            ${emailDesign.steps([{ title: 'Your goals', text: 'What the business needs and what is not working today.' }, { title: 'Timeline and budget', text: 'What is realistic and what it would cost.' }, { title: 'Next steps', text: 'If we are a good fit, a written proposal within two business days.' }])}
+            <p style="font-size:14px;color:#6B665C;">Need to change the time? Reply to this email or call <a href="tel:+19402178680" style="color:#17150F;">(940) 217-8680</a>.</p>
         `, {
             eyebrow: 'APPOINTMENT CONFIRMED',
             headline: 'Your Consultation is Confirmed',
@@ -3058,7 +3071,7 @@ app.post('/api/scheduling/webhook', async (req, res) => {
             await transporter.sendMail({
                 from: process.env.SMTP_FROM || 'Diamondback Coding <noreply@diamondbackcoding.com>',
                 to: inviteeEmail,
-                subject: `Consultation Confirmed - ${formattedDate} at ${formattedTime}`,
+                subject: `Your consultation is confirmed for ${formattedDate} at ${formattedTime}`,
                 html: confirmationEmail
             });
             console.log('[SCHEDULING WEBHOOK]  Confirmation email sent to:', inviteeEmail);
@@ -3101,9 +3114,12 @@ app.get('/api/appointments/upcoming', authenticateToken, async (req, res) => {
                 a.event_type,
                 a.status,
                 a.created_at,
-                l.id as lead_id,
+                a.viewed_at,
+                a.client_message,
+                COALESCE(a.lead_phone, l.phone) AS phone,
+                COALESCE(a.lead_id, l.id) as lead_id,
                 l.lead_temperature,
-                l.company
+                COALESCE(a.company, l.company) AS company
             FROM appointments a
             LEFT JOIN leads l ON LOWER(l.email) = LOWER(a.lead_email)
             WHERE a.scheduled_time >= NOW()
@@ -3131,9 +3147,11 @@ app.get('/api/appointments/setup-calls', authenticateToken, async (req, res) => 
                 a.event_type,
                 a.status,
                 a.created_at,
-                l.id      AS lead_id,
-                l.company AS company,
-                l.phone   AS phone
+                a.viewed_at,
+                a.client_message,
+                COALESCE(a.lead_id, l.id)       AS lead_id,
+                COALESCE(a.company, l.company)  AS company,
+                COALESCE(a.lead_phone, l.phone) AS phone
             FROM appointments a
             LEFT JOIN leads l ON LOWER(l.email) = LOWER(a.lead_email)
             WHERE a.event_type = 'CRM Setup'
@@ -3161,9 +3179,12 @@ app.get('/api/appointments', authenticateToken, async (req, res) => {
                 a.event_type,
                 a.status,
                 a.created_at,
-                l.id as lead_id,
+                a.viewed_at,
+                a.client_message,
+                COALESCE(a.lead_phone, l.phone) AS phone,
+                COALESCE(a.lead_id, l.id) as lead_id,
                 l.lead_temperature,
-                l.company
+                COALESCE(a.company, l.company) AS company
             FROM appointments a
             LEFT JOIN leads l ON LOWER(l.email) = LOWER(a.lead_email)
         `;
@@ -3249,7 +3270,7 @@ app.post('/api/appointments/admin-create', authenticateToken, async (req, res) =
                 ? `, notes = COALESCE(notes || E'\\n\\n', '') || $2`
                 : '';
             const params = notes
-                ? [resolvedLeadId, ` Scheduled ${eventType} for ${new Date(scheduledTime).toLocaleString('en-US', { timeZone: 'America/Chicago' })} — ${notes}`]
+                ? [resolvedLeadId, ` Scheduled ${eventType} for ${new Date(scheduledTime).toLocaleString('en-US', { timeZone: 'America/Chicago' })}: ${notes}`]
                 : [resolvedLeadId];
 
             await pool.query(`
@@ -3309,25 +3330,11 @@ app.post('/api/appointments/admin-create', authenticateToken, async (req, res) =
                 });
 
                 const confirmHtml = buildEmailHTML(`
-                    <p>Hi ${leadName},</p>
-                    <p>An appointment has been scheduled for you with Diamondback Coding. We look forward to connecting with you.</p>
-
-                    <p style="margin:24px 0;padding:20px;background:#F7F9FB;border-radius:6px;border-left:4px solid #7A5A18;">
-                        <strong style="display:block;margin-bottom:10px;color:#2D3142;font-size:15px;">Appointment Details</strong>
-                        <strong>Date:</strong> ${fmtDate}<br>
-                        <strong>Time:</strong> ${fmtTime} CT<br>
-                        <strong>Type:</strong> ${eventType}
-                        ${notes ? `<br><strong>Notes:</strong> ${notes}` : ''}
-                    </p>
-
-                    <p><strong>What to Expect:</strong></p>
-                    <p>We will reach out at the scheduled time to discuss your project goals, timeline, and how Diamondback Coding can help bring your vision to life.</p>
-
-                    <p style="margin-top:24px;font-size:13px;color:#666;text-align:center;">
-                        Need to reschedule or have questions?
-                        Call us at <a href="tel:+19402178680" style="color:#7A5A18;font-weight:600;">(940) 217-8680</a>
-                        or reply to this email.
-                    </p>
+                    <p>Hi ${String(leadName || '').split(' ')[0] || 'there'},</p>
+                    <p>Your time with Diamondback Coding is booked.</p>
+                    ${emailDesign.summary([['Date', fmtDate], ['Time', fmtTime + ' Central'], ['Type', eventType], notes ? ['Notes', notes] : null])}
+                    <p>We will call you at that time to talk through your goals, timeline and budget. If we are a good fit, you will have a written proposal within two business days.</p>
+                    <p style="font-size:14px;color:#6B665C;">Need a different time? Reply to this email or call <a href="tel:+19402178680" style="color:#17150F;">(940) 217-8680</a>.</p>
                 `, {
                     eyebrow:     'APPOINTMENT CONFIRMED',
                     headline:    'Your appointment is scheduled.',
@@ -3340,7 +3347,7 @@ app.post('/api/appointments/admin-create', authenticateToken, async (req, res) =
                 await sendTrackedEmail({
                     leadId:    resolvedLeadId,
                     to:        leadEmail,
-                    subject:   `Appointment Confirmed — ${fmtDate} at ${fmtTime} CT`,
+                    subject:   `Confirmed: ${fmtDate} at ${fmtTime} CT`,
                     html:      confirmHtml,
                     emailType: 'appointment_confirmation'
                 });
@@ -3409,22 +3416,11 @@ app.put('/api/appointments/:id/reschedule', authenticateToken, async (req, res) 
         });
         
         const confirmationEmail = buildEmailHTML(`
-            <p>Hi ${appointment.lead_name || 'there'},</p>
-            
-            <p>Your consultation with Diamondback Coding has been successfully rescheduled.</p>
-            
-            <p style="margin: 24px 0; padding: 20px; background: #F7F9FB; border-radius: 6px; border-left: 4px solid #1A7A3A;">
-                <strong style="display: block; margin-bottom: 8px; color: #2D3142;">Updated Appointment Details</strong>
-                <strong>Date:</strong> ${formattedDate}<br>
-                <strong>Time:</strong> ${formattedTime}<br>
-                <strong>Type:</strong> ${appointment.event_type || 'Consultation'}
-            </p>
-            
-            <p>We're looking forward to speaking with you at your new scheduled time!</p>
-            
-            <p style="margin-top: 24px; text-align: center; font-size: 13px; color: #666;">
-                Need to reschedule again? Contact us at <a href="tel:+19402178680" style="color: #1A7A3A; font-weight: 600;">(940) 217-8680</a> or reply to this email.
-            </p>
+            <p>Hi ${String(appointment.lead_name || '').split(' ')[0] || 'there'},</p>
+            <p>Your consultation has moved to a new time.</p>
+            ${emailDesign.summary([['Date', formattedDate], ['Time', formattedTime + ' Central'], ['Type', appointment.event_type || 'Consultation']])}
+            <p>Talk to you then.</p>
+            <p style="font-size:14px;color:#6B665C;">Need to change it again? Reply to this email or call <a href="tel:+19402178680" style="color:#17150F;">(940) 217-8680</a>.</p>
         `, {
             eyebrow: 'RESCHEDULED',
             headline: 'Your Consultation Has Been Rescheduled',
@@ -3438,7 +3434,7 @@ app.put('/api/appointments/:id/reschedule', authenticateToken, async (req, res) 
             await transporter.sendMail({
                 from: process.env.SMTP_FROM || 'Diamondback Coding <noreply@diamondbackcoding.com>',
                 to: appointment.lead_email,
-                subject: `Consultation Rescheduled - ${formattedDate} at ${formattedTime}`,
+                subject: `Your consultation has moved to ${formattedDate} at ${formattedTime}`,
                 html: confirmationEmail
             });
             console.log('[APPOINTMENTS] Reschedule confirmation sent to:', appointment.lead_email);
@@ -3518,7 +3514,7 @@ app.put('/api/appointments/:id/cancel', authenticateToken, async (req, res) => {
 
                 await sendDirectEmail({
                     to: appt.lead_email,
-                    subject: 'Your Consultation Has Been Cancelled — Diamondback Coding',
+                    subject: 'Your consultation has been cancelled',
                     html: cancelEmail,
                     leadId: appt.lead_id || null,
                     emailType: 'appointment_cancelled'
@@ -3597,10 +3593,13 @@ app.post('/api/admin/login', async (req, res) => {
         );
 
         const expiresIn = rememberMe ? '30d' : '24h';
+        // jwtid makes every token unique. Without it, two sign-ins in the same
+        // second (a double-click) produced the same token and the session
+        // insert failed with a duplicate-key error.
         const token = jwt.sign(
             { id: user.id, username: user.username, email: user.email },
             JWT_SECRET,
-            { expiresIn }
+            { expiresIn, jwtid: crypto.randomUUID() }
         );
         
         // Create session record
@@ -5451,7 +5450,7 @@ app.post('/api/leads', async (req, res) => {
                 const mailOptions = {
                     from: `"Diamondback Coding CRM" <${process.env.EMAIL_USER}>`,
                     to: process.env.ADMIN_EMAIL || process.env.EMAIL_USER,
-                    subject: ` Lead Re-Engaged: ${fullName} submitted contact form again`,
+                    subject: `${fullName} got in touch again`,
                     html: notificationHTML
                 };
 
@@ -6653,7 +6652,7 @@ app.post('/api/invoices/:id/payment-link', authenticateToken, async (req, res) =
             unit_amount: Math.round(parseFloat(invoice.total_amount) * 100),
             currency: 'usd',
             product_data: {
-                name: `Invoice ${invoice.invoice_number} — ${description}`,
+                name: `Invoice ${invoice.invoice_number}: ${description}`,
                 metadata: {
                     invoice_id: invoiceId.toString(),
                     invoice_number: invoice.invoice_number
@@ -6854,17 +6853,17 @@ app.post('/api/email/send-timeline', authenticateToken, async (req, res) => {
         // Dynamic project description
         let projectDescription = '';
         if (categories.web && categories.crm) {
-            projectDescription = 'We\'re building you a complete digital ecosystem: a custom website that showcases your business and a powerful CRM platform to manage your leads and customers — all owned by you, with zero transaction fees.';
+            projectDescription = 'We\'re building you a complete digital ecosystem: a custom website that showcases your business and a powerful CRM platform to manage your leads and customers. All owned by you, with zero transaction fees.';
         } else if (categories.web) {
-            projectDescription = 'We\'re building you a custom website that\'s 100% yours — no subscriptions, no transaction fees, no platform lock-in. Just a professional online presence designed specifically for your business.';
+            projectDescription = 'We\'re building you a custom website that\'s 100% yours. No subscriptions, no transaction fees, no platform lock-in. Just a professional online presence designed specifically for your business.';
         } else if (categories.crm) {
-            projectDescription = 'We\'re building you a custom CRM system tailored to how your business operates — track leads, manage customers, and close more deals without paying per-seat fees or transaction costs.';
+            projectDescription = 'We\'re building you a custom CRM system tailored to how your business operates. Track leads, manage customers, and close more deals without paying per-seat fees or transaction costs.';
         } else if (categories.seo) {
             projectDescription = 'We\'re optimizing your online presence to rank higher in search results, drive more organic traffic, and grow your business visibility.';
         } else if (categories.marketing) {
             projectDescription = 'We\'re launching a comprehensive marketing campaign to increase your brand awareness, engage your audience, and drive conversions.';
         } else {
-            projectDescription = `We're excited to work with you on ${timeline.projectName || 'your project'}.`;
+            projectDescription = `Here is the plan for ${timeline.projectName || 'your project'}.`;
         }
         
         // Dynamic next steps based on package type
@@ -6969,7 +6968,7 @@ app.post('/api/email/test', authenticateToken, async (req, res) => {
         const info = await transporter.sendMail({
             from: `"Diamondback Coding Test" <${process.env.EMAIL_USER}>`,
             to: process.env.EMAIL_USER,
-            subject: 'Email Test - Diamondback Coding',
+            subject: 'Test email from Diamondback Coding',
             html: emailDesign.layout({
                 eyebrow: 'Email test', title: 'Your email is working.',
                 intro: 'This test came from your Diamondback Coding server. If it looks right here, every email we send will look the same.',
@@ -9900,7 +9899,7 @@ app.post('/api/client/company/user/:id/cancel', authenticateClient, async (req, 
                     <div style="font-size:12px;font-weight:800;color:#92400e;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;">What happens next</div>
                     <div style="margin-bottom:10px;font-size:13px;color:#78350f;">
                         <strong>Monthly billing is unchanged:</strong> $${cancelCurrentTotal.toFixed(2)}/mo (${cancelCurrentSeats} seats)<br>
-                        The freed seat is available — you can add a new user at no extra charge.
+                        The freed seat is available. You can add a new user at no extra charge.
                     </div>
                     <div style="font-size:13px;color:#78350f;">
                         <strong>Want to reduce your bill?</strong> Log into the Company tab and click <em>"Remove Unused Seat"</em> to drop your subscription by $${parseFloat(user.price_per_user || cancelPrice).toFixed(2)}/mo.
@@ -9919,7 +9918,7 @@ app.post('/api/client/company/user/:id/cancel', authenticateClient, async (req, 
             await sendTrackedEmail({
                 leadId: null,
                 to: adminEmail,
-                subject: `User Cancelled: ${user.user_name} — 1 seat now available`,
+                subject: `${user.user_name} was removed. One seat is now free`,
                 html: cancelEmail,
                 emailType: 'company_user_cancelled'
             });
@@ -10180,7 +10179,7 @@ app.post('/api/client/company/reduce-seat', authenticateClient, async (req, res)
             await sendTrackedEmail({
                 leadId: null,
                 to: adminEmail,
-                subject: `Seat Removed — New Monthly Total $${newTotal.toFixed(2)}`,
+                subject: `A seat was removed. Your new monthly total is $${newTotal.toFixed(2)}`,
                 html,
                 emailType: 'company_seat_removed'
             });
@@ -10486,7 +10485,7 @@ app.post('/api/client/company/add-user', authenticateClient, async (req, res) =>
 
             await sendSystemEmail({
                 to: email,
-                subject: `Welcome to ${company.company_name} CRM — Your Login`,
+                subject: `Your login for ${company.company_name} CRM`,
                 html: welcomeHtml
             });
             emailSent = true;
@@ -10517,13 +10516,13 @@ app.post('/api/client/company/add-user', authenticateClient, async (req, res) =>
                     <div style="margin-bottom:10px;"><strong>Name:</strong> ${name}</div>
                     <div style="margin-bottom:10px;"><strong>Email:</strong> ${email}</div>
                     <div style="margin-bottom:10px;"><strong>Label:</strong> ${userLabel || 'None'}</div>
-                    <div style="margin-bottom:0;"><strong>Plan:</strong> ${pkg.name} — $${pkg.price.toFixed(2)}/mo per seat</div>
+                    <div style="margin-bottom:0;"><strong>Plan:</strong> ${pkg.name}: $${pkg.price.toFixed(2)}/mo per seat</div>
                 </div>
                 <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:20px;margin:0 0 28px 0;">
                     <div style="font-size:12px;font-weight:800;color:#166534;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;">Updated Subscription</div>
                     <div style="margin-bottom:10px;font-size:22px;font-weight:800;color:#15803d;">$${addNewTotal.toFixed(2)}<span style="font-size:13px;font-weight:400;color:#166534;">/month</span></div>
                     <div style="margin-bottom:${isExtraSeat ? '10px' : '0'};font-size:13px;color:#166534;"><strong>${addNewSeats} seat${addNewSeats !== 1 ? 's' : ''}</strong> × $${pkg.price.toFixed(2)}/mo</div>
-                    ${isExtraSeat ? `<div style="font-size:13px;color:#166534;background:#dcfce7;border-radius:4px;padding:8px 12px;"><strong>+1 extra seat added</strong> — your subscription has been increased by $${pkg.price.toFixed(2)}/mo</div>` : ''}
+                    ${isExtraSeat ? `<div style="font-size:13px;color:#166534;background:#dcfce7;border-radius:4px;padding:8px 12px;"><strong>+1 extra seat added</strong>. Your subscription has been increased by $${pkg.price.toFixed(2)}/mo</div>` : ''}
                 </div>
                 <p style="font-size:13px;color:#888;">Added by: ${requesterEmail}</p>
             `, {
@@ -10535,7 +10534,7 @@ app.post('/api/client/company/add-user', authenticateClient, async (req, res) =>
             });
             await sendSystemEmail({
                 to: requesterEmail,
-                subject: `New team member added: ${name} — New Monthly Total $${addNewTotal.toFixed(2)}`,
+                subject: `${name} was added. Your new monthly total is $${addNewTotal.toFixed(2)}`,
                 html: notifyHtml
             });
         } catch (notifyErr) {
@@ -10641,7 +10640,7 @@ app.post('/api/client/company/user/:id/reset-password', authenticateClient, asyn
             });
             await sendSystemEmail({
                 to: targetUser.user_email,
-                subject: `Your CRM password has been reset — ${companyName}`,
+                subject: `Your ${companyName} CRM password was reset`,
                 html
             });
         } catch (emailErr) {
@@ -11012,7 +11011,7 @@ async function processSubscriptionWebhook(event) {
         ]);
 
         await logSubscriptionEvent(subId, leadEmail, 'subscription_created', pkg.price * quantity,
-            `${pkg.name} subscription started — ${quantity} user${quantity > 1 ? 's' : ''}`);
+            `${pkg.name} subscription started: ${quantity} user${quantity > 1 ? 's' : ''}`);
 
         // ── COMPANY SUBSCRIPTION HANDLING ──
         if (clientPortalId) {
@@ -11171,7 +11170,7 @@ async function processSubscriptionWebhook(event) {
                             <a href="${BASE_URL}/schedule.html?type=setup" style="display:inline-block;background:#F4C87E;color:#0A0A0B;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.06em;padding:13px 24px;border-radius:10px;border:1px solid #E0B062;">
                                 📅 Book Your Setup Call →
                             </a>
-                            <p style="font-size:11px;color:#888;margin:12px 0 0 0;">Takes 15 minutes. We handle everything — no technical knowledge required.</p>
+                            <p style="font-size:11px;color:#888;margin:12px 0 0 0;">Takes 15 minutes. We handle everything. No technical knowledge required.</p>
                         </div>
 
                         <p>In your client portal, you can:</p>
@@ -11197,7 +11196,7 @@ async function processSubscriptionWebhook(event) {
                     await sendTrackedEmail({
                         leadId:    leadForPortal?.id || null,
                         to:        leadEmail,
-                        subject:   'Welcome to Diamondback CRM — Your Portal Access',
+                        subject:   'Your Diamondback CRM access',
                         html:      welcomeHtml,
                         emailType: 'subscription_welcome'
                     });
@@ -11259,7 +11258,7 @@ async function processSubscriptionWebhook(event) {
 
         if (email) {
             await logSubscriptionEvent(subId, email, 'payment_succeeded', amount,
-                `${isFirstPayment ? 'First payment' : 'Renewal payment'} — $${amount.toFixed(2)}`);
+                `${isFirstPayment ? 'First payment' : 'Renewal payment'}: $${amount.toFixed(2)}`);
         }
 
         // 3. Update lead lifetime value AND create invoice record
@@ -11296,7 +11295,7 @@ async function processSubscriptionWebhook(event) {
                     ourInvoiceNumber,
                     amount,
                     subId,
-                    `${sub?.package_name || 'CRM'} subscription ${isFirstPayment ? 'first payment' : 'renewal'} — ${sub?.user_count || 1} user(s) (Subscription ID: ${sub?.id || 'N/A'})`
+                    `${sub?.package_name || 'CRM'} subscription ${isFirstPayment ? 'first payment' : 'renewal'}: ${sub?.user_count || 1} user(s) (Subscription ID: ${sub?.id || 'N/A'})`
                 ]);
                 
                 console.log(`[SUB WEBHOOK] Invoice ${ourInvoiceNumber} created for $${amount.toFixed(2)}`);
@@ -11313,7 +11312,7 @@ async function processSubscriptionWebhook(event) {
                     : 'N/A';
 
                 const periodLabel = (periodStart && periodEnd)
-                    ? `${fmtDate(periodStart)} – ${fmtDate(periodEnd)}`
+                    ? `${fmtDate(periodStart)}: ${fmtDate(periodEnd)}`
                     : 'Current billing period';
 
                 const receiptHtml = buildEmailHTML(`
@@ -11380,7 +11379,7 @@ async function processSubscriptionWebhook(event) {
                     </p>
                 `, {
                     eyebrow:     'PAYMENT CONFIRMED',
-                    headline:    isFirstPayment ? 'Welcome \u2014 you\'re all set.' : 'Your subscription has renewed.',
+                    headline:    isFirstPayment ? 'Welcome. You\'re all set.' : 'Your subscription has renewed.',
                     accentColor: '#1A7A3A',
                     tagline:     'MANAGE LEADS. CLOSE DEALS.',
                     ctaLabel:    hostedInvoiceUrl ? 'View Invoice' : '',
@@ -11388,8 +11387,8 @@ async function processSubscriptionWebhook(event) {
                 });
 
                 const subject = isFirstPayment
-                    ? `Receipt — $${amount.toFixed(2)} | Diamondback CRM Subscription`
-                    : `Renewal Receipt — $${amount.toFixed(2)} | Diamondback CRM`;
+                    ? `Receipt. $${amount.toFixed(2)} | Diamondback CRM Subscription`
+                    : `Renewal Receipt. $${amount.toFixed(2)} | Diamondback CRM`;
 
                 await sendTrackedEmail({
                     leadId:    leadDbId,
@@ -11468,7 +11467,7 @@ async function processSubscriptionWebhook(event) {
                 await sendTrackedEmail({
                     leadId:    leadDbId,
                     to:        email,
-                    subject:   `Payment Failed — Action Required | ${sub?.package_name || 'CRM'} Subscription`,
+                    subject:   `We couldn't take your ${sub?.package_name || 'CRM'} payment`,
                     html:      failHtml,
                     emailType: 'subscription_payment_failed'
                 });
@@ -11523,7 +11522,7 @@ async function processSubscriptionWebhook(event) {
         if (email) {
             const desc = isCanceling
                 ? `Subscription scheduled to cancel at end of period`
-                : `Subscription updated — ${newQuantity} user${newQuantity > 1 ? 's' : ''}`;
+                : `Subscription updated: ${newQuantity} user${newQuantity > 1 ? 's' : ''}`;
             await logSubscriptionEvent(subId, email, 'subscription_updated', null, desc);
         }
 
@@ -11687,7 +11686,7 @@ async function processSubscriptionWebhook(event) {
                     subscription: stripeSubId,
                     amount:       Math.round(emailRevenue * 100),
                     currency:     'usd',
-                    description:  `Email usage: ${emailCount} emails × $${CLIENT_RATE_EMAIL.toFixed(4)} — ${billingMonth.substring(0,7)}`,
+                    description:  `Email usage: ${emailCount} emails × $${CLIENT_RATE_EMAIL.toFixed(4)}: ${billingMonth.substring(0,7)}`,
                 });
             }
             if (smsRevenue > 0) {
@@ -11696,7 +11695,7 @@ async function processSubscriptionWebhook(event) {
                     subscription: stripeSubId,
                     amount:       Math.round(smsRevenue * 100),
                     currency:     'usd',
-                    description:  `SMS usage: ${smsCount} messages × $${CLIENT_RATE_SMS.toFixed(4)} — ${billingMonth.substring(0,7)}`,
+                    description:  `SMS usage: ${smsCount} messages × $${CLIENT_RATE_SMS.toFixed(4)}: ${billingMonth.substring(0,7)}`,
                 });
             }
 
@@ -11793,6 +11792,28 @@ app.post('/api/stripe/subscription-webhook', express.raw({ type: 'application/js
 
 // Create Stripe Checkout session for a CRM subscription
 // ── PUBLIC Subscription Checkout (no auth — called from pricing page) ────────
+// ---------------------------------------------------------------------------
+// No software subscription starts without a signed service agreement.
+// The agreement's version 2 terms ("Services this agreement covers") apply to
+// every service, including the CRM, so one signed version 2 agreement with
+// this customer is enough. Older (version 1) agreements predate the software
+// terms, so they do not count.
+// ---------------------------------------------------------------------------
+async function hasSignedServiceTerms({ leadId, email }) {
+    const r = await pool.query(
+        `SELECT 1 FROM sales_agreements sa
+           LEFT JOIN leads l ON l.id = sa.lead_id
+          WHERE (sa.lead_id = $1 OR ($2::text IS NOT NULL AND LOWER(l.email) = LOWER($2::text)))
+            AND COALESCE(sa.terms_version, 1) >= 2
+            AND sa.agreement_kind IS DISTINCT FROM 'price_change'
+            AND (sa.signed_at IS NOT NULL OR sa.status = 'signed')
+            AND LOWER(COALESCE(sa.status,'')) NOT IN ('cancelled','canceled','void','voided')
+          LIMIT 1`,
+        [leadId || null, email || null]
+    );
+    return r.rows.length > 0;
+}
+
 app.post('/api/public/subscriptions/checkout', async (req, res) => {
     try {
         const { 
@@ -11812,6 +11833,17 @@ app.post('/api/public/subscriptions/checkout', async (req, res) => {
         const pkg = servicePackages[packageKey];
         if (!pkg || pkg.category !== 'crm' || pkg.billing !== 'monthly-per-user') {
             return res.status(400).json({ success: false, message: 'Invalid CRM package key' });
+        }
+
+        // Staff joining a company workspace are covered by their company's
+        // agreement; anyone else must have signed the service agreement first.
+        if ((userType || 'individual') !== 'company-employee'
+            && !(await hasSignedServiceTerms({ email }))) {
+            return res.status(409).json({
+                success: false,
+                needsAgreement: true,
+                message: 'Before your CRM subscription can start, you need to sign our service agreement. Contact us and we will send it to your customer portal.',
+            });
         }
 
         // Enforce plan/user-type pairing:
@@ -12017,6 +12049,18 @@ app.post('/api/subscriptions/checkout', authenticateToken, async (req, res) => {
         const pkg = servicePackages[packageKey];
         if (!pkg || pkg.category !== 'crm' || pkg.billing !== 'monthly-per-user') {
             return res.status(400).json({ success: false, message: 'Invalid CRM subscription package' });
+        }
+
+        if (!leadId) {
+            return res.status(400).json({ success: false, message: 'Choose the customer this subscription is for.' });
+        }
+        if (!(await hasSignedServiceTerms({ leadId }))) {
+            return res.status(409).json({
+                success: false,
+                needsAgreement: true,
+                leadId,
+                message: 'This customer has not signed the current service agreement yet. Send them one to sign before starting a CRM subscription.',
+            });
         }
 
         if (!pkg.stripePriceId) {
@@ -12295,7 +12339,7 @@ app.post('/api/subscriptions/:id/cancel', authenticateToken, async (req, res) =>
                     eyebrow:     'SUBSCRIPTION CANCELLED',
                     headline:    immediate ? 'We hate to see you go.' : 'Your cancellation is scheduled.',
                     accentColor: '#FF6B35',
-                    tagline:     'COME BACK ANYTIME \u2014 WE\'LL BE HERE.',
+                    tagline:     'Come back anytime. We\'ll be here.',
                     ctaLabel:    'Reactivate My Subscription',
                     ctaUrl:      `${BASE_URL}/client_portal.html`
                 });
@@ -12303,7 +12347,7 @@ app.post('/api/subscriptions/:id/cancel', authenticateToken, async (req, res) =>
                 await sendTrackedEmail({
                     leadId:    leadDbId,
                     to:        email,
-                    subject:   `Your ${sub.package_name || 'CRM'} Subscription Has Been Cancelled`,
+                    subject:   `Your ${sub.package_name || 'CRM'} subscription has been cancelled`,
                     html:      cancelHtml,
                     emailType: 'subscription_cancelled'
                 });
@@ -13677,6 +13721,7 @@ app.put('/api/milestones/:id', authenticateToken, async (req, res) => {
     try {
         const milestoneId = req.params.id;
         const { name, description, due_date, status, completion_percentage } = req.body;
+        const before = (await pool.query('SELECT status FROM project_milestones WHERE id = $1', [milestoneId])).rows[0];
         
         const result = await pool.query(`
             UPDATE project_milestones 
@@ -13693,10 +13738,23 @@ app.put('/api/milestones/:id', authenticateToken, async (req, res) => {
                 message: 'Milestone not found' 
             });
         }
+
+        // Completing a milestone from the timeline tab runs the same steps as
+        // the Complete button: the customer is told, and on a milestone
+        // agreement the milestone's invoice is created and sent.
+        let lifecycleOut = null;
+        if (status === 'completed' && (!before || before.status !== 'completed')) {
+            try { lifecycleOut = await lifecycle.onMilestoneCompleted({ milestoneId: Number(milestoneId) }); }
+            catch (e) { console.warn('[MILESTONE] completion follow-up:', e.message); }
+        }
         
         res.json({
             success: true,
-            milestone: result.rows[0]
+            milestone: result.rows[0],
+            invoice: lifecycleOut && lifecycleOut.invoice ? lifecycleOut.invoice : null,
+            message: lifecycleOut && lifecycleOut.invoice
+                ? `Milestone complete. Invoice ${lifecycleOut.invoice.invoice_number} was created and sent to the customer.`
+                : undefined
         });
     } catch (error) {
         console.error('Update milestone error:', error);
@@ -15215,7 +15273,7 @@ app.post('/api/client/subscription/:id/cancel', authenticateClient, async (req, 
                 eyebrow:     'SUBSCRIPTION CANCELLED',
                 headline:    immediate ? 'We hate to see you go.' : 'Your cancellation is scheduled.',
                 accentColor: '#FF6B35',
-                tagline:     'COME BACK ANYTIME \u2014 WE\'LL BE HERE.',
+                tagline:     'Come back anytime. We\'ll be here.',
                 ctaLabel:    'Reactivate My Subscription',
                 ctaUrl:      `${BASE_URL}/client_portal.html`
             });
@@ -15223,7 +15281,7 @@ app.post('/api/client/subscription/:id/cancel', authenticateClient, async (req, 
             await sendTrackedEmail({
                 leadId:    leadDbId,
                 to:        email,
-                subject:   `Your ${sub.package_name || 'CRM'} Subscription Has Been Cancelled`,
+                subject:   `Your ${sub.package_name || 'CRM'} subscription has been cancelled`,
                 html:      cancelHtml,
                 emailType: 'subscription_cancelled'
             });
@@ -15383,7 +15441,7 @@ app.post('/api/client/login', async (req, res) => {
                 code: 'NO_CRM_SUBSCRIPTION',
                 portal: 'customer',
                 portalUrl: '/customer_portal.html',
-                message: 'This sign-in is for Diamondback CRM subscribers. Your account is a customer portal account — please sign in at your customer portal.'
+                message: 'This sign-in is for Diamondback CRM subscribers. Your account is a customer portal account. Please sign in at your customer portal.'
             });
         }
 
@@ -16366,7 +16424,7 @@ app.get('/api/client/invoice/:id/payment-link', authenticateClient, async (req, 
             unit_amount: Math.round(parseFloat(invoice.total_amount) * 100),
             currency: 'usd',
             product_data: {
-                name: `Invoice ${invoice.invoice_number} — ${description}`,
+                name: `Invoice ${invoice.invoice_number}: ${description}`,
                 metadata: {
                     invoice_id: invoiceId.toString(),
                     invoice_number: invoice.invoice_number
@@ -17112,7 +17170,7 @@ app.post('/api/auto-campaigns', authenticateToken, async (req, res) => {
         // Log note
         let notes = [];
         try { if (lead.notes) notes = JSON.parse(lead.notes); } catch(e) {}
-        notes.push({ text: `[Auto-Campaign] Started — first email sent: "${subject}"`, author: req.user?.username || 'Admin', date: new Date().toISOString() });
+        notes.push({ text: `[Auto-Campaign] Started. First email sent: "${subject}"`, author: req.user?.username || 'Admin', date: new Date().toISOString() });
         await pool.query('UPDATE leads SET notes = $1 WHERE id = $2', [JSON.stringify(notes), leadId]);
 
         console.log(`[AUTO-CAMPAIGNS]  Created #${ins.rows[0].id} for lead ${leadId}`);
@@ -17631,41 +17689,41 @@ async function sendApplicationStatusEmail(app, jobTitle, newStatus) {
             subject: `Your application for ${jobTitle} has been received`,
             bodyHTML: `
                 <p>Hi ${firstName},</p>
-                <p>Thank you for submitting your application for the <strong>${jobTitle}</strong> position. We've received everything and our team will begin reviewing your materials shortly.</p>
-                <p>We appreciate your interest in joining Diamondback Coding and will be in touch with next steps.</p>
+                <p>Thank you for applying for the <strong>${jobTitle}</strong> position. Your application came through and we will start reviewing it this week.</p>
+                <p>We read every application ourselves and will email you either way.</p>
             `
         },
         reviewing: {
             subject: `Your application for ${jobTitle} is under review`,
             bodyHTML: `
                 <p>Hi ${firstName},</p>
-                <p>Great news — our team has started reviewing your application for the <strong>${jobTitle}</strong> position.</p>
-                <p>We're taking a close look at your background and qualifications. You'll hear from us soon with an update on next steps.</p>
+                <p>We have started reviewing your application for the <strong>${jobTitle}</strong> position.</p>
+                <p>You will hear from us soon about next steps.</p>
             `
         },
         interviewing: {
-            subject: `You've been selected for an interview — ${jobTitle}`,
+            subject: `Interview invitation: ${jobTitle}`,
             bodyHTML: `
                 <p>Hi ${firstName},</p>
-                <p>Congratulations! We'd like to invite you to interview for the <strong>${jobTitle}</strong> position at Diamondback Coding.</p>
-                <p>A member of our team will be reaching out shortly with scheduling details. In the meantime, please feel free to reply to this email with any questions.</p>
+                <p>We would like to invite you to interview for the <strong>${jobTitle}</strong> position at Diamondback Coding.</p>
+                <p>We will email you shortly to find a time that works. If you have questions before then, reply to this email.</p>
             `
         },
         hired: {
-            subject: `Congratulations — Welcome to Diamondback Coding!`,
+            subject: `Welcome to Diamondback Coding`,
             bodyHTML: `
                 <p>Hi ${firstName},</p>
-                <p>We are thrilled to let you know that you have been selected for the <strong>${jobTitle}</strong> position at Diamondback Coding.</p>
-                <p>We'll be sending you onboarding details and next steps shortly. We're truly excited to have you on the team!</p>
+                <p>I am glad to offer you the <strong>${jobTitle}</strong> position at Diamondback Coding.</p>
+                <p>Onboarding details and next steps will follow in a separate email this week. Welcome to the team.</p>
             `
         },
         rejected: {
-            subject: `Your application for ${jobTitle} — Update`,
+            subject: `An update on your application for ${jobTitle}`,
             bodyHTML: `
                 <p>Hi ${firstName},</p>
-                <p>Thank you for taking the time to apply for the <strong>${jobTitle}</strong> position at Diamondback Coding. We truly appreciate your interest in our team.</p>
-                <p>After careful consideration, we have decided to move forward with other candidates at this time. This was not an easy decision, and we want you to know that your application was given thorough and serious consideration.</p>
-                <p>We encourage you to keep an eye on future openings — we'd love to see you apply again.</p>
+                <p>Thank you for applying for the <strong>${jobTitle}</strong> position at Diamondback Coding and for the time you put into it.</p>
+                <p>We have decided to move forward with other candidates for this role. It was a close decision.</p>
+                <p>We would be glad to hear from you again when a new opening fits your experience.</p>
             `
         },
         on_hold: {
@@ -17673,7 +17731,7 @@ async function sendApplicationStatusEmail(app, jobTitle, newStatus) {
             bodyHTML: `
                 <p>Hi ${firstName},</p>
                 <p>We wanted to let you know that your application for the <strong>${jobTitle}</strong> position has been temporarily placed on hold.</p>
-                <p>This may be due to changes in the hiring timeline or other factors on our end. Rest assured your application remains active and we will follow up with you as soon as we have more information.</p>
+                <p>This is a change in timing on our side. Your application stays active, and we will contact you as soon as we know more.</p>
             `
         }
     };
@@ -18511,7 +18569,7 @@ app.post('/api/client/domain/add', authenticateClient, async (req, res) => {
                 type: 'TXT',
                 host: '@',
                 value: spfRecord,
-                description: 'SPF Record — allows Brevo to send email on behalf of your domain'
+                description: 'SPF Record. Allows Brevo to send email on behalf of your domain'
             }
         ];
         if (dkimSelector && dkimValue) {
@@ -18519,14 +18577,14 @@ app.post('/api/client/domain/add', authenticateClient, async (req, res) => {
                 type: 'TXT',
                 host: `${dkimSelector}._domainkey`,
                 value: dkimValue,
-                description: 'DKIM Record — cryptographically signs outgoing emails'
+                description: 'DKIM Record. Cryptographically signs outgoing emails'
             });
         }
         dnsRecords.push({
             type: 'TXT',
             host: '_dmarc',
             value: `v=DMARC1; p=none; rua=mailto:dmarc@${cleanDomain}`,
-            description: 'DMARC Record — monitors alignment (optional but recommended)'
+            description: 'DMARC Record. Monitors alignment (optional but recommended)'
         });
 
         res.json({
@@ -19947,14 +20005,10 @@ app.post('/api/client/appointments', authenticateClient, async (req, res) => {
                 const formattedDate = apptDate.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
                 const formattedTime = apptDate.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', timeZoneName:'short' });
                 const confirmHtml = buildEmailHTML(`
-                    <p>Hi ${name},</p>
-                    <p>Your appointment has been scheduled successfully.</p>
-                    <div style="background:#f7f9fb;border:1px solid #e8e8e8;border-radius:8px;padding:20px 24px;margin:24px 0;">
-                        <p style="margin:0 0 8px 0;"><strong>Date:</strong> ${formattedDate}</p>
-                        <p style="margin:0 0 8px 0;"><strong>Time:</strong> ${formattedTime}</p>
-                        ${notes ? `<p style="margin:0;"><strong>Notes:</strong> ${notes}</p>` : ''}
-                    </div>
-                    <p>We look forward to connecting with you!</p>
+                    <p>Hi ${String(name || '').split(' ')[0] || 'there'},</p>
+                    <p>Your appointment is booked.</p>
+                    ${emailDesign.summary([['Date', formattedDate], ['Time', formattedTime], notes ? ['Notes', notes] : null])}
+                    <p>Talk to you then. If you need a different time, you can change it in your portal or reply to this email.</p>
                 `, {
                     eyebrow: 'APPOINTMENT CONFIRMED',
                     headline: 'Your appointment is scheduled.',
@@ -19964,7 +20018,7 @@ app.post('/api/client/appointments', authenticateClient, async (req, res) => {
                 await sendTrackedEmail({
                     leadId: req.user.id || null,
                     to: email,
-                    subject: `Appointment Confirmed — ${formattedDate}`,
+                    subject: `Your appointment is confirmed for ${formattedDate}`,
                     html: confirmHtml,
                     emailType: 'appointment_confirmation'
                 });
@@ -20024,7 +20078,7 @@ app.post('/api/client/appointments/:id/reschedule', authenticateClient, async (r
                         body: JSON.stringify({
                             sender: { email: fromEmail, name: fromName },
                             to: [{ email: clientEmail, name: clientName }],
-                            subject: 'Your Appointment Has Been Rescheduled',
+                            subject: 'Your appointment has been rescheduled',
                             htmlContent: `<p>Hi ${clientName || 'there'},</p><p>Your appointment has been rescheduled to <strong>${newDt}</strong>.</p><p>If you have any questions, please reply to this email.</p><br/><p>${fromName}</p>`,
                         })
                     });
@@ -20076,7 +20130,7 @@ app.post('/api/client/appointments/:id/cancel', authenticateClient, async (req, 
                         body: JSON.stringify({
                             sender: { email: fromEmail, name: fromName },
                             to: [{ email: clientEmail, name: clientName }],
-                            subject: 'Your Appointment Has Been Cancelled',
+                            subject: 'Your appointment has been cancelled',
                             htmlContent: `<p>Hi ${clientName || 'there'},</p><p>Your appointment has been cancelled. If you'd like to reschedule, please contact us.</p><br/><p>${fromName}</p>`,
                         })
                     });
@@ -20165,7 +20219,7 @@ app.post('/api/client/invoice/:id/email', authenticateClient, async (req, res) =
                 <p style="margin:0 0 8px 0;"><strong>Amount Due:</strong> $${parseFloat(invoice.total_amount||0).toLocaleString()}</p>
                 ${invoice.due_date ? `<p style="margin:0;"><strong>Due Date:</strong> ${new Date(invoice.due_date).toLocaleDateString()}</p>` : ''}
             </div>
-            <p>If you have any questions, please don't hesitate to reach out.</p>
+            <p>Questions about this invoice? Reply to this email and we will help.</p>
         `, {
             eyebrow: 'INVOICE',
             headline: `Invoice #${invoice.invoice_number}`,
@@ -20242,7 +20296,7 @@ app.post('/api/client/leads/:leadId/followup', authenticateClient, async (req, r
         const bodyText = message.trim();
         const escapedBody = bodyText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
         const html = buildClientEmailHTML(escapedBody, { unsubscribeUrl: unsubUrl }, settings || {});
-        const emailSubject = (subject || '').trim() || `Following up — ${fromName}`;
+        const emailSubject = (subject || '').trim() || `Following up: ${fromName}`;
 
         console.log('[FOLLOWUP] Sending to:', lead.email, '| portalId:', portalId || 'individual', '| sender:', senderEmail);
         await sendClientEmail({
@@ -20393,7 +20447,7 @@ app.post('/api/admin/cleanup-orphaned-companies', authenticateToken, async (req,
             report,
             message: totalCleaned > 0 
                 ? `Cleaned ${totalCleaned} orphaned record(s)` 
-                : 'No orphaned data found — database is clean'
+                : 'No orphaned data found. Database is clean'
         });
     } catch (e) {
         console.error('[CLEANUP] Error:', e);
@@ -20529,7 +20583,7 @@ app.post('/api/client/leads/:leadId/assign-sequence', authenticateClient, async 
         // Update lead
         await pool.query('UPDATE leads SET auto_reply_chain_id=$1, auto_reply_enabled=TRUE WHERE id=$2', [chainId, leadId]);
 
-        res.json({ success: true, message: 'Sequence assigned — first email queued immediately' });
+        res.json({ success: true, message: 'Sequence assigned. First email queued immediately' });
     } catch(e) { console.error('[ASSIGN-SEQUENCE]', e); res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -20613,14 +20667,14 @@ app.post('/api/client-forms/contact', async (req, res) => {
                     body: JSON.stringify({
                         sender: { name: adminName, email: adminEmail },
                         to: [{ email }],
-                        subject: `We received your message, ${name}!`,
+                        subject: `Thanks for reaching out, ${name}`,
                         htmlContent: `<p>Hi ${name},</p><p>Thank you for reaching out! We've received your message and will be in touch shortly.</p><p>Best,<br>${adminName}</p>`
                     })
                 });
             } catch(e) { console.error('[CONTACT FORM] Brevo send error:', e.message); }
         }
 
-        res.json({ success: true, leadId: lead.id, message: 'Form submitted — lead is now hot' });
+        res.json({ success: true, leadId: lead.id, message: 'Form submitted. Lead is now hot' });
     } catch(e) { console.error('[CONTACT FORM]', e); res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -20687,8 +20741,8 @@ app.post('/api/client-forms/schedule', async (req, res) => {
                         body: JSON.stringify({
                             sender: { name: senderName, email: settings.sender_email },
                             to: [{ email, name }],
-                            subject: `Appointment Request Received — ${timeStr}`,
-                            htmlContent: `<p>Hi ${name},</p><p>We received your appointment request for <strong>${timeStr}</strong>. We'll be in touch shortly to confirm.</p><p>— ${senderName}</p>`
+                            subject: `We received your request for ${timeStr}`,
+                            htmlContent: `<p>Hi ${name},</p><p>We received your appointment request for <strong>${timeStr}</strong>. We'll be in touch shortly to confirm.</p><p>, ${senderName}</p>`
                         })
                     });
                     // Notify owner
@@ -20698,8 +20752,8 @@ app.post('/api/client-forms/schedule', async (req, res) => {
                         body: JSON.stringify({
                             sender: { name: 'CRM Notifications', email: settings.sender_email },
                             to: [{ email: owner.email }],
-                            subject: `New Appointment Request from ${name}`,
-                            htmlContent: `<p><strong>New appointment request:</strong></p><p>Name: ${name}<br>Email: ${email}<br>Phone: ${phone||'—'}<br>Requested: ${timeStr}<br>Notes: ${notes||'—'}</p>`
+                            subject: `New appointment request from ${name}`,
+                            htmlContent: `<p><strong>New appointment request:</strong></p><p>Name: ${name}<br>Email: ${email}<br>Phone: ${phone||', '}<br>Requested: ${timeStr}<br>Notes: ${notes||', '}</p>`
                         })
                     });
                 } catch(emailErr) { console.error('[SCHEDULE uid email]', emailErr); }
@@ -20756,14 +20810,14 @@ app.post('/api/client-forms/schedule', async (req, res) => {
                     body: JSON.stringify({
                         sender: { name: adminName, email: adminEmail },
                         to: [{ email }],
-                        subject: `Appointment request confirmed, ${name}!`,
+                        subject: `Your appointment request is confirmed, ${name}`,
                         htmlContent: `<p>Hi ${name},</p><p>We've received your appointment request for <strong>${timeStr}</strong>. We'll confirm the details shortly!</p><p>Best,<br>${adminName}</p>`
                     })
                 });
             } catch(e) { console.error('[SCHEDULE FORM] Brevo send error:', e.message); }
         }
 
-        res.json({ success: true, leadId: lead.id, message: 'Appointment request submitted — lead is now hot' });
+        res.json({ success: true, leadId: lead.id, message: 'Appointment request submitted. Lead is now hot' });
     } catch(e) { console.error('[SCHEDULE FORM]', e); res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -22736,7 +22790,7 @@ function startRecurringInvoiceJob() {
                     // Send invoice email via platform Brevo
                     const fromEmail = r.sender_email || PLATFORM_SENDER_EMAIL;
                     const fromName  = r.sender_name  || r.company_name || PLATFORM_SENDER_NAME;
-                    const subject   = `Invoice ${invNum} — ${r.description}`;
+                    const subject   = `Invoice ${invNum}: ${r.description}`;
                     const html = `
                         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;">
                             <h2 style="margin:0 0 8px;">Invoice ${invNum}</h2>
@@ -23205,7 +23259,7 @@ function portalFormHtml({ title, formContent, portalId, brand }) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>${title} — ${brand.companyName}</title>
+<title>${title}: ${brand.companyName}</title>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -23516,7 +23570,7 @@ app.post('/api/client-forms/contact', async (req, res) => {
                 body: JSON.stringify({
                     sender: { name: settings.sender_name || 'CRM', email: settings.sender_email },
                     to: [{ email: settings.sender_email }],
-                    subject: `New Contact Form: ${name}`,
+                    subject: `New contact form from ${name}`,
                     htmlContent: `<p><strong>${name}</strong> submitted a contact form.</p><p>Email: ${email}</p>${phone?`<p>Phone: ${phone}</p>`:''}<p>Message: ${message}</p>`
                 })
             }).catch(()=>{});

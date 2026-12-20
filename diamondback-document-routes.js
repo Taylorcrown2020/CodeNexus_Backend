@@ -282,9 +282,21 @@ module.exports = function initDocumentRoutes({
                 agreement_kind: 'sla',
                 status: 'draft', signed_at: null, signature_name: null,
             };
+            // Version 4 fields straight from the editor.
+            ['client_business_name', 'client_signer_title', 'client_address', 'late_fee_pct', 'late_grace_days',
+             'support_days', 'hosting_arrangement', 'hosting_monthly_estimate', 'hosting_months', 'hosting_notes',
+             'third_party_notes', 'maintenance_offer', 'maintenance_monthly', 'additional_terms'].forEach((k) => {
+                if (b[k] !== undefined) agreement[k] = b[k] === '' ? null : b[k];
+            });
+            const milestoneMode = b.billing_model === 'milestones'
+                || (Array.isArray(b.milestones) && b.milestones.some((m) => m && m.amount != null && m.amount !== ''));
+            if (milestoneMode) { agreement.billing_model = 'milestones'; agreement.terms_version = 4; }
+            else if (!existing) agreement.terms_version = 3;
             const milestones = (Array.isArray(b.milestones) ? b.milestones : [])
                 .filter((m) => m && String(m.title || '').trim())
-                .map((m) => ({ title: m.title, description: m.description || null, due_date: m.due_date || null }));
+                .map((m) => ({ title: m.title, description: m.description || null, due_date: m.due_date || null,
+                               amount: m.amount != null && m.amount !== '' ? Number(m.amount) : null,
+                               duration_days: m.duration_days || null }));
 
             const document = buildAgreementDocument({ agreement, items, milestones, plan: null,
                                                       noticeDays: CANCELLATION_NOTICE_DAYS });
@@ -890,4 +902,4 @@ module.exports = function initDocumentRoutes({
     console.log(`[DOCUMENTS] Document + receipt routes mounted. Business address: ${COMPANY.addressOneLine}`);
 
     return { outstandingFor, markPeriodPaid, openNextPeriod, loadAgreementContext, buildFrom };
-};
+};

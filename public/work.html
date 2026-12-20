@@ -1432,6 +1432,22 @@ footer { background: var(--surface); color: #fff; padding-bottom: 150px; margin-
   .foot-social { order: 3; }
   .foot-bottom { position: relative; }
 }
+/* Footer bottom row: copyright left, logo centered, links and social right.
+   A three column grid keeps the logo in its own column so the links can never
+   slide under it, however many legal links there are. */
+@media (min-width: 1000px) {
+  .foot-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 40px; }
+  .foot-bottom > p { grid-column: 1; grid-row: 1; margin: 0; }
+  .foot-mark { grid-column: 2; grid-row: 1; position: static; left: auto; transform: none; }
+  .foot-legal { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; margin-right: 216px; gap: 8px 20px; }
+  .foot-social { grid-column: 3; grid-row: 1; justify-self: end; }
+}
+/* Medium desktops: the legal links get their own centered row under the
+   copyright, logo and social icons instead of stacking into a tall column. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .foot-bottom { row-gap: 18px; }
+  .foot-legal { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; margin: 0; gap: 8px 26px; }
+}
 
 .foot-pay { padding: 0 0 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .foot-pay p { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(255,255,255,0.35); }
@@ -4241,8 +4257,8 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                         <label for="clientStatus">Are you currently a Diamondback Coding client?</label>
                         <select id="clientStatus" name="clientStatus">
                             <option value="">Please select</option>
-                            <option>No &mdash; new here</option>
-                            <option>Yes &mdash; current client</option>
+                            <option>No, new here</option>
+                            <option>Yes, current client</option>
                         </select>
                     </div>
                 </div>
@@ -6735,4 +6751,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

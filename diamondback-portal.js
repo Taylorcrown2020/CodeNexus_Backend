@@ -257,7 +257,10 @@ module.exports = function initPortal({
 
         // Some older agreement invoices have a processing fee built into their
         // total. Charge those exactly as they stand; never add a second fee.
-        const itemsBeforeFee = r2(subtotal + tax - discount);
+        // A late charge added under the agreement is part of what is owed, not a
+        // card fee, so it counts before the fee check below.
+        const lateFee = r2(invoice.late_fee_amount);
+        const itemsBeforeFee = r2(subtotal + tax - discount + lateFee);
         const bakedFee = invoiceTotal > itemsBeforeFee + 0.01 ? r2(invoiceTotal - itemsBeforeFee) : 0;
 
         const feePct = pricing.DEFAULT_FEE_PCT;
@@ -273,7 +276,7 @@ module.exports = function initPortal({
         else feeReason = String(method.funding || 'unknown').toLowerCase();
 
         return {
-            subtotal, tax, taxRate: r2(taxRatePct), discount,
+            subtotal, tax, taxRate: r2(taxRatePct), discount, lateFee,
             invoiceTotal: bakedFee ? itemsBeforeFee : invoiceTotal,
             processingFee, feePct, feeApplies, feeReason,
             feeLabel: processingFee > 0 ? `Credit card processing fee (${r2(feePct * 100)}%)` : null,
@@ -470,13 +473,13 @@ module.exports = function initPortal({
                          ON CONFLICT (once_key) DO NOTHING`,
                         [winding ? 'maintenance_settled' : firstStart ? 'maintenance_started' : 'maintenance_paid',
                          winding
-                            ? `${plan.label} — cancellation settled`
+                            ? `${plan.label}: cancellation settled`
                             : firstStart
                             ? `START SERVICE: ${plan.label} is paid and active`
-                            : `${plan.label} — payment received`,
+                            : `${plan.label}: payment received`,
                          `${Number(inv.total_amount || 0).toFixed(2)} paid${
-                            winding ? ' — cancellation settlement. No further charges.'
-                            : firstStart ? '. This is the first payment — service starts now.'
+                            winding ? ': cancellation settlement. No further charges.'
+                            : firstStart ? '. This is the first payment. Service starts now.'
                             : '.'}`,
                          inv.lead_id, plan.id,
                          firstStart ? 'success' : 'info',
@@ -503,7 +506,7 @@ module.exports = function initPortal({
                      ON CONFLICT (once_key) DO NOTHING`,
                     [rest.n === 0 ? 'project_paid_in_full' : 'project_payment',
                      rest.n === 0
-                        ? `PAID IN FULL — clear to deploy: ${(ag && (ag.package_name || ag.agreement_number)) || 'project'}`
+                        ? `PAID IN FULL. Clear to deploy: ${(ag && (ag.package_name || ag.agreement_number)) || 'project'}`
                         : `Payment received on ${(ag && ag.agreement_number) || 'an agreement'}`,
                      rest.n === 0
                         ? `${Number(inv.total_amount || 0).toFixed(2)} paid, nothing outstanding. Ready to deploy / hand over.`
@@ -662,7 +665,7 @@ module.exports = function initPortal({
             secretConfigured: hasSecret,
             message: pk ? null
                 : (hasSecret
-                    ? 'Card payments are not available yet: STRIPE_PUBLISHABLE_KEY is not set on the server. Your secret key is set, so this is the one that is missing — add it in Render and restart.'
+                    ? 'Card payments are not available yet: STRIPE_PUBLISHABLE_KEY is not set on the server. Your secret key is set, so this is the one that is missing. Add it in Render and restart.'
                     : 'Stripe is not configured on the server. Set STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY in Render, then restart.'),
         });
     });
@@ -736,7 +739,7 @@ module.exports = function initPortal({
                 intent = await stripe.paymentIntents.create({
                     amount: breakdown.amountCents,
                     currency: 'usd',
-                    description: `Invoice ${invoice.invoice_number} — Diamondback Coding`,
+                    description: `Invoice ${invoice.invoice_number}: Diamondback Coding`,
                     receipt_email: invoice.lead_email || undefined,
                     metadata: {
                         invoice_id: String(invoice.id),
@@ -824,7 +827,7 @@ module.exports = function initPortal({
                 currency: 'usd',
                 payment_method: pmId,
                 confirm: true,
-                description: `Invoice ${invoice.invoice_number} — Diamondback Coding`,
+                description: `Invoice ${invoice.invoice_number}: Diamondback Coding`,
                 receipt_email: invoice.lead_email || undefined,
                 return_url: `${(process.env.PORTAL_URL || process.env.BASE_URL || 'https://diamondbackcoding.com').replace(/\/$/, '')}/customer_portal.html`,
                 metadata: {
@@ -1098,8 +1101,8 @@ module.exports = function initPortal({
         return {
             to: email,
             subject: opts.marketing
-                ? (opts.subject ? `${opts.subject} — Diamondback Coding` : 'A new offer from Diamondback Coding')
-                : 'You have a new message — Diamondback Coding',
+                ? (opts.subject ? `${opts.subject}: Diamondback Coding` : 'A new offer from Diamondback Coding')
+                : 'You have a new message. Diamondback Coding',
             html: E.layout({
                 preheader: line,
                 eyebrow: opts.marketing ? 'New offer' : 'New message',
@@ -1426,7 +1429,7 @@ module.exports = function initPortal({
             if (dateErr) return res.status(400).json({ success: false, message: dateErr });
             // Find or create the lead.
             let leadRow = (await pool.query('SELECT id FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1', [email])).rows[0];
-            const noteText = `Consultation requested via website${service ? ' for ' + service : ''}${message ? ' — ' + message : ''}`;
+            const noteText = `Consultation requested via website${service ? ' for ' + service : ''}${message ? ': ' + message : ''}`;
             if (!leadRow) {
                 leadRow = (await pool.query(
                     `INSERT INTO leads (name, email, phone, status, lead_temperature, source, notes, created_at, updated_at)
@@ -1450,7 +1453,7 @@ module.exports = function initPortal({
                 portalMailAsync({
                     to: email,
                     subject: 'Your Diamondback Coding consultation request',
-                    html: `<p>Hi ${name},</p><p>Thanks for requesting a consultation${service ? ' for <strong>' + service + '</strong>' : ''}. We have you down for <strong>${when} (CST)</strong> and will confirm shortly.</p><p>— Diamondback Coding</p>`
+                    html: `<p>Hi ${name},</p><p>Thanks for requesting a consultation${service ? ' for <strong>' + service + '</strong>' : ''}. We have you down for <strong>${when} (CST)</strong> and will confirm shortly.</p><p>, Diamondback Coding</p>`
                 });
             }
 
@@ -1471,10 +1474,10 @@ module.exports = function initPortal({
             { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
         const todayCT = ymd(new Date());
         const pickCT = ymd(d);
-        if (pickCT <= todayCT) return 'We can\u2019t book the same day — please choose a future date.';
+        if (pickCT <= todayCT) return 'We can\u2019t book the same day. Please choose a future date.';
         const weekday = new Intl.DateTimeFormat('en-US',
             { timeZone: 'America/Chicago', weekday: 'short' }).format(d);
-        if (weekday === 'Sun') return 'We\u2019re closed on Sundays — please choose another day.';
+        if (weekday === 'Sun') return 'We\u2019re closed on Sundays. Please choose another day.';
         return null;
     }
 
@@ -1520,7 +1523,7 @@ module.exports = function initPortal({
             if (dateErr) return res.status(400).json({ success: false, message: dateErr });
 
             const note = `Website booking: ${eventType === 'service' ? 'Service appointment' : 'Free consultation'}`
-                + `${service ? ' — ' + service : ''}${vehicle ? ' (' + vehicle + ')' : ''}${message ? ' — ' + message : ''}`;
+                + `${service ? ': ' + service : ''}${vehicle ? ' (' + vehicle + ')' : ''}${message ? ': ' + message : ''}`;
 
             let leadRow = (await pool.query('SELECT id FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1', [email])).rows[0];
             if (!leadRow) {
@@ -1539,6 +1542,13 @@ module.exports = function initPortal({
                 `INSERT INTO appointments (lead_email, lead_name, scheduled_time, event_type, status, notes, created_at)
                  VALUES ($1, $2, $3, $4, 'scheduled', $5, NOW()) RETURNING *`,
                 [email, name, scheduledTime, eventType === 'service' ? 'service' : 'consultation', note])).rows[0];
+            // Store the booking form's fields on the appointment (shown in the admin portal).
+            await pool.query(
+                `UPDATE appointments SET lead_id = $2, lead_phone = $3, client_message = $4, source = 'website',
+                        booking_details = $5::jsonb WHERE id = $1`,
+                [apt.id, leadRow && leadRow.id || null, phone || null, message || null,
+                 JSON.stringify(Object.fromEntries(Object.entries({ service, vehicle, type: eventType }).filter(([, v]) => v)))]
+            ).catch(() => {});
 
             const when = new Date(scheduledTime).toLocaleDateString('en-US',
                 { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric' });
@@ -1548,7 +1558,7 @@ module.exports = function initPortal({
                 subject: 'Your Diamondback Coding appointment request',
                 html: `<p>Hi ${name},</p><p>Thanks for booking with Diamondback Coding. We have your `
                     + `${eventType === 'service' ? 'service appointment' : 'consultation'} request for <strong>${when}</strong> `
-                    + `and will confirm shortly.</p><p>— Diamondback Coding</p>`
+                    + `and will confirm shortly.</p><p>, Diamondback Coding</p>`
             });
 
             res.json({ success: true, when, appointment: apt });
@@ -1595,7 +1605,7 @@ module.exports = function initPortal({
             hosting: 'Hosting',
             consulting: 'Consulting',
         };
-        if (!key) return '—';
+        if (!key) return ', ';
         return map[key] || String(key).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     }
 
@@ -1603,7 +1613,7 @@ module.exports = function initPortal({
         const doc = new PDFDocument({ margin: 50, size: 'LETTER', info: { Title: 'Sales Agreement ' + (a.agreement_number || ''), Author: 'Diamondback Coding' } });
         doc.rect(0, 0, doc.page.width, 90).fill('#0a0a0a');
         doc.fillColor('#D4A574').fontSize(20).font('Helvetica-Bold').text('DIAMONDBACK CODING', 50, 30);
-        doc.fillColor('#f4f1ea').fontSize(9).font('Helvetica').text('Web Development \u2022 CRM Implementation \u2022 Digital Marketing \u2014 Dallas\u2013Fort Worth, TX', 50, 56);
+        doc.fillColor('#f4f1ea').fontSize(9).font('Helvetica').text('Web Design \u2022 SEO \u2022 Custom CRM \u2022 Austin and the Texas Hill Country', 50, 56);
         doc.fillColor('#000000'); doc.y = 120;
         doc.fontSize(22).font('Helvetica-Bold').text('Sales Agreement', { align: 'center' });
         doc.moveDown(0.2);
@@ -1615,16 +1625,16 @@ module.exports = function initPortal({
         const _dep = _reqDep ? (parseFloat(a.deposit) || Math.round(_total * _pct) / 100) : 0;
         const _bal = Math.round((_total - _dep) * 100) / 100;
         const rows = [
-            ['Customer', a.customer_name || '—'],
-            ['Email', a.customer_email || '—'],
+            ['Customer', a.customer_name || ', '],
+            ['Email', a.customer_email || ', '],
             ['Service', diamondbackServiceLabel(a.service_type)],
-            ['Package', a.package_name || '—'],
+            ['Package', a.package_name || ', '],
             ['Project', a.project || a.vehicle || '\u2014'],
             ['Start date', a.start_date ? new Date(a.start_date).toLocaleDateString('en-US') : 'To be scheduled'],
             ['Total price', diamondbackMoney(_total)]
         ];
         if (_reqDep) {
-            rows.push(['Down payment', `${_pct}%  —  ${diamondbackMoney(_dep)} (due at signing)`]);
+            rows.push(['Down payment', `${_pct}%: ${diamondbackMoney(_dep)} (due at signing)`]);
             rows.push(['Balance on completion', diamondbackMoney(_bal)]);
         }
         doc.fontSize(11);
@@ -1943,4 +1953,4 @@ module.exports = function initPortal({
     });
 
     console.log('[PORTAL] Diamondback customer portal routes mounted at /api/portal/*');
-};
+};

@@ -198,7 +198,7 @@ module.exports.init = function initDunning({ pool, notify, adminNotify, money, p
                 }).catch(() => {});
                 await adminNotify({
                     kind: 'plan_terminated_nonpayment',
-                    title: `${plan.label} ended — non-payment`,
+                    title: `${plan.label} ended. Non-payment`,
                     body: `${lead.name}: ${s.age} days without payment. Balance still owed.`,
                     severity: 'warning', onceKey: `dunning_term:${plan.id}`,
                 }).catch(() => {});

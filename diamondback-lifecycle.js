@@ -120,6 +120,7 @@ module.exports = function initLifecycle({
             ? `${pm.brand || 'card'} ending ${pm.last4}`
             : `${pm.bank_name || 'bank account'} ending ${pm.last4}`);
     const dateOnly = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+    const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     /** 1st / 2nd / 3rd — autopay copy says "the 12th", never "day 12". */
     const ordinalDay = (n) => {
         const v = Number(n);
@@ -607,9 +608,13 @@ module.exports = function initLifecycle({
         // 'on_completion' — a project balance: not outstanding until the work
         //                   is done, so it must not inflate the balance now.
         obligation = 'due_now', isDeposit = false,
+        // Milestone billing passes the tax it worked out for the whole
+        // schedule, so every installment adds up to the agreement total.
+        taxAmount: taxOverride = null, agreementMilestoneId = null, projectMilestoneId = null,
     }) {
         const subtotal = Number(amount || 0);
-        const taxAmount = +(subtotal * (Number(taxRate) || 0) / 100).toFixed(2);
+        const taxAmount = taxOverride != null ? +Number(taxOverride).toFixed(2)
+            : +(subtotal * (Number(taxRate) || 0) / 100).toFixed(2);
         const total = +(subtotal + taxAmount).toFixed(2);
 
         const client = await pool.connect();
@@ -630,6 +635,13 @@ module.exports = function initLifecycle({
                  obligation, isDeposit]
             );
             const invoice = ins.rows[0];
+            if (agreementMilestoneId || projectMilestoneId) {
+                await client.query(
+                    'UPDATE invoices SET agreement_milestone_id=$2, project_milestone_id=$3 WHERE id=$1',
+                    [invoice.id, agreementMilestoneId, projectMilestoneId]);
+                invoice.agreement_milestone_id = agreementMilestoneId;
+                invoice.project_milestone_id = projectMilestoneId;
+            }
 
             for (const [i, it] of (items || []).entries()) {
                 await client.query(
@@ -780,10 +792,10 @@ module.exports = function initLifecycle({
         if (lead) {
             await notify({
                 lead, kind: 'refund_issued',
-                subject: `Refund issued — ${money(amt)}`,
+                subject: `Your refund of ${money(amt)} is on its way`,
                 bodyHtml: `<p style="margin:0 0 12px">We've issued a refund of <strong style="color:#0d0f12">${money(amt)}</strong> to your original payment method.</p>
                            ${reason ? `<p style="margin:0 0 12px">Reason: ${reason}</p>` : ''}
-                           <p style="margin:0">Card refunds usually appear within 5–10 business days. Bank refunds can take a little longer.</p>`,
+                           <p style="margin:0">Card refunds usually appear within 5 to 10 business days. Bank refunds can take a little longer.</p>`,
                 smsText: `Diamondback Coding: a refund of ${money(amt)} has been issued to your original payment method.`,
                 channels: ['email', 'portal'],
                 cta: { url: PORTAL_URL, label: 'View payment history' },
@@ -897,7 +909,7 @@ module.exports = function initLifecycle({
                 subject: 'Your Diamondback CRM access is active',
                 bodyHtml: `<p style="margin:0 0 12px">Your Diamondback CRM subscription is active. You can sign in with the same email and password you already use for your customer portal.</p>
                            <p style="margin:0 0 12px">Your CRM workspace ID is <strong style="color:#15803d;font-family:monospace">${portalId}</strong>.</p>
-                           <p style="margin:0">Your customer portal stays exactly where it is — this is in addition to it, not instead of it.</p>`,
+                           <p style="margin:0">Your customer portal stays exactly where it is. This is in addition to it, not instead of it.</p>`,
                 smsText: `Diamondback Coding: your Diamondback CRM access is now active.`,
                 channels: ['email', 'portal'],
                 cta: { url: 'https://diamondbackcoding.com/client_portal.html', label: 'Open Diamondback CRM' },
@@ -1424,11 +1436,11 @@ module.exports = function initLifecycle({
                 lead, kind: 'maintenance_agreement',
                 subject: ready
                     ? `${plan.label} is active`
-                    : `${plan.label} — one more step`,
+                    : `${plan.label}: one more step`,
                 bodyHtml: ready
                     ? `<p style="margin:0 0 12px">Thanks for signing. Your <strong style="color:#0d0f12">${plan.label}</strong> plan is active.</p>
                        <p style="margin:0 0 12px">We'll charge ${money(planChargeTotal(plan))} to your ${esc0(pm)} ${intervalEach(plan)}, starting ${prettyDate(nextCharge)}. You'll get a receipt by email and SMS every time.</p>
-                       <p style="margin:0">You can change the payment method or cancel any time from your portal — cancellation takes effect ${CANCELLATION_NOTICE_DAYS} days after you ask.</p>`
+                       <p style="margin:0">You can change the payment method or cancel any time from your portal. Cancellation takes effect ${CANCELLATION_NOTICE_DAYS} days after you ask.</p>`
                     : `<p style="margin:0 0 12px">Thanks for signing your <strong style="color:#0d0f12">${plan.label}</strong> agreement.</p>
                        <p style="margin:0 0 12px">To start the plan, add a payment method in your portal under Plans. Once it's saved we'll bill ${money(planChargeTotal(plan))} ${intervalAdverb(plan)}, beginning ${prettyDate(nextCharge)}.</p>
                        <p style="margin:0">Nothing is charged until you add one.</p>`,
@@ -1518,7 +1530,7 @@ module.exports = function initLifecycle({
         let seed = [];
         try {
             seed = (await pool.query(
-                'SELECT title, description, due_date FROM agreement_milestones WHERE agreement_id=$1 ORDER BY sort_order, id',
+                'SELECT * FROM agreement_milestones WHERE agreement_id=$1 ORDER BY sort_order, id',
                 [agreementId]
             )).rows;
         } catch (e) {
@@ -1531,9 +1543,10 @@ module.exports = function initLifecycle({
         }
         for (const [i, m] of seed.entries()) {
             await pool.query(
-                `INSERT INTO project_milestones (project_id, title, description, order_index, status, due_date)
-                 VALUES ($1,$2,$3,$4,'pending',$5)`,
-                [project.id, String(m.title).slice(0, 500), m.description || null, i, m.due_date || null]
+                `INSERT INTO project_milestones (project_id, title, description, order_index, status, due_date, agreement_milestone_id, amount)
+                 VALUES ($1,$2,$3,$4,'pending',$5,$6,$7)`,
+                [project.id, String(m.title).slice(0, 500), m.description || null, i, m.due_date || null,
+                 m.id || null, m.amount != null ? m.amount : null]
             ).catch(async (e) => {
                 // due_date only exists after migration 008.
                 await pool.query(
@@ -1545,6 +1558,64 @@ module.exports = function initLifecycle({
         }
 
         await pool.query('UPDATE sales_agreements SET project_id=$2 WHERE id=$1', [agreementId, project.id]);
+
+        // ---- milestone billing (terms version 4) ------------------------------
+        // A down payment now, and one invoice per milestone as each is
+        // accepted. Nothing is billed "on completion".
+        if (isMilestoneBilled(a)) {
+            const { schedule } = await scheduleFor(a);
+            const depRow = schedule.rows.find((r) => r.kind === 'deposit');
+            let depositInvoice = null;
+            if (depRow && depRow.amount > 0) {
+                depositInvoice = await createInvoice({
+                    leadId: a.lead_id,
+                    amount: depRow.amount,
+                    taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
+                    taxAmount: depRow.tax,
+                    description: `Down payment (${Number(a.deposit_pct) || 0}%): ${a.package_name || 'Project'}${a.agreement_number ? ` · ${a.agreement_number}` : ''}`,
+                    dueDate: dateOnly(new Date()),
+                    estimated: false,
+                    agreementId,
+                    projectId: project.id,
+                    obligation: 'due_now',
+                    isDeposit: true,
+                });
+                await pool.query('UPDATE sales_agreements SET deposit_invoice_id=$2, invoice_id=$2, invoiced_at=NOW() WHERE id=$1',
+                                 [agreementId, depositInvoice.id]);
+                await pool.query('UPDATE client_projects SET invoice_id=$2 WHERE id=$1', [project.id, depositInvoice.id]).catch(() => {});
+            }
+            const msRows = schedule.rows.filter((r) => r.kind === 'milestone');
+            const scheduleTable = `<table cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 16px">
+                ${schedule.rows.map((r) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e7e3da;font-size:14px;color:#1b1915">${r.kind === 'deposit' ? 'Down payment, due now' : esc(r.title)}</td><td style="padding:8px 0;border-bottom:1px solid #e7e3da;font-size:14px;color:#1b1915;text-align:right;white-space:nowrap">${money(r.total)}</td></tr>`).join('')}
+                <tr><td style="padding:10px 0 0;font-size:14px;font-weight:600;color:#1b1915">Total</td><td style="padding:10px 0 0;font-size:14px;font-weight:600;color:#1b1915;text-align:right">${money(schedule.total)}</td></tr></table>`;
+            await notify({
+                lead, kind: 'sla_signed',
+                subject: `Agreement ${a.agreement_number || ''} signed: next steps`.replace('  ', ' '),
+                bodyHtml: `<p style="margin:0 0 12px">Thank you for signing${a.agreement_number ? ` agreement ${a.agreement_number}` : ''}. A signed copy is in your portal.</p>
+                    ${assignedAdmin ? `<p style="margin:0 0 12px">${esc(assignedAdmin.username || 'Your project lead')} is leading your project and will be in touch shortly.</p>` : ''}
+                    ${depositInvoice ? `<p style="margin:0 0 12px">The down payment of <strong>${money(depositInvoice.total_amount)}</strong> (invoice ${depositInvoice.invoice_number}) is due now. Work begins as soon as it clears.</p>` : ''}
+                    <p style="margin:0 0 12px">${msRows.length ? `The rest is paid in ${msRows.length} installment${msRows.length === 1 ? '' : 's'}, each invoiced when its milestone is delivered and approved:` : 'Your payment schedule:'}</p>
+                    ${scheduleTable}
+                    <p style="margin:0">Your project timeline is in your portal and updates as each milestone is completed.</p>`,
+                smsText: depositInvoice
+                    ? `Diamondback Coding: agreement signed. Down payment ${money(depositInvoice.total_amount)} (invoice ${depositInvoice.invoice_number}) is due now in your portal.`
+                    : 'Diamondback Coding: agreement signed. Your project timeline is in your portal.',
+                channels: ['email', 'sms', 'portal'],
+                invoiceId: depositInvoice ? depositInvoice.id : null,
+                cta: { url: PORTAL_URL, label: depositInvoice ? 'Pay the down payment' : 'View your project' },
+            });
+            await adminNotify({
+                kind: 'sla_signed',
+                title: `${lead.name} signed ${a.agreement_number || 'an agreement'}`,
+                body: `${money(schedule.total)} in ${schedule.rows.length} installment${schedule.rows.length === 1 ? '' : 's'}${depositInvoice ? ` · down payment ${depositInvoice.invoice_number} due now` : ''}${assignedAdmin ? ` · assigned to ${assignedAdmin.username}` : ''}`,
+                leadId: a.lead_id, entityType: 'agreement', entityId: agreementId,
+                severity: 'success', onceKey: `sla_signed_admin:${agreementId}`,
+            });
+            return {
+                signed: true, invoice: depositInvoice, depositInvoice, project, assignedAdmin,
+                signatureSvg: svg, followUpErrors,
+            };
+        }
 
         // ---- invoice, due at estimated completion ---------------------------
         const total = await agreementTotal(agreementId, a);
@@ -1571,7 +1642,7 @@ module.exports = function initLifecycle({
                 // the tax. It used to be billed at 0% while the balance carried
                 // tax on the balance only, so the deposit's tax was never billed.
                 taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
-                description: `Deposit (${depositPct}%) — ${a.package_name || 'Project'}${a.agreement_number ? ` · ${a.agreement_number}` : ''}`,
+                description: `Deposit (${depositPct}%): ${a.package_name || 'Project'}${a.agreement_number ? ` · ${a.agreement_number}` : ''}`,
                 dueDate: dateOnly(new Date()),      // due on signing
                 estimated: false,
                 agreementId,
@@ -1589,7 +1660,7 @@ module.exports = function initLifecycle({
             leadId: a.lead_id,
             amount: balance,
             taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
-            description: `${a.package_name || 'Project'}${a.agreement_number ? ` — ${a.agreement_number}` : ''}${wantsDeposit ? ' (balance)' : ''}`,
+            description: `${a.package_name || 'Project'}${a.agreement_number ? `: ${a.agreement_number}` : ''}${wantsDeposit ? ' (balance)' : ''}`,
             dueDate,
             estimated: !!a.est_completion_date,
             agreementId,
@@ -1610,12 +1681,12 @@ module.exports = function initLifecycle({
         // ---- notifications --------------------------------------------------
         await notify({
             lead, kind: 'sla_signed',
-            subject: 'Your agreement is signed — here\'s what happens next',
+            subject: 'Your agreement is signed. Here is what happens next',
             bodyHtml: `<p style="margin:0 0 12px">Thank you for signing${a.agreement_number ? ` agreement ${a.agreement_number}` : ''}. A signed copy is in your portal.</p>
                 ${assignedAdmin ? `<p style="margin:0 0 12px"><strong style="color:#0d0f12">${assignedAdmin.username || 'Your project lead'}</strong> is assigned to your project and will reach out soon.</p>` : ''}
                 <p style="margin:0 0 12px">Your project timeline is now in your portal, and it updates as we hit each milestone.</p>
-                ${depositInvoice ? `<p style="margin:0 0 12px">A deposit of <strong style="color:#15803d">${money(depositInvoice.total_amount)}</strong> (invoice ${depositInvoice.invoice_number}) is due now — work begins once it's paid. You can pay it in your portal.</p>` : ''}
-                <p style="margin:0">${depositInvoice ? 'The remaining balance of' : "We've also created invoice"} <strong style="color:#0d0f12">${depositInvoice ? money(invoice.total_amount) : invoice.invoice_number}</strong>${depositInvoice ? ` is invoice ${invoice.invoice_number} and` : ` for ${money(invoice.total_amount)}. It`} isn't due until <strong style="color:#15803d">${prettyDate(dueDate)}</strong>${a.est_completion_date ? ' — the estimated completion date. If we finish sooner, that date may move up and we\'ll tell you first.' : '.'}</p>`,
+                ${depositInvoice ? `<p style="margin:0 0 12px">A deposit of <strong style="color:#15803d">${money(depositInvoice.total_amount)}</strong> (invoice ${depositInvoice.invoice_number}) is due now. Work begins once it's paid. You can pay it in your portal.</p>` : ''}
+                <p style="margin:0">${depositInvoice ? 'The remaining balance of' : "We've also created invoice"} <strong style="color:#0d0f12">${depositInvoice ? money(invoice.total_amount) : invoice.invoice_number}</strong>${depositInvoice ? ` is invoice ${invoice.invoice_number} and` : ` for ${money(invoice.total_amount)}. It`} isn't due until <strong style="color:#15803d">${prettyDate(dueDate)}</strong>${a.est_completion_date ? ': the estimated completion date. If we finish sooner, that date may move up and we\'ll tell you first.' : '.'}</p>`,
             smsText: `Diamondback Coding: your agreement is signed. Invoice ${invoice.invoice_number} (${money(invoice.total_amount)}) is in your portal, due ${prettyDate(dueDate)}.`,
             channels: ['email', 'sms', 'portal'],
             invoiceId: invoice.id,
@@ -1667,13 +1738,34 @@ module.exports = function initLifecycle({
         );
         const { total, done } = counts.rows[0];
 
+        // Milestone billing: invoice this milestone now and tell them in the
+        // same message.
+        let billed = null;
+        try { billed = await billMilestone(milestoneId); }
+        catch (e) { console.error('[LIFECYCLE] milestone invoice failed:', e.message); }
+        if (billed && billed.invoice && !billed.existing) {
+            const inv = billed.invoice;
+            await notify({
+                leadId: m.lead_id, kind: 'milestone_completed',
+                subject: `Milestone complete: ${m.title || m.name}`,
+                bodyHtml: `<p style="margin:0 0 12px">We have completed <strong>${esc(m.title || m.name)}</strong> on ${esc(m.project_name)}. That is ${done} of ${total} milestones.</p>
+                    <p style="margin:0 0 12px">${billed.row && billed.row.isFinal ? 'This is the final installment' : 'The installment for this milestone'}, invoice <strong>${esc(inv.invoice_number)}</strong>, is <strong>${money(inv.total_amount)}</strong>${Number(inv.tax_amount) > 0 ? ` including ${money(inv.tax_amount)} sales tax` : ''}, due ${prettyDate(inv.due_date)}.</p>
+                    <p style="margin:0">You can review the work and pay in your portal.</p>`,
+                smsText: `Diamondback Coding: milestone complete (${m.title || m.name}). Invoice ${inv.invoice_number} for ${money(inv.total_amount)} is due ${prettyDate(inv.due_date)}.`,
+                channels: ['email', 'sms', 'portal'],
+                invoiceId: inv.id,
+                cta: { url: PORTAL_URL, label: 'Review and pay' },
+            });
+            return { notified: true, done: Number(done), total: Number(total), invoice: inv };
+        }
+
         await notify({
             leadId: m.lead_id, kind: 'milestone_completed',
             subject: `Milestone complete: ${m.title}`,
             bodyHtml: `<p style="margin:0 0 12px">We've completed <strong style="color:#0d0f12">${m.title}</strong> on ${m.project_name}.</p>
                        <p style="margin:0 0 12px">That's ${done} of ${total} milestones done.</p>
                        <p style="margin:0">Your timeline in the portal has the latest detail.</p>`,
-            smsText: `Diamondback Coding: milestone complete — ${m.title} (${done}/${total}).`,
+            smsText: `Diamondback Coding: milestone complete: ${m.title} (${done}/${total}).`,
             channels: ['email', 'portal'],
             cta: { url: PORTAL_URL, label: 'View timeline' },
         });
@@ -1732,8 +1824,8 @@ module.exports = function initLifecycle({
             subject: `${p.project_name} is complete`,
             bodyHtml: `<p style="margin:0 0 12px">Your project <strong style="color:#0d0f12">${p.project_name}</strong> is complete. Every milestone is marked done in your portal.</p>
                 ${invoice && !paid ? `<p style="margin:0 0 12px">Invoice <strong style="color:#0d0f12">${invoice.invoice_number}</strong> for ${money(invoice.total_amount)} is now due <strong style="color:#15803d">${prettyDate(invoice.due_date)}</strong>. You can pay it in your portal.</p>` : ''}
-                <p style="margin:0">Thank you for your business — reply to this email if anything needs a second look.</p>`,
-            smsText: `Diamondback Coding: ${p.project_name} is complete.${invoice && !paid ? ` Invoice ${invoice.invoice_number} (${money(invoice.total_amount)}) is due ${prettyDate(invoice.due_date)} — pay in your portal.` : ''}`,
+                <p style="margin:0">Thank you for your business. Reply to this email if anything needs a second look.</p>`,
+            smsText: `Diamondback Coding: ${p.project_name} is complete.${invoice && !paid ? ` Invoice ${invoice.invoice_number} (${money(invoice.total_amount)}) is due ${prettyDate(invoice.due_date)}: pay in your portal.` : ''}`,
             channels: ['email', 'sms', 'portal'],
             invoiceId: invoice ? invoice.id : null,
             cta: { url: PORTAL_URL, label: invoice && !paid ? 'Pay your invoice' : 'View your project' },
@@ -1754,6 +1846,243 @@ module.exports = function initLifecycle({
         }
 
         return { notified: true, invoice };
+    }
+
+
+    // ======================================================================
+    // MILESTONE BILLING (terms version 4)
+    //
+    // A down payment on signing, then one invoice per milestone, created and
+    // sent the moment the milestone is marked complete. The agreement is
+    // complete once every milestone is done and every invoice is paid, and
+    // cannot be marked complete before that.
+    // ======================================================================
+    const isMilestoneBilled = (a) => !!a && a.billing_model === 'milestones';
+
+    /** The agreement's payment schedule, from the same function the document uses. */
+    async function scheduleFor(a) {
+        const ms = (await pool.query(
+            'SELECT * FROM agreement_milestones WHERE agreement_id=$1 ORDER BY sort_order, id', [a.id])).rows;
+        const subtotal = await agreementTotal(a.id, a);
+        const deposit = a.require_deposit ? Number(a.deposit || 0) : 0;
+        const schedule = pricing.paymentSchedule({
+            subtotal, taxRatePct: pricing.normalizeTaxPct(a.tax_rate) || 0, deposit,
+            milestones: ms.map((m) => ({ ...m, amount: Number(m.amount || 0) })),
+        });
+        return { schedule, milestones: ms };
+    }
+
+    /**
+     * Invoice one project milestone. Idempotent: a milestone is invoiced at
+     * most once (unique index on invoices.agreement_milestone_id).
+     */
+    async function billMilestone(projectMilestoneId) {
+        const pm = (await pool.query(
+            `SELECT pm.*, cp.lead_id, cp.agreement_id, cp.id AS project_id_resolved
+               FROM project_milestones pm JOIN client_projects cp ON cp.id = pm.project_id
+              WHERE pm.id = $1`, [projectMilestoneId])).rows[0];
+        if (!pm || !pm.agreement_milestone_id || !pm.agreement_id) return null;
+        if (pm.invoice_id) {
+            const inv = (await pool.query('SELECT * FROM invoices WHERE id=$1', [pm.invoice_id])).rows[0];
+            return inv ? { invoice: inv, existing: true } : null;
+        }
+        const a = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [pm.agreement_id])).rows[0];
+        if (!isMilestoneBilled(a)) return null;
+        const { schedule } = await scheduleFor(a);
+        const row = schedule.rows.find((r) => r.kind === 'milestone' && r.milestone && r.milestone.id === pm.agreement_milestone_id);
+        if (!row || row.amount <= 0) return null;
+        const netDays = Number(a.net_days) || 14;
+        let invoice;
+        try {
+            invoice = await createInvoice({
+                leadId: pm.lead_id,
+                amount: row.amount,
+                taxRate: pricing.normalizeTaxPct(a.tax_rate) || 0,
+                taxAmount: row.tax,
+                description: `${row.isFinal ? 'Final milestone' : 'Milestone'}: ${row.title}${a.agreement_number ? ` · ${a.agreement_number}` : ''}`,
+                dueDate: dateOnly(new Date(Date.now() + netDays * 86400000)),
+                estimated: false,
+                agreementId: a.id,
+                projectId: pm.project_id,
+                obligation: 'due_now',
+                agreementMilestoneId: pm.agreement_milestone_id,
+                projectMilestoneId: pm.id,
+            });
+        } catch (e) {
+            if (e.code === '23505') {   // another request invoiced it a moment ago
+                const inv = (await pool.query('SELECT * FROM invoices WHERE agreement_milestone_id=$1', [pm.agreement_milestone_id])).rows[0];
+                if (inv) await pool.query('UPDATE project_milestones SET invoice_id=$2 WHERE id=$1', [pm.id, inv.id]).catch(() => {});
+                return inv ? { invoice: inv, existing: true } : null;
+            }
+            throw e;
+        }
+        await pool.query('UPDATE project_milestones SET invoice_id=$2 WHERE id=$1', [pm.id, invoice.id]);
+        return { invoice, row, agreement: a, schedule, existing: false };
+    }
+
+    /** What still stands between this agreement and "completed". */
+    async function completionBlockers(agreementId) {
+        const a = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [agreementId])).rows[0];
+        if (!a) return { agreement: null, blockers: ['Agreement not found.'] };
+        const blockers = [];
+        if (!a.signed_at && a.status !== 'signed' && !['scheduled', 'completed'].includes(a.status)) {
+            blockers.push('It has not been signed yet.');
+        }
+        const unpaid = (await pool.query(
+            `SELECT invoice_number, total_amount, status FROM invoices
+              WHERE agreement_id=$1 AND status NOT IN ('paid','void','cancelled','refunded')
+              ORDER BY id`, [agreementId])).rows;
+        unpaid.forEach((i) => blockers.push(`Invoice ${i.invoice_number} (${money(i.total_amount)}) is not paid.`));
+        if (isMilestoneBilled(a)) {
+            const notInvoiced = (await pool.query(
+                `SELECT am.title, am.amount FROM agreement_milestones am
+                  WHERE am.agreement_id=$1 AND COALESCE(am.amount,0) > 0
+                    AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.agreement_milestone_id = am.id)
+                  ORDER BY am.sort_order, am.id`, [agreementId])).rows;
+            notInvoiced.forEach((m) => blockers.push(`Milestone "${m.title}" (${money(m.amount)} + tax) has not been completed and invoiced yet.`));
+        }
+        return { agreement: a, blockers };
+    }
+
+    /**
+     * Mark an agreement complete: every remaining milestone turns green, the
+     * project closes, the customer gets a thank-you and the survey. Refused
+     * while any invoice is unpaid.
+     */
+    async function completeAgreement(agreementId, { auto = false } = {}) {
+        const { agreement: a, blockers } = await completionBlockers(agreementId);
+        if (!a) throw Object.assign(new Error('Agreement not found.'), { status: 404 });
+        if (blockers.length) {
+            const err = new Error('This agreement cannot be completed yet: ' + blockers.join(' '));
+            err.status = 409; err.blockers = blockers;
+            throw err;
+        }
+        if (a.status === 'completed' && a.completed_at) return { alreadyCompleted: true, agreement: a };
+        await pool.query(
+            `UPDATE sales_agreements SET status='completed', completed_at=COALESCE(completed_at,NOW()), updated_at=NOW() WHERE id=$1`,
+            [agreementId]);
+        let project = null;
+        if (a.project_id) {
+            await pool.query(
+                `UPDATE project_milestones SET status='completed', completed_at=COALESCE(completed_at,NOW()), updated_at=NOW()
+                  WHERE project_id=$1 AND COALESCE(status,'') <> 'completed'`, [a.project_id]).catch(() => {});
+            project = (await pool.query(
+                `UPDATE client_projects SET status='completed', completed_at=COALESCE(completed_at,NOW()), progress=100, updated_at=NOW()
+                  WHERE id=$1 RETURNING *`, [a.project_id]).catch(() => ({ rows: [] }))).rows[0] || null;
+        }
+        if (await claimStage(a.lead_id, 'agreement_completed', `agreement_completed:${agreementId}`,
+                             { entityType: 'agreement', entityId: agreementId })) {
+            const lead = (await pool.query('SELECT id, name, email, phone FROM leads WHERE id=$1', [a.lead_id])).rows[0];
+            if (lead) {
+                await notify({
+                    lead, kind: 'project_completed',
+                    subject: `${a.project || a.package_name || 'Your project'} is complete`,
+                    bodyHtml: `<p style="margin:0 0 12px">Every milestone on ${esc(a.project || a.package_name || 'your project')} is complete and every installment is paid. Thank you for trusting us with it.</p>
+                        <p style="margin:0 0 12px">Your ${Number(a.support_days || 90)}-day post-launch support period is running: if anything we built stops working as it should, reply to this email or open a request in your portal and we will fix it.</p>
+                        <p style="margin:0">Your signed agreement, invoices and receipts stay in your portal.</p>`,
+                    smsText: `Diamondback Coding: ${a.project || a.package_name || 'your project'} is complete. Thank you!`,
+                    channels: ['email', 'portal'],
+                    cta: { url: PORTAL_URL, label: 'Open your portal' },
+                });
+                try {
+                    const surveys = global.__dbSurveys;
+                    if (surveys && !a.survey_sent_at) {
+                        await surveys.createAndSend({ leadId: lead.id, name: lead.name, email: lead.email,
+                                                      serviceType: a.service_type, agreementId });
+                        await pool.query('UPDATE sales_agreements SET survey_sent_at=NOW() WHERE id=$1', [agreementId]);
+                    }
+                } catch (e) { console.warn('[LIFECYCLE] survey send failed:', e.message); }
+            }
+            await adminNotify({
+                kind: 'agreement_completed',
+                title: `${a.agreement_number || 'Agreement'} completed${auto ? ' (all paid)' : ''}`,
+                body: `${a.customer_name || ''} · ${a.project || a.package_name || ''} · survey sent`,
+                leadId: a.lead_id, entityType: 'agreement', entityId: agreementId,
+                severity: 'success', onceKey: `agreement_completed_admin:${agreementId}`,
+            }).catch(() => {});
+        }
+        return { completed: true, project };
+    }
+
+    /** After a payment: complete the agreement if that was the last thing owed. */
+    async function maybeAutoComplete(invoiceId) {
+        if (!invoiceId) return null;
+        const inv = (await pool.query('SELECT agreement_id FROM invoices WHERE id=$1', [invoiceId])).rows[0];
+        if (!inv || !inv.agreement_id) return null;
+        const a = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [inv.agreement_id])).rows[0];
+        if (!isMilestoneBilled(a) || a.status === 'completed') return null;
+        if (a.project_id) {
+            const open = (await pool.query(
+                `SELECT COUNT(*) AS n FROM project_milestones WHERE project_id=$1 AND COALESCE(status,'') <> 'completed'`,
+                [a.project_id])).rows[0];
+            if (Number(open.n) > 0) return null;
+        }
+        const { blockers } = await completionBlockers(a.id);
+        if (blockers.length) return null;
+        return completeAgreement(a.id, { auto: true });
+    }
+
+    /**
+     * Late charges on milestone invoices, at the rate written in the
+     * agreement: one charge per 30 days (or part) past the due date plus any
+     * grace days, each added to the invoice itself and emailed.
+     */
+    async function assessAgreementLateCharges(asOf = new Date()) {
+        const rows = (await pool.query(
+            `SELECT i.*, sa.late_fee_pct, sa.late_grace_days, sa.agreement_number,
+                    COALESCE(l.late_fees_exempt, FALSE) AS exempt
+               FROM invoices i
+               JOIN sales_agreements sa ON sa.id = i.agreement_id
+               JOIN leads l ON l.id = i.lead_id
+              WHERE sa.billing_model = 'milestones'
+                AND i.status NOT IN ('paid','void','cancelled','refunded','draft')
+                AND i.due_date IS NOT NULL`)).rows;
+        let added = 0;
+        for (const inv of rows) {
+            if (inv.exempt) continue;
+            const pct = inv.late_fee_pct != null ? Number(inv.late_fee_pct) : 1.5;
+            if (!(pct > 0)) continue;
+            const grace = Number(inv.late_grace_days || 0);
+            const start = new Date(inv.due_date); start.setHours(0, 0, 0, 0);
+            start.setDate(start.getDate() + grace);
+            const today = new Date(asOf); today.setHours(0, 0, 0, 0);
+            const daysLate = Math.floor((today - start) / 86400000);
+            if (daysLate < 1) continue;
+            const periodsDue = Math.ceil(daysLate / 30);
+            const already = Number(inv.late_charge_periods || 0);
+            if (periodsDue <= already) continue;
+            const base = inv.late_charge_base != null ? Number(inv.late_charge_base)
+                : Number(inv.total_amount) - Number(inv.late_fee_amount || 0);
+            const per = Math.round(base * pct) / 100;
+            const newPeriods = periodsDue - already;
+            const charge = +(per * newPeriods).toFixed(2);
+            const upd = await pool.query(
+                `UPDATE invoices
+                    SET late_fee_amount = COALESCE(late_fee_amount,0) + $2,
+                        total_amount = total_amount + $2,
+                        late_charge_periods = $3,
+                        late_charge_base = COALESCE(late_charge_base, $4),
+                        updated_at = NOW()
+                  WHERE id = $1 AND COALESCE(late_charge_periods,0) = $5
+                  RETURNING *`,
+                [inv.id, charge, periodsDue, base, already]);
+            if (!upd.rows[0]) continue;
+            added++;
+            const fresh = upd.rows[0];
+            await notify({
+                leadId: inv.lead_id, kind: 'invoice_due',
+                subject: `Late charge added to invoice ${inv.invoice_number}`,
+                bodyHtml: `<p style="margin:0 0 12px">Invoice <strong>${esc(inv.invoice_number)}</strong> was due on ${prettyDate(inv.due_date)} and is still unpaid.</p>
+                    <p style="margin:0 0 12px">As set out in ${inv.agreement_number ? `agreement ${esc(inv.agreement_number)}` : 'your agreement'}, a late charge of ${pct}% (${money(charge)}) has been added. The invoice total is now <strong>${money(fresh.total_amount)}</strong>.</p>
+                    <p style="margin:0">Paying it in your portal stops any further charges. If something is holding up payment, reply to this email and we will work it out with you.</p>`,
+                smsText: `Diamondback Coding: a late charge of ${money(charge)} was added to invoice ${inv.invoice_number}. New total ${money(fresh.total_amount)}.`,
+                channels: ['email', 'portal'],
+                invoiceId: inv.id,
+                cta: { url: PORTAL_URL, label: 'Pay the invoice' },
+            }).catch((e) => console.warn('[LATE CHARGE] notify:', e.message));
+        }
+        if (added) console.log(`[LATE CHARGE] ${added} late charge(s) added to milestone invoices.`);
+        return added;
     }
 
     /** Payment received — receipt by email, SMS, and into the portal. */
@@ -1779,7 +2108,7 @@ module.exports = function initLifecycle({
 
         await notify({
             lead, kind: 'invoice_paid',
-            subject: invoice ? `Payment received — ${invoice.invoice_number}` : 'Payment received',
+            subject: invoice ? `Payment received: ${invoice.invoice_number}` : 'Payment received',
             bodyHtml: `<p style="margin:0 0 16px">We've received your payment. Thank you.</p>
                 <table cellpadding="0" cellspacing="0" style="margin:0 0 16px;width:100%;background:#f7f8f9;border-radius:8px">
                   <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Amount</td><td style="padding:10px 16px;color:#15803d;font-size:17px;font-weight:700">${money(p.amount)}</td></tr>
@@ -1787,7 +2116,7 @@ module.exports = function initLifecycle({
                   ${invoice ? `<tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Invoice</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${invoice.invoice_number}</td></tr>` : ''}
                   ${p.method_last4 ? `<tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Method</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${p.method_brand || p.method} ending ${p.method_last4}</td></tr>` : ''}
                 </table>
-                <p style="margin:0">${owing === 0 ? 'You have no outstanding invoices.' : `You have ${owing} invoice${owing === 1 ? '' : 's'} still open — you can see them in your portal.`}</p>`,
+                <p style="margin:0">${owing === 0 ? 'You have no outstanding invoices.' : `You have ${owing} invoice${owing === 1 ? '' : 's'} still open. You can see them in your portal.`}</p>`,
             smsText: `Diamondback Coding: payment of ${money(p.amount)} received. Receipt ${p.receipt_number} is in your portal.${owing === 0 ? ' No outstanding invoices.' : ''}`,
             channels: ['email', 'sms', 'portal'],
             invoiceId: p.invoice_id,
@@ -1798,7 +2127,12 @@ module.exports = function initLifecycle({
         await claimStage(p.lead_id, 'payment_received', `payment_notified:${paymentId}`,
                          { entityType: 'payment', entityId: paymentId });
 
-        return { notified: true, outstandingInvoices: owing };
+        // The last installment on a milestone agreement completes it.
+        let completed = null;
+        try { completed = await maybeAutoComplete(p.invoice_id); }
+        catch (e) { console.warn('[LIFECYCLE] auto-complete check failed:', e.message); }
+
+        return { notified: true, outstandingInvoices: owing, agreementCompleted: !!(completed && completed.completed) };
     }
 
     // ======================================================================
@@ -1991,7 +2325,7 @@ module.exports = function initLifecycle({
                      ON CONFLICT DO NOTHING`,
                     [leadId, plan.id, plan.amount, period.lateFeeRate, period.lateFee,
                      period.dueDate, `plan:${plan.id}:${period.dueDate}`,
-                     `Late fee — ${plan.label} for ${period.dueDate} (no payment method on file)`]
+                     `Late fee: ${plan.label} for ${period.dueDate} (no payment method on file)`]
                 ).catch((e) => console.warn('[CATCH-UP] late fee not recorded:', e.message));
             }
 
@@ -2089,11 +2423,11 @@ module.exports = function initLifecycle({
             const owedNoMethod = planPricing(plan, null).total;
             await notify({
                 lead, kind: 'maintenance_no_method',
-                subject: `Action needed — ${plan.label} has no payment method`,
+                subject: `Action needed: ${plan.label} has no payment method`,
                 bodyHtml: `<p style="margin:0 0 12px">We couldn't bill your <strong style="color:#0d0f12">${plan.label}</strong> plan because there's no payment method on file.</p>
                            <p style="margin:0 0 12px">This period (${money(owedNoMethod)}) is still owed. Add a method in your portal and we'll settle it straight away.</p>
                            <p style="margin:0">${missed >= 3 ? 'The plan is now suspended until a method is added.' : 'The plan pauses if we cannot bill it after three attempts.'}</p>`,
-                smsText: `Diamondback Coding: ${plan.label} couldn't be billed — no payment method on file. Add one in your portal.`,
+                smsText: `Diamondback Coding: ${plan.label} couldn't be billed. No payment method on file. Add one in your portal.`,
                 channels: ['email', 'sms', 'portal'],
                 cta: { url: PORTAL_URL, label: 'Add a payment method' },
             }).catch((e) => console.warn('[LIFECYCLE] no-method notify:', e.message));
@@ -2118,7 +2452,7 @@ module.exports = function initLifecycle({
                 // no customer present, no 3DS prompt unless the bank forces one.
                 off_session: true,
                 confirm: true,
-                description: `${plan.label} — ${prettyDate(new Date())}`,
+                description: `${plan.label}: ${prettyDate(new Date())}`,
                 metadata: {
                     lead_id: String(plan.lead_id),
                     maintenance_plan_id: String(plan.id),
@@ -2161,7 +2495,7 @@ module.exports = function initLifecycle({
             });
             await adminNotify({
                 kind: 'maintenance_charge_failed',
-                title: `Charge failed: ${lead.name} — ${plan.label}`,
+                title: `Charge failed: ${lead.name}: ${plan.label}`,
                 body: `${money(chargeAmount)} · attempt ${failures} · ${e.message}`,
                 leadId: plan.lead_id, entityType: 'maintenance_plan', entityId: plan.id,
                 severity: failures >= 3 ? 'error' : 'warning',
@@ -2260,7 +2594,7 @@ module.exports = function initLifecycle({
             : '';
         await notify({
             lead, kind: 'maintenance_charged',
-            subject: `${plan.label} — payment received (${money(chargeAmount)})`,
+            subject: `Payment received for ${plan.label}: ${money(chargeAmount)}`,
             bodyHtml: `<p style="margin:0 0 16px">Your ${plan.label} payment has been processed. Here's your receipt.</p>
                 <table cellpadding="0" cellspacing="0" style="margin:0 0 16px;width:100%;background:#f7f8f9;border-radius:8px">
                   <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Amount</td><td style="padding:10px 16px;color:#15803d;font-size:17px;font-weight:700">${money(chargeAmount)}</td></tr>
@@ -2269,7 +2603,7 @@ module.exports = function initLifecycle({
                   <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Method</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${pm.brand || pm.bank_name || pm.type} ending ${pm.last4 || '----'}</td></tr>
                   <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Next payment</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${prettyDate(next)}</td></tr>
                 </table>
-                <p style="margin:0">Your full payment history is in your portal. You can cancel anytime there — cancellation takes effect ${CANCELLATION_NOTICE_DAYS} days after you request it.</p>`,
+                <p style="margin:0">Your full payment history is in your portal. You can cancel anytime there. Cancellation takes effect ${CANCELLATION_NOTICE_DAYS} days after you request it.</p>`,
             smsText: `Diamondback Coding: ${plan.label} payment of ${money(chargeAmount)} processed. Receipt ${payment.receipt_number}. Next payment ${prettyDate(next)}.`,
             channels: ['email', 'sms', 'portal'],
             invoiceId: invoice ? invoice.id : null,
@@ -2375,7 +2709,7 @@ module.exports = function initLifecycle({
                 planId: plan.id,
                 agreementId: plan.agreement_id || null,
                 message: 'That plan never started, so nothing is owed. Your agreement is back to '
-                       + 'unsigned and is still there whenever you want it — adding a payment '
+                       + 'unsigned and is still there whenever you want it. Adding a payment '
                        + 'method is what starts a plan.',
             };
         }
@@ -2428,7 +2762,7 @@ module.exports = function initLifecycle({
         const lead = (await pool.query('SELECT id,name,email,phone FROM leads WHERE id=$1', [leadId])).rows[0];
         await notify({
             lead, kind: 'cancellation_confirmed',
-            subject: `Cancellation confirmed — ${plan.label}`,
+            subject: `Cancellation confirmed: ${plan.label}`,
             bodyHtml: `<p style="margin:0 0 12px">We've received your cancellation request for <strong style="color:#0d0f12">${plan.label}</strong>.</p>
                 <p style="margin:0 0 12px">Your plan has a ${CANCELLATION_NOTICE_DAYS}-day notice period, so it stays active until <strong style="color:#15803d">${prettyDate(effective)}</strong>. You'll keep full service until then.</p>
                 <p style="margin:0">Changed your mind? You can reinstate the plan from your portal any time before that date.</p>`,
@@ -2471,7 +2805,7 @@ module.exports = function initLifecycle({
         await notify({
             lead, kind: 'cancellation_confirmed',
             subject: `${plan.label} is reinstated`,
-            bodyHtml: `<p style="margin:0 0 12px">Good news — <strong style="color:#0d0f12">${plan.label}</strong> is reinstated and will continue as normal.</p>
+            bodyHtml: `<p style="margin:0 0 12px">Good news. <strong style="color:#0d0f12">${plan.label}</strong> is reinstated and will continue as normal.</p>
                        <p style="margin:0">Your next payment is ${prettyDate(plan.next_charge_date)}.</p>`,
             smsText: `Diamondback Coding: ${plan.label} is reinstated. Next payment ${prettyDate(plan.next_charge_date)}.`,
             channels: ['email', 'portal'],
@@ -2568,7 +2902,7 @@ module.exports = function initLifecycle({
 
                 await notify({
                     lead, kind: 'maintenance_expired',
-                    subject: `${plan.label} — not started`,
+                    subject: `${plan.label} was not started`,
                     bodyHtml: `<p style="margin:0 0 12px">Your <strong style="color:#0d0f12">${plan.label}</strong> agreement wasn't signed, so the plan hasn't started and nothing has been charged.</p>
                                <p style="margin:0">If you'd still like it, just let us know and we'll send a fresh agreement.</p>`,
                     channels: ['email', 'portal'],
@@ -2577,7 +2911,7 @@ module.exports = function initLifecycle({
                 await adminNotify({
                     kind: 'maintenance_expired',
                     title: `STOP SERVICE: ${plan.name} never signed ${plan.label}`,
-                    body: `Unsigned for ${age} days — plan expired and its invoices voided. If service was switched on for them, turn it off.`,
+                    body: `Unsigned for ${age} days. Plan expired and its invoices voided. If service was switched on for them, turn it off.`,
                     leadId: plan.lead_id, entityType: 'maintenance_plan', entityId: plan.id,
                     severity: 'warning', onceKey: `plan_expired:${plan.id}`,
                 });
@@ -2602,7 +2936,7 @@ module.exports = function initLifecycle({
             await adminNotify({
                 kind: 'maintenance_unsigned',
                 title: `${plan.name} hasn't signed ${plan.label}`,
-                body: `Unsigned for ${age} days. Expires in ${left}. Nothing billable until signed — check whether service is already switched on.`,
+                body: `Unsigned for ${age} days. Expires in ${left}. Nothing billable until signed. Check whether service is already switched on.`,
                 leadId: plan.lead_id, entityType: 'maintenance_plan', entityId: plan.id,
                 severity: 'warning', onceKey: `plan_unsigned:${plan.id}:${age}`,
             });
@@ -2677,7 +3011,7 @@ module.exports = function initLifecycle({
                 lead: { id: c.lead_id, name: c.name, email: c.email, phone: c.phone },
                 kind: 'cancellation_reminder',
                 subject: `${daysLeft} day${daysLeft === 1 ? '' : 's'} left to reinstate ${c.label}`,
-                bodyHtml: `<p style="margin:0 0 12px"><strong style="color:#0d0f12">${c.label}</strong> is scheduled to cancel on <strong style="color:#15803d">${prettyDate(c.effective_at)}</strong> — that's ${daysLeft} day${daysLeft === 1 ? '' : 's'} away.</p>
+                bodyHtml: `<p style="margin:0 0 12px"><strong style="color:#0d0f12">${c.label}</strong> is scheduled to cancel on <strong style="color:#15803d">${prettyDate(c.effective_at)}</strong>. That's ${daysLeft} day${daysLeft === 1 ? '' : 's'} away.</p>
                            <p style="margin:0 0 12px">If you'd like to keep it, you can reinstate from your portal and nothing changes.</p>
                            <p style="margin:0">If not, no action is needed and it'll end on that date.</p>`,
                 smsText: `Diamondback Coding: ${c.label} cancels in ${daysLeft} day${daysLeft === 1 ? '' : 's'}. Reinstate anytime in your portal.`,
@@ -2740,7 +3074,7 @@ module.exports = function initLifecycle({
                     kind: 'cancellation_completed',
                     subject: 'Your Diamondback CRM subscription has ended',
                     bodyHtml: `<p style="margin:0 0 12px">Your <strong style="color:#0d0f12">${c.package_name || 'Diamondback CRM'}</strong> subscription has ended and you won't be billed again.</p>
-                               <p style="margin:0 0 12px">Your customer portal is unchanged — your invoices, receipts, agreements and messages are all still there.</p>
+                               <p style="margin:0 0 12px">Your customer portal is unchanged. Your invoices, receipts, agreements and messages are all still there.</p>
                                <p style="margin:0">If you'd like the CRM back later, just reply to this email.</p>`,
                     smsText: 'Diamondback Coding: your Diamondback CRM subscription has ended. Your customer portal and records are unaffected.',
                     channels: ['email', 'portal'],
@@ -2807,6 +3141,23 @@ module.exports = function initLifecycle({
         return { completed: done };
     }
 
+
+    /** Daily: complete any milestone agreement whose work and payments are all done. */
+    async function autoCompleteReady() {
+        const ready = (await pool.query(
+            `SELECT sa.id FROM sales_agreements sa
+              WHERE sa.billing_model = 'milestones' AND sa.status <> 'completed' AND sa.signed_at IS NOT NULL
+                AND sa.project_id IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM project_milestones pm WHERE pm.project_id = sa.project_id AND COALESCE(pm.status,'') <> 'completed')
+                AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.agreement_id = sa.id AND i.status NOT IN ('paid','void','cancelled','refunded'))`)).rows;
+        let n = 0;
+        for (const r of ready) {
+            try { const out = await completeAgreement(r.id, { auto: true }); if (out && out.completed) n++; }
+            catch (e) { /* still blocked, leave it */ }
+        }
+        return n;
+    }
+
     /** All daily jobs. Call from a cron route or an interval. */
     async function runDailyJobs() {
         const out = {};
@@ -2828,6 +3179,11 @@ module.exports = function initLifecycle({
         // very thing that would otherwise have been assessed as late.
         try { out.lateFees = (await lateFees.assessLateFees({})).length; }
         catch (e) { out.lateFeesError = e.message; }
+        // Late charges on milestone invoices, at the agreement's own rate.
+        try { out.lateCharges = await assessAgreementLateCharges(); }
+        catch (e) { out.lateChargesError = e.message; }
+        try { out.agreementsCompleted = await autoCompleteReady(); }
+        catch (e) { out.agreementsCompletedError = e.message; }
         out.ranAt = new Date().toISOString();
         return out;
     }
@@ -2932,26 +3288,26 @@ module.exports = function initLifecycle({
             return {
                 subject: `Invoice ${num} is past due`,
                 html: `<p style="margin:0 0 12px">Invoice <strong style="color:#0d0f12">${num}</strong> for <strong style="color:#15803d">${amt}</strong> was due on ${prettyDate(invoice.due_date)} and is now ${daysOverdue} day${daysOverdue === 1 ? '' : 's'} past due.</p>
-                       <p style="margin:0 0 12px">If you've already sent payment, thank you — you can ignore this.</p>
+                       <p style="margin:0 0 12px">If you've already sent payment, thank you. You can ignore this.</p>
                        <p style="margin:0">Otherwise you can pay by card or bank transfer in your portal.</p>`,
                 sms: `Diamondback Coding: invoice ${num} (${amt}) is ${daysOverdue} day${daysOverdue === 1 ? '' : 's'} past due. Pay in your portal: ${PORTAL_URL}`,
             };
         }
         if (tone === 'firm') {
             return {
-                subject: `Payment needed — invoice ${num}, ${daysOverdue} days past due`,
+                subject: `Payment needed: invoice ${num} is ${daysOverdue} days past due`,
                 html: `<p style="margin:0 0 12px">Invoice <strong style="color:#0d0f12">${num}</strong> for <strong style="color:#15803d">${amt}</strong> is now ${daysOverdue} days past due.</p>
-                       <p style="margin:0 0 12px">Please arrange payment, or reply to this email so we can sort out anything that's in the way — if the timing is a problem, we'd rather hear it than keep sending reminders.</p>
+                       <p style="margin:0 0 12px">Please arrange payment, or reply to this email so we can sort out anything that's in the way. If the timing is a problem, we'd rather hear it than keep sending reminders.</p>
                        <p style="margin:0">You can pay in your portal at any time.</p>`,
                 sms: `Diamondback Coding: invoice ${num} (${amt}) is ${daysOverdue} days past due. Please pay or reply so we can help: ${PORTAL_URL}`,
             };
         }
         return {
-            subject: `Final reminder — invoice ${num} is ${daysOverdue} days past due`,
+            subject: `Final reminder: invoice ${num} is ${daysOverdue} days past due`,
             html: `<p style="margin:0 0 12px">Invoice <strong style="color:#0d0f12">${num}</strong> for <strong style="color:#15803d">${amt}</strong> is ${daysOverdue} days past due.</p>
                    <p style="margin:0 0 12px">This is the last of our automatic reminders. After today, your account is flagged for manual review and we may pause work in progress.</p>
                    <p style="margin:0">If there's a problem with this invoice, please reply today and we'll work it out.</p>`,
-            sms: `Diamondback Coding: FINAL reminder — invoice ${num} (${amt}) is ${daysOverdue} days past due. Please pay or reply today: ${PORTAL_URL}`,
+            sms: `Diamondback Coding: FINAL reminder. Invoice ${num} (${amt}) is ${daysOverdue} days past due. Please pay or reply today: ${PORTAL_URL}`,
         };
     }
 
@@ -3156,7 +3512,7 @@ module.exports = function initLifecycle({
                 arrears_label: arrears.arrearsLabel(p, owed),
                 // WHY it is stuck — the first thing you need before chasing it.
                 reason: !p.signed_at && !p.provisional_signed_at ? 'never signed'
-                      : !p.signed_at ? 'signed but no payment method — not started'
+                      : !p.signed_at ? 'signed but no payment method. Not started'
                       : !p.method_id ? 'no payment method on file'
                       : 'charge failed or pending',
                 has_method: !!p.method_id,
@@ -3365,7 +3721,7 @@ module.exports = function initLifecycle({
                 },
                 pendingMicrodeposits,
                 message: pendingMicrodeposits
-                    ? 'Bank account added. We\'ve sent two small deposits to it — they usually arrive in 1–2 business days. Come back and enter the amounts to finish verifying.'
+                    ? 'Bank account added. We\'ve sent two small deposits to it. They usually arrive in 1 to 2 business days. Come back and enter the amounts to finish verifying.'
                     : 'Payment method saved.',
             });
         } catch (e) {
@@ -3480,7 +3836,7 @@ module.exports = function initLifecycle({
                 return res.status(409).json({
                     success: false,
                     code: 'LAST_METHOD',
-                    message: 'This is the only payment method on your account, and you have a recurring plan. Add a new one first — we\'ll switch everything over, then you can remove this.',
+                    message: 'This is the only payment method on your account, and you have a recurring plan. Add a new one first. We\'ll switch everything over, then you can remove this.',
                 });
             }
 
@@ -3588,7 +3944,26 @@ module.exports = function initLifecycle({
             } catch (e) {
                 console.warn('[SA GET] agreement_milestones unavailable:', e.message);
             }
-            res.json({ success: true, agreement: a, items, milestones, signature: sig });
+            // Milestone agreements: the payment schedule with each installment's
+            // invoice and whether it is paid.
+            let schedule = null, blockers = null;
+            if (isMilestoneBilled(a)) {
+                try {
+                    const out = await scheduleFor(a);
+                    const invs = (await pool.query(
+                        `SELECT id, invoice_number, status, total_amount, due_date, agreement_milestone_id, is_deposit, late_fee_amount
+                           FROM invoices WHERE agreement_id=$1`, [a.id])).rows;
+                    schedule = { ...out.schedule, rows: out.schedule.rows.map((r) => {
+                        const inv = r.kind === 'deposit'
+                            ? invs.find((i) => i.id === a.deposit_invoice_id) || invs.find((i) => i.is_deposit)
+                            : invs.find((i) => r.milestone && i.agreement_milestone_id === r.milestone.id);
+                        return { ...r, milestone: r.milestone ? { id: r.milestone.id, due_date: r.milestone.due_date, duration_days: r.milestone.duration_days } : null,
+                                 invoice: inv || null };
+                    }) };
+                    blockers = (await completionBlockers(a.id)).blockers;
+                } catch (e) { console.warn('[SA GET] schedule:', e.message); }
+            }
+            res.json({ success: true, agreement: a, items, milestones, signature: sig, schedule, completionBlockers: blockers });
         } catch (e) {
             console.error('[SA GET]', e.code, e.message);
             res.status(500).json({ success: false, message: dbErrorMessage(e, 'That agreement') });
@@ -3605,6 +3980,60 @@ module.exports = function initLifecycle({
      * and they get the ready-to-sign email + SMS. That's the automated hand-off
      * — signing then triggers invoice, timeline and admin assignment.
      */
+
+    // ---- agreement editor: version 4 fields ---------------------------------
+    const V4_FIELDS = ['client_business_name', 'client_signer_title', 'client_address', 'late_fee_pct',
+        'late_grace_days', 'support_days', 'hosting_arrangement', 'hosting_monthly_estimate', 'hosting_months',
+        'hosting_notes', 'third_party_notes', 'maintenance_offer', 'maintenance_monthly', 'additional_terms'];
+    const V4_NUMERIC = new Set(['late_fee_pct', 'late_grace_days', 'support_days', 'hosting_monthly_estimate',
+        'hosting_months', 'maintenance_monthly']);
+
+    /** Is this request a milestone-billed agreement, and do its numbers add up? */
+    function checkMilestoneSchedule(b, price) {
+        const ms = (Array.isArray(b.milestones) ? b.milestones : []).filter((m) => m && String(m.title || '').trim());
+        const wants = b.billing_model === 'milestones' || ms.some((m) => m.amount != null && m.amount !== '');
+        if (!wants) return { milestones: false };
+        if (!ms.length) return { error: 'Add at least one milestone with its cost.' };
+        if (ms.some((m) => !(Number(m.amount) >= 0))) return { error: 'Every milestone needs a cost (0 or more).' };
+        const pct = Number(b.deposit_pct) || 0;
+        if (!b.require_deposit || pct < pricing.MIN_DEPOSIT_PCT || pct > pricing.MAX_DEPOSIT_PCT) {
+            return { error: `A down payment of ${pricing.MIN_DEPOSIT_PCT}% to ${pricing.MAX_DEPOSIT_PCT}% is required on milestone agreements.` };
+        }
+        const deposit = Math.round(Number(price) * pct) / 100;
+        const sum = ms.reduce((t, m) => t + Math.round(Number(m.amount) * 100), 0) / 100;
+        const remaining = Math.round((Number(price) - deposit) * 100) / 100;
+        if (Math.abs(sum - remaining) > 0.005) {
+            return { error: `The milestones add up to ${money(sum)}, but after the ${pct}% down payment (${money(deposit)}) the remaining price is ${money(remaining)}. Adjust the milestone costs so they match.` };
+        }
+        return { milestones: true, deposit };
+    }
+
+    async function applyV4Fields(agreementId, b) {
+        const sets = [], vals = [agreementId];
+        for (const k of V4_FIELDS) {
+            if (b[k] === undefined) continue;
+            let v = b[k];
+            if (v === '') v = null;
+            if (v != null && V4_NUMERIC.has(k)) v = Number(v);
+            if (v != null && !V4_NUMERIC.has(k)) v = String(v).slice(0, k.endsWith('notes') || k === 'additional_terms' || k === 'client_address' ? 4000 : 255);
+            vals.push(v); sets.push(`${k} = $${vals.length}`);
+        }
+        if (sets.length) await pool.query(`UPDATE sales_agreements SET ${sets.join(', ')} WHERE id = $1`, vals);
+    }
+
+    async function saveAgreementMilestones(agreementId, list) {
+        await pool.query('DELETE FROM agreement_milestones WHERE agreement_id=$1', [agreementId]);
+        for (const [i, m] of (list || []).entries()) {
+            if (!m || !String(m.title || '').trim()) continue;
+            await pool.query(
+                `INSERT INTO agreement_milestones (agreement_id, sort_order, title, description, due_date, amount, duration_days, start_date)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+                [agreementId, i, String(m.title).slice(0, 300), m.description || null, m.due_date || null,
+                 m.amount != null && m.amount !== '' ? Number(m.amount) : null,
+                 m.duration_days ? Number(m.duration_days) : null, m.start_date || null]);
+        }
+    }
+
     app.post('/api/sales-agreements', authenticateToken, async (req, res) => {
         const b = req.body || {};
         try {
@@ -3622,7 +4051,7 @@ module.exports = function initLifecycle({
                 return res.status(400).json({
                     success: false,
                     code: 'USE_MAINTENANCE_TAB',
-                    message: 'Recurring plans are set up in the Maintenance tab — that creates the plan and its agreement together. Agreements made here would have no plan behind them.',
+                    message: 'Recurring plans are set up in the Maintenance tab. That creates the plan and its agreement together. Agreements made here would have no plan behind them.',
                 });
             }
 
@@ -3650,6 +4079,9 @@ module.exports = function initLifecycle({
             // free first month. `itemsTotal > 0` would have quietly fallen back
             // to the flat price whenever the items summed to nothing.
             const price = items.length ? itemsTotal : (Number(b.price) || 0);
+
+            const sched = checkMilestoneSchedule(b, price);
+            if (sched.error) return res.status(400).json({ success: false, message: sched.error });
 
             const ins = await pool.query(
                 `INSERT INTO sales_agreements
@@ -3680,20 +4112,23 @@ module.exports = function initLifecycle({
                      : (pricing.normalizeTaxPct(b.tax_rate) ?? pricing.DEFAULT_TAX_PCT),
                  Number(b.net_days) || 14]
             );
-            const agreement = ins.rows[0];
+            let agreement = ins.rows[0];
 
-            // Milestones defined up front. Signing turns these into the
-            // customer's project timeline — there is no separate step.
-            const milestones = Array.isArray(b.milestones) ? b.milestones : [];
-            for (const [i, m] of milestones.entries()) {
-                if (!m || !String(m.title || '').trim()) continue;
-                await pool.query(
-                    `INSERT INTO agreement_milestones (agreement_id, sort_order, title, description, due_date)
-                     VALUES ($1,$2,$3,$4,$5)`,
-                    [agreement.id, i, String(m.title).slice(0, 300),
-                     m.description || null, m.due_date || null]
-                ).catch((e) => console.warn('[SA] milestone insert:', e.message));
+            // Version 4 fields and the milestone schedule (each milestone with
+            // its cost and time period). Signing turns these into the
+            // customer's project timeline, and each one is invoiced when done.
+            await applyV4Fields(agreement.id, b);
+            if (sched.milestones) {
+                await pool.query(`UPDATE sales_agreements SET billing_model='milestones', terms_version=4 WHERE id=$1`, [agreement.id]);
+            } else {
+                // Version 4 project terms describe milestone payments, so an
+                // agreement billed the older way (made through the API with no
+                // milestone costs) keeps the version 3 text that matches it.
+                await pool.query(`UPDATE sales_agreements SET terms_version=3 WHERE id=$1`, [agreement.id]);
             }
+            await saveAgreementMilestones(agreement.id, Array.isArray(b.milestones) ? b.milestones : [])
+                .catch((e) => console.warn('[SA] milestone insert:', e.message));
+            agreement = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [agreement.id])).rows[0];
 
             for (const [i, it] of items.entries()) {
                 await pool.query(
@@ -3732,7 +4167,7 @@ module.exports = function initLifecycle({
                 message: sent
                     ? `${agreementNumber} created and sent to ${lead.name}'s portal to sign.`
                     : (lead && !lead.client_password
-                        ? `${agreementNumber} created. ${lead.name} has no portal account yet — create one and then send it.`
+                        ? `${agreementNumber} created. ${lead.name} has no portal account yet. Create one and then send it.`
                         : `${agreementNumber} created as a draft.`),
             });
         } catch (e) {
@@ -3757,7 +4192,7 @@ module.exports = function initLifecycle({
                 return res.status(409).json({
                     success: false,
                     code: 'MAINTENANCE_AGREEMENT',
-                    message: 'This agreement belongs to a maintenance plan. Edit it from the Maintenance tab — changing it here would leave the plan and the document out of step.',
+                    message: 'This agreement belongs to a maintenance plan. Edit it from the Maintenance tab. Changing it here would leave the plan and the document out of step.',
                 });
             }
 
@@ -3774,6 +4209,43 @@ module.exports = function initLifecycle({
                 });
             }
 
+            // "Completed" is earned, not typed: every milestone invoiced and
+            // every invoice paid. Completing turns the remaining timeline
+            // green and sends the survey.
+            if (b.status === 'completed' && existing.status !== 'completed') {
+                try {
+                    const out = await completeAgreement(existing.id);
+                    const fresh = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [existing.id])).rows[0];
+                    return res.json({ success: true, agreement: fresh, completed: true,
+                        message: 'Agreement completed. Remaining milestones are marked done and the customer has been sent the survey.', ...out });
+                } catch (e) {
+                    return res.status(e.status || 500).json({ success: false, code: 'NOT_READY', blockers: e.blockers || [], message: e.message });
+                }
+            }
+
+            // Money terms on a signed agreement belong to the signed document.
+            if (existing.signed_at && (b.price !== undefined || b.milestones !== undefined || b.deposit_pct !== undefined)) {
+                const changesMoney = (b.price !== undefined && Number(b.price) !== Number(existing.price))
+                    || (b.deposit_pct !== undefined && Number(b.deposit_pct) !== Number(existing.deposit_pct));
+                if (changesMoney) {
+                    return res.status(409).json({ success: false, message: 'This agreement is signed, so its price and payment schedule cannot change. Create a change order (a new agreement) instead.' });
+                }
+                delete b.milestones; delete b.items;
+            }
+
+            if (!existing.signed_at && Array.isArray(b.milestones)) {
+                const price = Array.isArray(b.items) && b.items.length
+                    ? b.items.reduce((t, it) => t + (it.amount != null ? Number(it.amount) : (Number(it.quantity) || 1) * (Number(it.unit_price) || 0)), 0)
+                    : (b.price !== undefined ? Number(b.price) || 0 : Number(existing.price) || 0);
+                const sched = checkMilestoneSchedule({ ...existing, ...b }, price);
+                if (sched.error) return res.status(400).json({ success: false, message: sched.error });
+                if (sched.milestones) {
+                    b.deposit = sched.deposit;
+                    await pool.query(`UPDATE sales_agreements SET billing_model='milestones', terms_version=4 WHERE id=$1`, [existing.id]);
+                }
+            }
+            await applyV4Fields(existing.id, b);
+
             const allowed = ['lead_id','customer_name','customer_email','service_type','package_name',
                              'project','vehicle','price','deposit','deposit_pct','require_deposit',
                              'start_date','est_completion_date','status','terms','notes','intro',
@@ -3787,7 +4259,11 @@ module.exports = function initLifecycle({
             for (const k of allowed) {
                 if (b[k] !== undefined) { vals.push(b[k] === '' ? null : b[k]); sets.push(`${k} = $${vals.length}`); }
             }
-            if (!sets.length) return res.json({ success: true, agreement: existing, message: 'Nothing to change.' });
+            if (!sets.length && !Array.isArray(b.milestones) && !Array.isArray(b.items)) {
+                const fresh0 = (await pool.query('SELECT * FROM sales_agreements WHERE id=$1', [req.params.id])).rows[0];
+                return res.json({ success: true, agreement: fresh0, message: 'Agreement updated.' });
+            }
+            if (!sets.length) { sets.push('price = price'); }
 
             vals.push(req.params.id);
             const upd = await pool.query(
@@ -3802,17 +4278,8 @@ module.exports = function initLifecycle({
             // Replace-in-full matches what the editor shows: it is the whole
             // list, not a delta.
             if (Array.isArray(b.milestones)) {
-                await pool.query('DELETE FROM agreement_milestones WHERE agreement_id=$1', [req.params.id])
-                    .catch((e) => console.warn('[SA UPDATE] clear milestones:', e.message));
-                for (const [i, m] of b.milestones.entries()) {
-                    if (!m || !String(m.title || '').trim()) continue;
-                    await pool.query(
-                        `INSERT INTO agreement_milestones (agreement_id, sort_order, title, description, due_date)
-                         VALUES ($1,$2,$3,$4,$5)`,
-                        [req.params.id, i, String(m.title).slice(0, 300),
-                         m.description || null, m.due_date || null]
-                    ).catch((e) => console.warn('[SA UPDATE] milestone insert:', e.message));
-                }
+                await saveAgreementMilestones(req.params.id, b.milestones)
+                    .catch((e) => console.warn('[SA UPDATE] milestones:', e.message));
             }
 
             if (Array.isArray(b.items)) {
@@ -3934,7 +4401,7 @@ module.exports = function initLifecycle({
                 // Nothing was removed — report that rather than claiming success.
                 return res.status(409).json({
                     success: false,
-                    message: 'That agreement could not be removed. Reload the page and try again — if it persists, something still references it.',
+                    message: 'That agreement could not be removed. Reload the page and try again. If it persists, something still references it.',
                 });
             }
             res.json({ success: true, message: `${a.agreement_number || 'Agreement'} deleted.` });
@@ -3943,7 +4410,7 @@ module.exports = function initLifecycle({
             res.status(500).json({
                 success: false,
                 message: e.code === '23503'
-                    ? 'Something still references this agreement, so it can\'t be deleted. Cancel it instead — the record is kept either way.'
+                    ? 'Something still references this agreement, so it can\'t be deleted. Cancel it instead. The record is kept either way.'
                     : 'Could not delete that agreement: ' + e.message,
             });
         }
@@ -3972,7 +4439,7 @@ module.exports = function initLifecycle({
                 success: true,
                 alreadySent: out.sent === false,
                 message: out.sent === false
-                    ? 'This agreement was already sent — they can still sign it in their portal.'
+                    ? 'This agreement was already sent. They can still sign it in their portal.'
                     : `Sent to ${a.name}'s portal. They've been emailed and texted that it's ready to sign.`,
             });
         } catch (e) {
@@ -4030,7 +4497,7 @@ module.exports = function initLifecycle({
                       ${percent != null ? `<div style="margin-top:10px;color:#15803d;font-size:13px;font-weight:700">${Number(percent)}% complete</div>` : ''}
                     </div>
                     <p style="margin:0">The full timeline is in your portal.</p>`,
-                smsText: `Diamondback Coding: update on ${proj.project_name} — ${title || 'progress update'}. Details in your portal.`,
+                smsText: `Diamondback Coding: update on ${proj.project_name}: ${title || 'progress update'}. Details in your portal.`,
                 channels: ['email', 'sms', 'portal'],
                 cta: { url: PORTAL_URL, label: 'View your timeline' },
             });
@@ -4146,8 +4613,10 @@ module.exports = function initLifecycle({
             const out = await onMilestoneCompleted({ milestoneId: req.params.id });
             res.json({
                 success: true, ...out,
-                message: out.notified
-                    ? `Milestone marked complete — the customer has been notified (${out.done}/${out.total}).`
+                message: out.invoice
+                    ? `Milestone marked complete. Invoice ${out.invoice.invoice_number} (${money(out.invoice.total_amount)}) was created and sent to the customer (${out.done}/${out.total}).`
+                    : out.notified
+                    ? `Milestone marked complete. The customer has been notified (${out.done}/${out.total}).`
                     : 'That milestone was already completed.',
             });
         } catch (e) {
@@ -4177,7 +4646,10 @@ module.exports = function initLifecycle({
                     continue;
                 }
                 p.milestones = (await pool.query(
-                    'SELECT id, title, description, status, order_index, completed_at FROM project_milestones WHERE project_id=$1 ORDER BY order_index, id',
+                    `SELECT pm.id, pm.title, pm.description, pm.status, pm.order_index, pm.completed_at, pm.due_date, pm.amount,
+                            i.invoice_number, i.status AS invoice_status, i.total_amount AS invoice_total, i.due_date AS invoice_due, i.id AS invoice_id
+                       FROM project_milestones pm LEFT JOIN invoices i ON i.id = pm.invoice_id
+                      WHERE pm.project_id=$1 ORDER BY pm.order_index, pm.id`,
                     [p.id]
                 )).rows;
                 p.updates = (await pool.query(
@@ -4222,7 +4694,7 @@ module.exports = function initLifecycle({
         await notify({
             lead, kind: 'service_request_received',
             subject: `We've got your request: ${what}`,
-            bodyHtml: `<p style="margin:0 0 12px">Thanks — we've received your service request and it's in the queue.</p>
+            bodyHtml: `<p style="margin:0 0 12px">Thanks. We've received your service request and it's in the queue.</p>
                 <table cellpadding="0" cellspacing="0" style="margin:0 0 14px;width:100%;background:#f7f8f9;border-radius:8px">
                   <tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Request</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${what}</td></tr>
                   ${proj ? `<tr><td style="padding:10px 16px;color:#7c848f;font-size:13px">Project</td><td style="padding:10px 16px;color:#0d0f12;font-size:14px">${proj}</td></tr>` : ''}
@@ -4322,7 +4794,7 @@ module.exports = function initLifecycle({
                 lead, kind: 'password_reset',
                 subject: 'About your Diamondback CRM sign-in',
                 bodyHtml: `<p style="margin:0 0 12px">Someone asked to reset a Diamondback CRM password for this address.</p>
-                    <p style="margin:0 0 12px">Your account is a <strong style="color:#0d0f12">customer portal</strong> account, not a CRM subscription — so there's no CRM password to reset.</p>
+                    <p style="margin:0 0 12px">Your account is a <strong style="color:#0d0f12">customer portal</strong> account, not a CRM subscription. So there's no CRM password to reset.</p>
                     <p style="margin:0">You can reset your customer portal password from the link below.</p>`,
                 channels: ['email'],
                 cta: { url: `${SITE_URL}/customer_portal.html`, label: 'Go to your customer portal' },
@@ -4377,7 +4849,7 @@ module.exports = function initLifecycle({
             lead, kind: 'password_reset',
             subject: 'Reset your Diamondback Coding password',
             bodyHtml: `<p style="margin:0 0 12px">Use the button below to choose a new password. The link works once and expires in ${RESET_TTL_MIN} minutes.</p>
-                <p style="margin:0 0 12px">If you didn't ask for this, you can ignore this email — your password hasn't changed.</p>
+                <p style="margin:0 0 12px">If you didn't ask for this, you can ignore this email. Your password hasn't changed.</p>
                 <p style="margin:0;color:#7c848f;font-size:12px;word-break:break-all">Or paste this into your browser:<br>${link}</p>`,
             channels: ['email'],
             cta: { url: link, label: 'Choose a new password' },
@@ -4448,7 +4920,7 @@ module.exports = function initLifecycle({
             if (await bcrypt.compare(String(newPassword), lead.client_password)) {
                 return res.status(400).json({
                     success: false,
-                    message: 'That\'s the password you already have — pick a different one.',
+                    message: 'That\'s the password you already have. Pick a different one.',
                 });
             }
 
@@ -4619,14 +5091,14 @@ module.exports = function initLifecycle({
         await notify({
             lead, kind: 'contact_confirmation',
             subject: 'We got your message',
-            bodyHtml: `<p style="margin:0 0 14px">Thanks ${first} — your message reached us and we'll come back to you within one business day.</p>
+            bodyHtml: `<p style="margin:0 0 14px">Thanks ${first}: your message reached us and we'll come back to you within one business day.</p>
                 ${rows([
                     projectType ? ['What you asked about', String(projectType).replace(/_/g, ' ')] : null,
                     lead.company ? ['Company', lead.company] : null,
                     ['Sent to', 'contact@diamondbackcoding.com'],
                 ])}
                 ${messageText ? `<p style="margin:0 0 14px;padding:14px 16px;background:#f7f8f9;border-radius:12px;font-style:italic;">"${String(messageText).slice(0, 400)}"</p>` : ''}
-                <p style="margin:0">If it's urgent, just reply to this email — it comes straight to us.</p>`,
+                <p style="margin:0">If it's urgent, just reply to this email. It comes straight to us.</p>`,
             smsText: null,
             channels: ['email'],
         });
@@ -4928,7 +5400,7 @@ module.exports = function initLifecycle({
                 while (cursor && cursor < effective && guard < 24) {
                     lines.push({
                         kind: 'notice_period',
-                        label: `${plan.label} — ${prettyDate(cursor)}`,
+                        label: `${plan.label}: ${prettyDate(cursor)}`,
                         amount: planChargeTotal(plan, settleMethod),
                         date: dateOnly(cursor),
                     });
@@ -4991,7 +5463,7 @@ module.exports = function initLifecycle({
                 while (cursor < notice && guard < 12) {
                     lines.push({
                         kind: 'notice_period',
-                        label: `Diamondback CRM — ${prettyDate(cursor)}`,
+                        label: `Diamondback CRM: ${prettyDate(cursor)}`,
                         amount: Number(sub.monthly_total || 0),
                         date: dateOnly(cursor),
                     });
@@ -5080,7 +5552,7 @@ module.exports = function initLifecycle({
                 'SELECT * FROM crm_subscriptions WHERE id=$1 AND lead_id=$2', [id, leadId]
             )).rows[0];
             if (!sub) throw new Error('Subscription not found');
-            label = sub.package_name ? `Diamondback CRM — ${sub.package_name}` : 'Diamondback CRM';
+            label = sub.package_name ? `Diamondback CRM: ${sub.package_name}` : 'Diamondback CRM';
             amount = Number(sub.monthly_total || 0); subId = sub.id;
         }
 
@@ -5110,7 +5582,7 @@ module.exports = function initLifecycle({
                  maintenance_plan_id, subscription_id, created_at, updated_at)
              VALUES ($1,$2,$3,$4,'reinstatement',$5,$6,'sent','reinstatement',$7,$8,$9,$10,NOW(),NOW())
              RETURNING *`,
-            [number, leadId, lead.name, lead.email, `Reinstatement — ${label}`, amount,
+            [number, leadId, lead.name, lead.email, `Reinstatement: ${label}`, amount,
              `Reinstating ${label} at ${money(amount)} ${cadence}, cancelling the cancellation currently in progress.`,
              `By signing you reinstate ${label} at ${money(amount)} ${cadence}. The cancellation currently scheduled is withdrawn and billing continues as before, charged automatically to the payment method on your account. ` +
              `You may cancel again at any time with ${CANCELLATION_NOTICE_DAYS} days' notice, subject to settling anything outstanding at that point.`,
@@ -5138,7 +5610,7 @@ module.exports = function initLifecycle({
                 agreementId: out.agreement.id,
                 agreementNumber: out.agreement.agreement_number,
                 message: out.reused
-                    ? 'Your reinstatement document is already waiting in Docs — sign it to restart the plan.'
+                    ? 'Your reinstatement document is already waiting in Docs. Sign it to restart the plan.'
                     : 'Sign the reinstatement document to restart your plan. It\'s in your Docs section too.',
             });
         } catch (e) {
@@ -5227,7 +5699,7 @@ module.exports = function initLifecycle({
         await adminNotify({
             kind: 'plan_reinstated',
             title: `${lead.name} reinstated ${agreement.package_name || 'a plan'}`,
-            body: `Signed ${agreement.agreement_number} — cancellation withdrawn`,
+            body: `Signed ${agreement.agreement_number}: cancellation withdrawn`,
             leadId, entityType: 'agreement', entityId: agreement.id,
             severity: 'success', onceKey: `reinstated_signed:${agreement.id}`,
         });
@@ -5324,23 +5796,23 @@ module.exports = function initLifecycle({
             )).rows;
 
             const problems = [];
-            if (!lead.has_portal) problems.push('This customer has no portal password — they cannot sign in at all.');
+            if (!lead.has_portal) problems.push('This customer has no portal password. They cannot sign in at all.');
             if (dupes.length > 1) {
                 problems.push(`There are ${dupes.length} lead rows with this email (ids ${dupes.map((d) => d.id).join(', ')}). ` +
                     'The portal signs in as one of them, so anything attached to another row is invisible to the customer.');
             }
             if (orphans.length) {
-                problems.push(`${orphans.length} agreement(s) for this email are attached to no customer, or to a different one — ` +
+                problems.push(`${orphans.length} agreement(s) for this email are attached to no customer, or to a different one ` +
                     'those will never appear in this customer\'s portal.');
             }
             for (const a of agreements) {
                 if (a.has_signature && !a.signed_at) {
-                    problems.push(`Agreement ${a.agreement_number} has a signature but its row was never marked signed — run migration 006.`);
+                    problems.push(`Agreement ${a.agreement_number} has a signature but its row was never marked signed. Run migration 006.`);
                 }
             }
             for (const p of plans) {
                 if (p.signed_at && p.status === 'pending_signature') {
-                    problems.push(`Plan "${p.label}" is signed but still reads pending_signature — run migration 006.`);
+                    problems.push(`Plan "${p.label}" is signed but still reads pending_signature. Run migration 006.`);
                 }
             }
 
@@ -5350,7 +5822,7 @@ module.exports = function initLifecycle({
                 problems,
                 summary: problems.length
                     ? `${problems.length} issue(s) found.`
-                    : 'Nothing wrong found — the customer portal should show exactly what is listed here.',
+                    : 'Nothing wrong found. The customer portal should show exactly what is listed here.',
             });
         } catch (e) {
             console.error('[DIAGNOSE]', e.code, e.message);
@@ -5403,10 +5875,10 @@ module.exports = function initLifecycle({
                 migrationsTracked,
                 migrations,
                 advice: allMissing.length === 0
-                    ? 'Schema is complete. If a tab still fails, the error is not a missing table — check the service logs.'
+                    ? 'Schema is complete. If a tab still fails, the error is not a missing table. Check the service logs.'
                     : (migrationsTracked
                         ? 'Migrations ran but some tables are still missing. Check the service logs for [DB] Migration failure lines.'
-                        : 'Migrations have never been applied on this database. Restart the service — they now run automatically at boot.'),
+                        : 'Migrations have never been applied on this database. Restart the service. They now run automatically at boot.'),
             });
         } catch (e) {
             console.error('[SCHEMA CHECK]', e.code, e.message);
@@ -5861,7 +6333,7 @@ module.exports = function initLifecycle({
         })).concat(crm.map((c) => ({
             kind: 'crm',
             id: c.id,
-            label: c.package_name ? ('Diamondback CRM \u2014 ' + c.package_name) : 'Diamondback CRM',
+            label: c.package_name ? ('Diamondback CRM: ' + c.package_name) : 'Diamondback CRM',
             description: c.user_count
                 ? `${c.user_count} user${Number(c.user_count) === 1 ? '' : 's'} at ${money(c.price_per_user)} each`
                 : null,
@@ -6051,7 +6523,7 @@ module.exports = function initLifecycle({
                 if (!sub.stripe_subscription_id) {
                     return res.status(400).json({
                         success: false,
-                        message: "This subscription isn't linked to Stripe yet \u2014 contact us and we'll update it for you.",
+                        message: "This subscription isn't linked to Stripe yet. Contact us and we'll update it for you.",
                     });
                 }
                 if (!stripe) {
@@ -6173,7 +6645,7 @@ module.exports = function initLifecycle({
                 subject: 'Your Diamondback CRM subscription is scheduled to end',
                 bodyHtml: `<p style="margin:0 0 12px">We've received your cancellation request for <strong style="color:#0d0f12">${sub.package_name || 'Diamondback CRM'}</strong>.</p>
                     <p style="margin:0 0 12px">You keep full CRM access until <strong style="color:#15803d">${prettyDate(effective)}</strong>, and you won't be billed after that.</p>
-                    <p style="margin:0 0 12px">Your customer portal is unaffected \u2014 invoices, receipts and messages stay exactly where they are.</p>
+                    <p style="margin:0 0 12px">Your customer portal is unaffected. Invoices, receipts and messages stay exactly where they are.</p>
                     <p style="margin:0">Changed your mind? You can reinstate from your portal any time before that date.</p>`,
                 smsText: `Diamondback Coding: your Diamondback CRM subscription ends ${prettyDate(effective)}. Your customer portal is unaffected. Reinstate anytime before then.`,
                 channels: ['email', 'sms', 'portal'],
@@ -6213,7 +6685,7 @@ module.exports = function initLifecycle({
                 requiresSignature: true,
                 agreementId: doc.agreement.id,
                 agreementNumber: doc.agreement.agreement_number,
-                message: 'Almost there — sign the reinstatement document to restart your subscription. It\'s in your Docs.',
+                message: 'Almost there. Sign the reinstatement document to restart your subscription. It\'s in your Docs.',
             });
                     } catch (e) {
             res.status(500).json({ success: false, message: e.message });
@@ -6342,7 +6814,7 @@ module.exports = function initLifecycle({
                 requiresSignature: true,
                 agreementId: out.agreement.id,
                 agreementNumber: out.agreement.agreement_number,
-                message: 'Almost there — sign the reinstatement document to restart your plan. It\'s in your Docs.',
+                message: 'Almost there. Sign the reinstatement document to restart your plan. It\'s in your Docs.',
             });
         } catch (e) {
             res.status(400).json({ success: false, message: e.message });
@@ -6436,7 +6908,7 @@ module.exports = function initLifecycle({
                         success: true,
                         partial: true,
                         kind: 'sla',
-                        message: 'Signed. A couple of follow-up steps are still finishing — we\'ve been notified and nothing else is needed from you.',
+                        message: 'Signed. A couple of follow-up steps are still finishing. We\'ve been notified and nothing else is needed from you.',
                         invoice: null,
                         assignedAdmin: null,
                     });
@@ -6462,7 +6934,7 @@ module.exports = function initLifecycle({
                     success: true,
                     alreadySigned: true,
                     kind: out.kind || 'sla',
-                    message: 'This agreement is already signed — your copy is in Docs.',
+                    message: 'This agreement is already signed. Your copy is in Docs.',
                     invoice: null, assignedAdmin: null,
                 });
             }
@@ -6473,7 +6945,7 @@ module.exports = function initLifecycle({
             if (out.kind === 'reinstatement') {
                 return res.json({
                     success: true, kind: 'reinstatement',
-                    message: 'Signed — your plan is reinstated and the cancellation is withdrawn.',
+                    message: 'Signed. Your plan is reinstated and the cancellation is withdrawn.',
                     invoice: null, assignedAdmin: null,
                 });
             }
@@ -6497,8 +6969,8 @@ module.exports = function initLifecycle({
                 planId: out.plan ? out.plan.id : null,
                 message: isMaintenance
                     ? (out.active
-                        ? 'Signed — your plan is active. You can see it under Plans.'
-                        : 'Signed. Add a payment method now to start the plan — it is not running until you do.')
+                        ? 'Signed. Your plan is active. You can see it under Plans.'
+                        : 'Signed. Add a payment method now to start the plan. It is not running until you do.')
                     : 'Signed. Your project timeline and invoice are in your portal.',
                 invoice: out.invoice ? {
                     number: out.invoice.invoice_number,
@@ -6787,7 +7259,7 @@ module.exports = function initLifecycle({
                     if (!p.last4) return 'No payment method';
                     if (!p.current_period_paid_at
                         && lateFees.isPastDue(p.next_charge_date)) return 'Past due';
-                    if (!Number(p.charges_completed || 0)) return 'Ready — not yet charged';
+                    if (!Number(p.charges_completed || 0)) return 'Ready. Not yet charged';
                     if (!p.current_period_paid_at) return 'This period unpaid';
                     return 'Paid up';
                 })(),
@@ -6873,7 +7345,7 @@ module.exports = function initLifecycle({
                 monthly_maintenance: 'Monthly Maintenance',
                 brevo_maintenance: 'Brevo Maintenance',
                 database_maintenance: 'Database Maintenance',
-                domain_renewal: itemReference ? `Domain Renewal — ${itemReference}` : 'Domain Renewal',
+                domain_renewal: itemReference ? `Domain Renewal: ${itemReference}` : 'Domain Renewal',
                 hosting: 'Hosting',
             };
 
@@ -7125,7 +7597,7 @@ module.exports = function initLifecycle({
                     needsResign: true,
                     message: `${plan.label} is signed at ${money(planChargeTotal(plan))}`
                            + `${dayChanged ? `, charged on day ${plan.billing_day}` : ''}. `
-                           + `This is sent as a separate PRICE CHANGE AGREEMENT — the plan `
+                           + `This is sent as a separate PRICE CHANGE AGREEMENT. The plan `
                            + `and the original agreement stay exactly as they are, and billing `
                            + `continues at ${money(planChargeTotal(plan))} until the customer signs it. `
                            + `The new price takes effect from their next charge after signing. Confirm to send it.`,
@@ -7257,7 +7729,7 @@ module.exports = function initLifecycle({
                     add('customer_name', lead.name || null);
                     add('customer_email', lead.email || null);
                     add('service_type', upd.plan_type);
-                    add('package_name', `${upd.label} — price change`);
+                    add('package_name', `${upd.label}: price change`);
                     add('price', proposed);
                     add('status', 'sent');
                     add('agreement_kind', 'price_change');
@@ -7276,7 +7748,7 @@ module.exports = function initLifecycle({
                     add('terms',
                         `PRICE CHANGE. Your ${upd.label} plan currently costs ${money(current)} per `
                       + `${unit}. From ${prettyDate(effectiveFrom) || 'your next charge'} it will be `
-                      + `${money(proposed)} per ${unit} — ${direction === 'increase' ? 'an increase' : 'a decrease'} `
+                      + `${money(proposed)} per ${unit}: ${direction === 'increase' ? 'an increase' : 'a decrease'} `
                       + `of ${money(Math.abs(proposed - current))} per ${unit}.\n\n`
                       + `NOTHING ELSE CHANGES. This is not a new plan and not a replacement `
                       + `agreement. Your existing plan, its start date, what it covers, its `
@@ -7284,7 +7756,7 @@ module.exports = function initLifecycle({
                       + `unchanged. Only the amount changes.\n\n`
                       + `YOU KEEP PAYING THE OLD PRICE UNTIL YOU SIGN. We will continue to charge `
                       + `${money(current)} per ${unit} until this is signed. If you do not sign it, `
-                      + `your plan simply carries on at ${money(current)} per ${unit} — you are not `
+                      + `your plan simply carries on at ${money(current)} per ${unit}: you are not `
                       + `cancelled and nothing is interrupted.\n\n`
                       + `By signing you authorize the automatic payment amount to change to `
                       + `${money(proposed)} per ${unit} from ${prettyDate(effectiveFrom) || 'your next charge'}, `
@@ -7377,7 +7849,7 @@ module.exports = function initLifecycle({
                     'SELECT id,name,email,phone FROM leads WHERE id=$1', [plan.lead_id])).rows[0];
                 await notify({
                     lead, kind: 'maintenance_agreement',
-                    subject: `${upd.label} — updated, please review and sign`,
+                    subject: `Please review and sign the updated ${upd.label}`,
                     bodyHtml: `<p style="margin:0 0 12px">We've updated your <strong style="color:#0d0f12">${upd.label}</strong> plan to ${money(planChargeTotal(upd))} per ${intervalUnit(upd)}.</p>
                                <p style="margin:0 0 12px">Because the price has changed, the updated agreement is waiting for your signature in your portal.</p>
                                <p style="margin:0">Billing is paused until you sign, and nothing is charged in the meantime.</p>`,
@@ -7529,7 +8001,7 @@ module.exports = function initLifecycle({
                 missing,
                 message: missing.length === 0
                     ? 'sales_agreements has every required column.'
-                    : `${missing.length} column(s) missing from sales_agreements — signing and SLA deletion will fail until this is repaired.`,
+                    : `${missing.length} column(s) missing from sales_agreements. Signing and SLA deletion will fail until this is repaired.`,
             });
         } catch (e) {
             res.status(500).json({ success: false, message: e.message });
@@ -7548,7 +8020,7 @@ module.exports = function initLifecycle({
                     ? (report.added.length
                         ? `Repaired. Added ${report.added.length} column(s): ${report.added.join(', ')}. ` +
                           `${report.reconciled} agreement(s) reconciled, ${report.claimsReleased} stuck signing claim(s) released.`
-                        : 'Nothing needed repairing — the schema is already correct.')
+                        : 'Nothing needed repairing. The schema is already correct.')
                     : `Repaired with ${report.errors.length} problem(s): ${report.errors.join('; ')}`,
             });
         } catch (e) {
@@ -7653,6 +8125,13 @@ module.exports = function initLifecycle({
         onAgreementSigned,
         onMilestoneCompleted,
         onProjectCompleted,
+        billMilestone,
+        completeAgreement,
+        completionBlockers,
+        maybeAutoComplete,
+        assessAgreementLateCharges,
+        autoCompleteReady,
+        scheduleFor,
         onPaymentReceived,
         // money
         createInvoice,

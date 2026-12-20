@@ -192,7 +192,7 @@
           "name": "What is actually included in my monthly plan?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hosting, security, backups, uptime monitoring and support are in every plan, along with whatever that tier lists. The build itself is a one-off project fee quoted up front. The monthly covers keeping it running and improving."
+            "text": "Hosting, security updates, backups, uptime monitoring and ongoing support are in every plan, along with whatever that tier lists. The build itself is a separate one-off project fee, paid in milestones. The monthly plan covers keeping the site running and improving after launch."
           }
         },
         {
@@ -209,6 +209,22 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "There is a one-off build fee rather than a setup fee, and it depends on how many pages and features you need. Most small business sites land between $4,000 and $9,000. We quote it before you commit to anything."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I pay for the build?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A 30% down payment when you sign, then one payment per project milestone as each one is approved. Every invoice is due within 14 days and goes to your email and your customer portal. There is no big payment held back for the end."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens after launch? Do I have to buy a monthly plan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Every build includes 90 days of bug fixes after launch. After that you can add a monthly plan for hosting, updates, backups, changes and support, or host the site yourself and call us when you need something. If you host it yourself, the hosting and any paid services, like a theme license or email service, are billed to you directly."
           }
         },
         {
@@ -232,7 +248,7 @@
           "name": "When does billing start?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The monthly starts the day your site goes live, not the day you sign. You are not paying for a platform while we are still building it."
+            "text": "The monthly plan, if you choose one, starts the day your site goes live, not the day you sign. During the build you only pay the down payment and the milestone invoices."
           }
         },
         {
@@ -1435,6 +1451,22 @@ footer { background: var(--surface); color: #fff; padding-bottom: 150px; margin-
   .foot-legal { order: 2; }
   .foot-social { order: 3; }
   .foot-bottom { position: relative; }
+}
+/* Footer bottom row: copyright left, logo centered, links and social right.
+   A three column grid keeps the logo in its own column so the links can never
+   slide under it, however many legal links there are. */
+@media (min-width: 1000px) {
+  .foot-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 40px; }
+  .foot-bottom > p { grid-column: 1; grid-row: 1; margin: 0; }
+  .foot-mark { grid-column: 2; grid-row: 1; position: static; left: auto; transform: none; }
+  .foot-legal { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; margin-right: 216px; gap: 8px 20px; }
+  .foot-social { grid-column: 3; grid-row: 1; justify-self: end; }
+}
+/* Medium desktops: the legal links get their own centered row under the
+   copyright, logo and social icons instead of stacking into a tall column. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .foot-bottom { row-gap: 18px; }
+  .foot-legal { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; margin: 0; gap: 8px 26px; }
 }
 
 .foot-pay { padding: 0 0 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -4349,6 +4381,33 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
     </div>
 </section>
 
+<!-- ═══════════════ HOW PAYMENT WORKS ═══════════════ -->
+<section class="band band--paper2" id="how-payment-works">
+    <div class="wrap">
+        <div class="pr-3-head">
+            <h2>How paying for a build works</h2>
+            <p>The build is a one-off project fee, quoted in writing before you sign. You pay as the work is delivered, and nothing is held back as a lump sum at the end.</p>
+        </div>
+        <ol class="pay-steps">
+            <li><b>30%</b><h3>Down payment</h3><p>Due when you sign the agreement. It books your place in the schedule and work starts once it is paid.</p></li>
+            <li><b>Milestones</b><h3>Pay as it is delivered</h3><p>The rest is split across the project milestones, each with its own price and target date. When a milestone is approved, its invoice goes to your email and your portal, due within 14 days.</p></li>
+            <li><b>90 days</b><h3>Support after launch</h3><p>Every build includes 90 days of bug fixes after launch at no charge. If something we built does not work the way the agreement says, we fix it.</p></li>
+            <li><b>Optional</b><h3>A monthly plan, if you want one</h3><p>Hosting, security updates, backups, monitoring, content changes and ongoing support come with the monthly plans. They are a separate subscription you can add at any time.</p></li>
+        </ol>
+        <p class="pay-note">Sales tax is shown on every invoice. Debit cards and bank payments have no fee; credit cards add a processing fee that is shown before you pay. Your agreement lists the milestones, dates and amounts, and the late charge if an invoice goes unpaid past its due date.</p>
+    </div>
+</section>
+<style>
+.pay-steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;counter-reset:pay}
+.pay-steps li{background:var(--paper);border:1px solid var(--line-l,#e6e1d6);border-radius:14px;padding:22px 20px 20px;position:relative}
+.pay-steps b{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink);background:var(--gold,#F4C87E);border-radius:999px;padding:5px 12px;margin-bottom:14px}
+.pay-steps h3{font-size:18px;line-height:1.25;margin:0 0 8px}
+.pay-steps p{margin:0;font-size:15px;line-height:1.6;color:var(--muted,#5c5a55)}
+.pay-note{margin:22px 0 0;font-size:14px;line-height:1.6;color:var(--muted,#5c5a55);max-width:80ch}
+@media (max-width:960px){.pay-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.pay-steps{grid-template-columns:1fr}}
+</style>
+
 <!-- ═══════════════ FAQ ═══════════════ -->
 <section class="band band--paper">
     <div class="wrap pfaq">
@@ -4357,7 +4416,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
         <div data-faq>
             <div class="faq-item open">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>What is actually included in my monthly plan?</button>
-                <div class="faq-panel"><div class="faq-panel-in">Hosting, security, backups, uptime monitoring and support are in every plan, along with whatever that tier lists. The build itself is a one-off project fee quoted up front. The monthly covers keeping it running and improving.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">Hosting, security updates, backups, uptime monitoring and ongoing support are in every plan, along with whatever that tier lists. The build itself is a separate one-off project fee, paid in milestones. The monthly plan covers keeping the site running and improving after launch.</div></div>
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>What is the difference between the four plans?</button>
@@ -4366,6 +4425,14 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>Is there a setup fee?</button>
                 <div class="faq-panel"><div class="faq-panel-in">There is a one-off build fee rather than a setup fee, and it depends on how many pages and features you need. Most small business sites land between $4,000 and $9,000. We quote it before you commit to anything.</div></div>
+            </div>
+            <div class="faq-item">
+                <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>How do I pay for the build?</button>
+                <div class="faq-panel"><div class="faq-panel-in">A 30% down payment when you sign, then one payment per project milestone as each one is approved. Every invoice is due within 14 days and goes to your email and your customer portal. There is no big payment held back for the end.</div></div>
+            </div>
+            <div class="faq-item">
+                <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>What happens after launch? Do I have to buy a monthly plan?</button>
+                <div class="faq-panel"><div class="faq-panel-in">No. Every build includes 90 days of bug fixes after launch. After that you can add a monthly plan for hosting, updates, backups, changes and support, or host the site yourself and call us when you need something. If you host it yourself, the hosting and any paid services, like a theme license or email service, are billed to you directly.</div></div>
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>How long am I committed for?</button>
@@ -4377,7 +4444,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>When does billing start?</button>
-                <div class="faq-panel"><div class="faq-panel-in">The monthly starts the day your site goes live, not the day you sign. You are not paying for a platform while we are still building it.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">The monthly plan, if you choose one, starts the day your site goes live, not the day you sign. During the build you only pay the down payment and the milestone invoices.</div></div>
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>Do you work with businesses outside Austin?</button>
@@ -4555,8 +4622,8 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                         <label for="clientStatus">Are you currently a Diamondback Coding client?</label>
                         <select id="clientStatus" name="clientStatus">
                             <option value="">Please select</option>
-                            <option>No &mdash; new here</option>
-                            <option>Yes &mdash; current client</option>
+                            <option>No, new here</option>
+                            <option>Yes, current client</option>
                         </select>
                     </div>
                 </div>
@@ -7050,4 +7117,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

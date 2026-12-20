@@ -224,7 +224,7 @@
           "name": "Can I update the site myself after launch?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. You get an editor for text, photos and pages, and we walk you through it before handover. If you would rather stay focused on your business, our maintenance plans cover content changes for you."
+            "text": "Yes. You get an editor for text, photos and pages, and we walk you through it before handover. If you would rather stay focused on your business, an optional maintenance plan covers content changes for you."
           }
         },
         {
@@ -232,7 +232,7 @@
           "name": "How much does a website cost for a San Marcos business?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Most small business sites we build in San Marcos land between $4,000 and $9,000 as a one-off build fee, with a monthly plan for hosting, security and support. Online stores and custom CRMs are quoted per project, and we give you the number before you commit to anything."
+            "text": "Most small business sites we build in San Marcos land between $4,000 and $9,000 as a one-off build fee, paid as a 30% down payment and then milestone by milestone as the work is approved. A monthly plan for hosting, security and support is optional after launch. Online stores and custom CRMs are quoted per project, and we give you the number before you commit to anything."
           }
         },
         {
@@ -240,7 +240,7 @@
           "name": "Do you handle hosting and support?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "We do. Hosting, backups, security patches and updates are covered under our maintenance plans, and support requests typically get a reply the same business day."
+            "text": "Yes. Every build includes 90 days of bug fixes after launch. After that, an optional monthly plan covers hosting, backups, security patches, updates and support, and support requests typically get a reply the same business day. If you would rather host it yourself, we can set that up in your name."
           }
         }
       ]
@@ -1429,6 +1429,22 @@ footer { background: var(--surface); color: #fff; padding-bottom: 150px; margin-
   .foot-legal { order: 2; }
   .foot-social { order: 3; }
   .foot-bottom { position: relative; }
+}
+/* Footer bottom row: copyright left, logo centered, links and social right.
+   A three column grid keeps the logo in its own column so the links can never
+   slide under it, however many legal links there are. */
+@media (min-width: 1000px) {
+  .foot-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 40px; }
+  .foot-bottom > p { grid-column: 1; grid-row: 1; margin: 0; }
+  .foot-mark { grid-column: 2; grid-row: 1; position: static; left: auto; transform: none; }
+  .foot-legal { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; margin-right: 216px; gap: 8px 20px; }
+  .foot-social { grid-column: 3; grid-row: 1; justify-self: end; }
+}
+/* Medium desktops: the legal links get their own centered row under the
+   copyright, logo and social icons instead of stacking into a tall column. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .foot-bottom { row-gap: 18px; }
+  .foot-legal { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; margin: 0; gap: 8px 26px; }
 }
 
 .foot-pay { padding: 0 0 26px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -4075,15 +4091,15 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>Can I update the site myself after launch?</button>
-                <div class="faq-panel"><div class="faq-panel-in">Yes. You get an editor for text, photos and pages, and we walk you through it before handover. If you would rather stay focused on your business, our maintenance plans cover content changes for you.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">Yes. You get an editor for text, photos and pages, and we walk you through it before handover. If you would rather stay focused on your business, an optional maintenance plan covers content changes for you.</div></div>
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>How much does a website cost for a San Marcos business?</button>
-                <div class="faq-panel"><div class="faq-panel-in">Most small business sites we build in San Marcos land between $4,000 and $9,000 as a one-off build fee, with a monthly plan for hosting, security and support. Online stores and custom CRMs are quoted per project, and we give you the number before you commit to anything.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">Most small business sites we build in San Marcos land between $4,000 and $9,000 as a one-off build fee, paid as a 30% down payment and then milestone by milestone as the work is approved. A monthly plan for hosting, security and support is optional after launch. Online stores and custom CRMs are quoted per project, and we give you the number before you commit to anything.</div></div>
             </div>
             <div class="faq-item">
                 <button type="button" class="faq-btn"><span class="faq-ico" aria-hidden="true"></span>Do you handle hosting and support?</button>
-                <div class="faq-panel"><div class="faq-panel-in">We do. Hosting, backups, security patches and updates are covered under our maintenance plans, and support requests typically get a reply the same business day.</div></div>
+                <div class="faq-panel"><div class="faq-panel-in">Yes. Every build includes 90 days of bug fixes after launch. After that, an optional monthly plan covers hosting, backups, security patches, updates and support, and support requests typically get a reply the same business day. If you would rather host it yourself, we can set that up in your name.</div></div>
             </div>
         </div>
     </div>
@@ -4257,8 +4273,8 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                         <label for="clientStatus">Are you currently a Diamondback Coding client?</label>
                         <select id="clientStatus" name="clientStatus">
                             <option value="">Please select</option>
-                            <option>No &mdash; new here</option>
-                            <option>Yes &mdash; current client</option>
+                            <option>No, new here</option>
+                            <option>Yes, current client</option>
                         </select>
                     </div>
                 </div>
@@ -6760,4 +6776,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

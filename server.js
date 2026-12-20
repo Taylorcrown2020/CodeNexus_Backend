@@ -895,6 +895,11 @@ const appointmentsMod = require('./diamondback-appointments.js')({ app, pool, au
 // module reaches them through this global, since it is mounted further down.
 const surveysMod = require('./diamondback-surveys.js')({ app, pool, authenticateToken, sendEmail: (o) => sendDirectEmail(o), emailDesign, BASE_URL });
 global.__dbSurveys = surveysMod;
+// Autopilot: lead follow-ups, client journey emails and the yearly marketing
+// calendar, sent without anyone pressing a button (see diamondback-autopilot.js).
+const autopilot = require('./diamondback-autopilot.js')({ app, pool, authenticateToken,
+    sendTrackedEmail: (o) => sendTrackedEmail(o), sendDirectEmail: (o) => sendDirectEmail(o),
+    marketing: require('./diamondback-marketing.js'), BASE_URL, SCHEDULING_URL });
 
 // Test database connection
 pool.connect((err, client, release) => {

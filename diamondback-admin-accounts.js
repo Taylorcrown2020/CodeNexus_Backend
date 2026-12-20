@@ -641,7 +641,7 @@ module.exports = function initAdminAccounts({
     // ======================================================================
     app.get('/api/admin/revenue-forecast', authenticateToken, async (req, res) => {
         try {
-            const pricing = require('./.vscode/public/diamondback-pricing.js');
+            const pricing = require('./diamondback-pricing.js');
             const months = Math.min(24, Math.max(1, Number((req.query || {}).months) || 12));
 
             const rows = await safe(

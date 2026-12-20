@@ -4584,6 +4584,10 @@ body.ed .msg-empty{ color:var(--ed-muted) !important; font-family:var(--ed-serif
 #contentArea .apl-step-b select{ width:auto !important; min-width:240px; max-width:360px; }
 #contentArea .apl-step-b input[type=number], #contentArea .apl-li input[type=number], #contentArea .apl-grid input[type=number]{ width:76px !important; display:inline-block; }
 #contentArea .apl-li span input[type=number]{ margin-right:6px; }
+.apl-save-state{ font-size:13px; font-weight:600; padding:6px 12px; border-radius:999px; background:var(--ed-paper-2,rgba(127,127,127,.08)); color:var(--ed-ink-2,#555); }
+.apl-save-state[data-kind=ok]{ background:rgba(21,128,61,.1); color:#15803d; }
+.apl-save-state[data-kind=busy]{ background:rgba(180,120,20,.1); color:#8a5a00; }
+.apl-save-state[data-kind=bad]{ background:rgba(180,35,24,.1); color:#b42318; }
 </style>
 
 <script src="assets/db-dialogs.js"></script>
@@ -22581,10 +22585,10 @@ async function renderAutopilot(content) {
     content = content || document.getElementById('contentArea');
     content.innerHTML = '<div class="apl"><p class="apl-dim">Loading autopilot…</p></div>';
     try {
-        const r = await fetch(`${API_URL}/api/autopilot`, { headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
+        const r = await fetch(`${API_URL}/api/autopilot`, { cache: 'no-store', headers: { 'Authorization': `Bearer ${getAuthToken()}` } });
         const d = await r.json();
         if (!d.success) throw new Error(d.message || 'Could not load autopilot');
-        APL = d;
+        APL = d; APL.updatedAt = d.updatedAt;
     } catch (e) { content.innerHTML = `<div class="apl"><div class="sa-check sa-check--bad">${aplEsc(e.message)}</div></div>`; return; }
     aplDraw(content);
 }
@@ -22637,6 +22641,7 @@ function aplDraw(content) {
       <div class="apl-actions">
         <button class="btn btn-secondary" onclick="aplDryRun()">Preview who would get an email today</button>
         <button class="btn btn-secondary" onclick="aplRunNow()">Run now</button>
+        <span class="apl-save-state" id="aplState" role="status" aria-live="polite">${APL.updatedAt ? 'All changes saved' : 'Changes save automatically'}</span>
         <span class="apl-dim">${lastRun ? `Last run ${aplWhen(lastRun.started_at)}: ${lastRun.sent} sent${lastRun.failed ? `, ${lastRun.failed} failed` : ''}.` : 'It checks every 10 minutes.'} ${APL.now.inWindow ? 'Inside the send window now.' : 'Outside the send window now.'}</span>
       </div>
 
@@ -22651,7 +22656,7 @@ function aplDraw(content) {
                 <span>after <input type="number" min="1" max="365" value="${x.days}" onchange="APL.settings.followups.steps[${i}].days=+this.value"> days</span>
               </div>
               <button class="apl-link" onclick="aplPreview(APL.settings.followups.steps[${i}].template)">Preview</button>
-              <button class="apl-x" title="Remove step" onclick="APL.settings.followups.steps.splice(${i},1);aplDraw()">&times;</button>
+              <button class="apl-x" title="Remove step" onclick="APL.settings.followups.steps.splice(${i},1);aplDraw();aplAutoSave()">&times;</button>
             </li>`).join('')}
           <li class="apl-step apl-step--repeat"><div class="apl-step-n">&#8635;</div><div class="apl-step-b">
               <select onchange="APL.settings.followups.repeatTemplate=this.value">${aplTplOptions(F.repeatTemplate, ['Follow-up sequence', 'Outreach', 'Promotions'])}</select>
@@ -22659,8 +22664,8 @@ function aplDraw(content) {
               <button class="apl-link" onclick="aplPreview(APL.settings.followups.repeatTemplate)">Preview</button></li>
         </ol>
         <div class="apl-row">
-          <button class="btn btn-secondary" onclick="APL.settings.followups.steps.push({template:'followup3',days:14});aplDraw()">+ Add step</button>
-          <label class="apl-chk"><input type="checkbox" ${F.initialForImported ? 'checked' : ''} onchange="APL.settings.followups.initialForImported=this.checked;aplDraw()"> Send the introduction to leads you add or import</label>
+          <button class="btn btn-secondary" onclick="APL.settings.followups.steps.push({template:'followup3',days:14});aplDraw();aplAutoSave()">+ Add step</button>
+          <label class="apl-chk"><input type="checkbox" ${F.initialForImported ? 'checked' : ''} onchange="APL.settings.followups.initialForImported=this.checked;aplDraw();aplAutoSave()"> Send the introduction to leads you add or import</label>
           <label class="apl-chk"><input type="checkbox" ${F.includeExisting ? 'checked' : ''} onchange="APL.settings.followups.includeExisting=this.checked"> Include leads already in the CRM, not only new ones</label>
         </div>
         <div class="apl-rules">
@@ -22715,7 +22720,7 @@ function aplDraw(content) {
         </div>
       </section>
 
-      <div class="apl-save"><button class="btn btn-primary" onclick="aplSave()">Save changes</button><span class="apl-dim">Switches save right away. Use this for the sequence, calendar and sending settings.</span></div>
+      <div class="apl-save"><span class="apl-save-state" id="aplState2" role="status">Every change on this page saves automatically.</span><button class="btn btn-secondary" onclick="aplSave()">Save now</button></div>
 
       <section class="apl-sec">
         <div class="apl-sec-h"><h3>Recent activity</h3></div>
@@ -22726,6 +22731,13 @@ function aplDraw(content) {
       </section>
     </div>`;
 }
+
+document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('.apl') || t.closest('.apl-switches')) return;
+    aplAutoSave();
+});
+window.addEventListener('beforeunload', (e) => { if (_aplTimer && document.getElementById('aplState') && document.getElementById('aplState').dataset.kind === 'busy') { e.preventDefault(); e.returnValue = ''; } });
 
 function aplSetDate(i, v) {
     if (!v) return;
@@ -22746,10 +22758,46 @@ function aplCollectSending() {
 }
 
 async function aplPut(settings) {
-    const r = await fetch(`${API_URL}/api/autopilot`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthToken()}` }, body: JSON.stringify({ settings }) });
-    const d = await r.json();
-    if (!d.success) throw new Error(d.message || 'Could not save');
+    let r, text = '';
+    try {
+        r = await fetch(`${API_URL}/api/autopilot`, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthToken()}` }, body: JSON.stringify({ settings }) });
+        text = await r.text();
+    } catch (e) { throw new Error('Could not reach the server. Check your connection and try again.'); }
+    let d = null; try { d = JSON.parse(text); } catch (_) {}
+    if (!d) throw new Error(r.status === 404 ? 'The server does not have the Autopilot update yet. Push server.js and diamondback-autopilot.js, wait for Render to finish deploying, then reload.'
+        : `The server answered with an error (${r.status}). If you just pushed, wait for Render to finish deploying and try again.`);
+    if (r.status === 401 || r.status === 403) throw new Error('Your session has expired. Sign in again, then make the change.');
+    if (!d.success) throw new Error(d.message || `Could not save (error ${r.status}).`);
+    APL.updatedAt = d.updatedAt || new Date().toISOString();
     return d.settings;
+}
+
+/* Every change on the page saves on its own, half a second after the last edit. */
+let _aplTimer = null, _aplSaving = false, _aplAgain = false;
+function aplSetState(text, kind) {
+    ['aplState', 'aplState2'].forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = text; el.dataset.kind = kind || ''; } });
+}
+function aplAutoSave() {
+    clearTimeout(_aplTimer);
+    aplSetState('Saving…', 'busy');
+    _aplTimer = setTimeout(aplDoSave, 500);
+}
+async function aplDoSave() {
+    if (_aplSaving) { _aplAgain = true; return; }
+    _aplSaving = true;
+    try {
+        aplCollectSending();
+        const saved = await aplPut(APL.settings);
+        // keep what is on screen; take the server's copy for anything it corrected
+        APL.settings = saved;
+        aplSetState('All changes saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'ok');
+    } catch (e) {
+        aplSetState('Not saved: ' + e.message, 'bad');
+        await dbAlert(e.message, { title: 'Your change was not saved' });
+    } finally {
+        _aplSaving = false;
+        if (_aplAgain) { _aplAgain = false; aplDoSave(); }
+    }
 }
 
 async function aplToggle(part, on) {
@@ -22766,14 +22814,12 @@ async function aplToggle(part, on) {
         APL.settings[part].enabled = on;
         APL.settings = await aplPut(APL.settings);
         showToast(on ? `Autopilot is handling ${names[part]}.` : `${names[part].charAt(0).toUpperCase() + names[part].slice(1)} turned off.`, 'success');
-        renderAutopilot();
-    } catch (e) { await dbAlert(e.message, { title: 'Not saved' }); renderAutopilot(); }
+        await renderAutopilot();
+        aplSetState('All changes saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), 'ok');
+    } catch (e) { await dbAlert(e.message, { title: 'Your change was not saved' }); renderAutopilot(); }
 }
 
-async function aplSave() {
-    try { aplCollectSending(); APL.settings = await aplPut(APL.settings); showToast('Autopilot settings saved.', 'success'); renderAutopilot(); }
-    catch (e) { await dbAlert(e.message, { title: 'Not saved' }); }
-}
+async function aplSave() { clearTimeout(_aplTimer); aplSetState('Saving…', 'busy'); await aplDoSave(); }
 
 async function aplDryRun() {
     try {

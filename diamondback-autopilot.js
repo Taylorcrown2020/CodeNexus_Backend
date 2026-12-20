@@ -477,6 +477,10 @@ module.exports = function initAutopilot({ app, pool, authenticateToken, sendTrac
     }
 
     // ------------------------------------------------------------------ routes
+    // Settings must never come from a cache, or a saved change can look lost.
+    app.use('/api/autopilot', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+    async function updatedAt() { const r = await pool.query('SELECT updated_at FROM autopilot_settings WHERE id = 1'); return r.rows[0] && r.rows[0].updated_at; }
+
     app.get('/api/autopilot', authenticateToken, async (req, res) => {
         try {
             const S = await getSettings();
@@ -501,14 +505,19 @@ module.exports = function initAutopilot({ app, pool, authenticateToken, sendTrac
                     return e;
                 }).sort((a, b) => (a.date || '').localeCompare(b.date || '')),
                 upcoming: await upcoming(S),
-                recent: recent.rows, stats: stats.rows, runs: runs.rows, enrolled: enrolled.rows[0].n,
+                recent: recent.rows, stats: stats.rows, runs: runs.rows, enrolled: enrolled.rows[0].n, updatedAt: await updatedAt(),
                 now: { ...now, inWindow: now.h >= S.sending.windowStart && now.h < S.sending.windowEnd },
             });
         } catch (e) { console.error('[AUTOPILOT] get:', e); res.status(500).json({ success: false, message: e.message }); }
     });
     app.put('/api/autopilot', authenticateToken, async (req, res) => {
-        try { const S = await saveSettings((req.body || {}).settings || req.body || {}); res.json({ success: true, settings: S }); }
-        catch (e) { res.status(400).json({ success: false, message: e.message }); }
+        try {
+            const S = await saveSettings((req.body || {}).settings || req.body || {});
+            res.json({ success: true, settings: S, updatedAt: await updatedAt() });
+        } catch (e) {
+            console.error('[AUTOPILOT] save failed:', e);
+            res.status(500).json({ success: false, message: 'Could not save: ' + e.message });
+        }
     });
     app.post('/api/autopilot/run', authenticateToken, async (req, res) => {
         try {

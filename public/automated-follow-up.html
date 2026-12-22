@@ -3787,7 +3787,181 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
         </div>
 
         <div class="phero-media">
-            <img src="followup-hero.png" alt="An automated follow-up conversation with a lead, shown on a phone" width="696" height="1061" loading="eager" fetchpriority="high">
+            <div class="fu" role="img" aria-label="An automated follow-up conversation with a new lead, playing on a phone">
+            <style>
+            /* Follow-up phone: a live, code-drawn conversation (replaces followup-hero.png). */
+            .fu { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 696 / 1061; container-type: inline-size; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+            .fu *, .fu *::before, .fu *::after { box-sizing: border-box; }
+            .fu-shadow { position: absolute; left: 24%; right: 24%; bottom: 1.5%; height: 4%; border-radius: 50%; background: rgba(0, 0, 0, .22); filter: blur(4cqw); }
+            .fu-phone { position: absolute; left: 17cqw; top: 2cqw; width: 66cqw; height: 140cqw; border-radius: 11cqw; background: #1a1a1c;
+  box-shadow: inset 0 0 0 .45cqw #5a5a5f, inset 0 0 0 .8cqw #0d0d0e, 0 3cqw 8cqw rgba(0, 0, 0, .22), 0 .6cqw 1.6cqw rgba(0, 0, 0, .18); }
+                        .fu-btn { position: absolute; right: -.7cqw; width: .9cqw; border-radius: 0 .6cqw .6cqw 0; background: #3a3a3e; }
+            .fu-btn.a { top: 28cqw; height: 14cqw; } .fu-btn.b { top: 46cqw; height: 9cqw; }
+            .fu-scr { position: absolute; inset: 2cqw; border-radius: 9.2cqw; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+            .fu-island { position: absolute; left: 50%; top: 2.2cqw; width: 17cqw; height: 5cqw; margin-left: -8.5cqw; border-radius: 3cqw; background: #0b0b0c; z-index: 3; }
+            .fu-island::after { content: ""; position: absolute; right: 1.7cqw; top: 1.5cqw; width: 2cqw; height: 2cqw; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #34445a, #0b0b0c 70%); }
+            .fu-status { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 2.6cqw 5.6cqw 0 7.4cqw; height: 9cqw; font-size: 3.2cqw; font-weight: 600; color: #111; }
+            .fu-status span { display: flex; gap: 1cqw; align-items: center; }
+            .fu-status svg { height: 2.4cqw; width: auto; fill: #111; }
+            .fu-head { flex: none; padding: 1.4cqw 3.6cqw 2.6cqw 3.4cqw; border-bottom: 1px solid #efefef; display: grid; grid-template-columns: auto 1fr auto; column-gap: 2cqw; row-gap: .4cqw; align-items: center; }
+            .fu-back { grid-row: span 2; width: 2.6cqw; height: 2.6cqw; border-left: .5cqw solid #111; border-bottom: .5cqw solid #111; transform: rotate(45deg); margin-left: 1.2cqw; }
+            .fu-head b { font-size: 4.1cqw; font-weight: 700; letter-spacing: -.01em; color: #111; white-space: nowrap; }
+            .fu-sub { grid-column: 2; grid-row: 2; font-size: 2.7cqw; color: #222; font-weight: 600; white-space: nowrap; }
+            .fu-sub i { font-style: normal; font-weight: 400; color: #9a9a9a; }
+            .fu-end { grid-row: 1 / span 2; grid-column: 3; font-size: 2.5cqw; font-weight: 600; color: #E5484D; background: #FDECEC; padding: 1.2cqw 2.2cqw; border-radius: 3cqw; white-space: nowrap; }
+            .fu-chat { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+            .fu-chat::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8cqw; background: linear-gradient(#fff, rgba(255, 255, 255, 0)); z-index: 2; pointer-events: none; }
+            .fu-list { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 3.6cqw 2.6cqw; display: flex; flex-direction: column; gap: 1.2cqw; will-change: transform; }
+            .fu-list.fading { opacity: 0; transition: opacity .5s ease; }
+            .fu-who { display: flex; align-items: center; gap: 1.3cqw; margin-top: 2.6cqw; font-size: 2.6cqw; color: #222; font-weight: 600; white-space: nowrap; }
+            .fu-who time { font-weight: 400; color: #a0a0a0; }
+            .fu-who.ai { justify-content: flex-end; }
+            .fu-av { width: 4.4cqw; height: 4.4cqw; border-radius: 50%; display: grid; place-items: center; font-size: 1.9cqw; font-weight: 700; }
+            .fu-av.lead { background: #F4D9B8; color: #6b4a22; }
+            .fu-av.ai { background: #E3F3E9; color: #1c9a55; }
+            .fu-av.ai svg { width: 70%; height: 70%; fill: currentColor; }
+            .fu-b { max-width: 82%; padding: 2cqw 3cqw; font-size: 3.1cqw; line-height: 1.38; border-radius: 4cqw; animation: fu-in .35s cubic-bezier(.2, .9, .3, 1.2) both; }
+            .fu-b.lead { align-self: flex-start; background: #111; color: #fff; border-bottom-left-radius: 1.4cqw; }
+            .fu-b.ai { align-self: flex-end; background: #F1F1F2; color: #141414; border-bottom-right-radius: 1.4cqw; }
+            @keyframes fu-in { from { opacity: 0; transform: translateY(1.6cqw) scale(.96); } }
+            .fu-b.typing { display: flex; gap: 1cqw; padding: 2.8cqw 3.4cqw; }
+            .fu-b.typing i { width: 1.6cqw; height: 1.6cqw; border-radius: 50%; background: currentColor; opacity: .35; animation: fu-dot 1s infinite; }
+            .fu-b.typing i:nth-child(2) { animation-delay: .15s; } .fu-b.typing i:nth-child(3) { animation-delay: .3s; }
+            @keyframes fu-dot { 30% { opacity: 1; transform: translateY(-.6cqw); } }
+            .fu-caret { display: inline-block; width: .35cqw; height: 3.4cqw; margin-left: .2cqw; vertical-align: -.5cqw; background: currentColor; animation: fu-blink .9s steps(1) infinite; }
+            @keyframes fu-blink { 50% { opacity: 0; } }
+            .fu-sys { align-self: center; margin-top: 2.4cqw; display: flex; align-items: center; gap: 1.3cqw; padding: 1.5cqw 2.8cqw; border-radius: 4cqw; background: #E3F3E9; color: #137a42; font-size: 2.6cqw; font-weight: 600; white-space: nowrap; animation: fu-in .4s ease both; }
+            .fu-sys b { display: grid; place-items: center; width: 3.6cqw; height: 3.6cqw; border-radius: 50%; background: #1c9a55; color: #fff; font-size: 2.2cqw; }
+            .fu-compose { flex: none; padding: 2.2cqw 3.6cqw 1.8cqw; border-top: 1px solid #f2f2f2; }
+            .fu-input { display: flex; align-items: center; justify-content: space-between; padding: 2cqw 2cqw 2cqw 3.4cqw; border-radius: 4cqw; background: #F5F5F6; font-size: 3cqw; color: #9a9a9a; }
+            .fu-input i { width: 5cqw; height: 5cqw; border-radius: 50%; background: #cfcfd2; display: grid; place-items: center; }
+            .fu-input i::before { content: ""; width: 1.6cqw; height: 1.6cqw; border-left: .45cqw solid #fff; border-top: .45cqw solid #fff; transform: translateY(.4cqw) rotate(45deg); }
+            .fu-note { margin-top: 1.4cqw; text-align: center; font-size: 2.15cqw; line-height: 1.4; color: #a3a3a3; }
+            .fu-home { width: 26cqw; height: 1cqw; margin: 1.6cqw auto 0; border-radius: 1cqw; background: #111; }
+            @media (prefers-reduced-motion: reduce) { .fu-b, .fu-sys { animation: none; } }
+            </style>
+            <span class="fu-shadow"></span>
+            <div class="fu-phone">
+                <span class="fu-btn a"></span><span class="fu-btn b"></span>
+                <div class="fu-scr">
+                    <span class="fu-island"></span>
+                    <div class="fu-status"><b>9:41</b><span>
+                        <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                        <svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.5 1.5a4.4 4.4 0 0 0-6.2 0zM1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.5 1.5a7.5 7.5 0 0 0-10.6 0z"/></svg>
+                        <svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#111" stroke-opacity=".4"/><rect x="2" y="2" width="19" height="8" rx="2"/><rect x="23.5" y="4" width="2" height="4" rx="1" opacity=".4"/></svg>
+                    </span></div>
+                    <div class="fu-head">
+                        <span class="fu-back"></span>
+                        <b>AI Follow-Up</b>
+                        <span class="fu-end">End AI chat</span>
+                        <span class="fu-sub">Responded<i> &middot; Summary</i></span>
+                    </div>
+                    <div class="fu-chat"><div class="fu-list"></div></div>
+                    <div class="fu-compose">
+                        <div class="fu-input">Send a message&hellip;<i></i></div>
+                        <div class="fu-note">Sending a message pauses the AI for this lead.</div>
+                        <div class="fu-home"></div>
+                    </div>
+                </div>
+            </div>
+            <script>
+            (function () {
+              var root = document.currentScript.parentElement;
+              var list = root.querySelector('.fu-list');
+              var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              var LEAD = { who: 'Emily Carter', av: 'EC' }, AI = { who: 'Alex · AI assistant' };
+              var SCRIPT = [
+                ['lead', ['Hi! Do you do kitchen remodels?']],
+                ['ai', ['We do! Kitchens are about half of our work.', 'Is this a full remodel, or a refresh like new cabinets and counters?']],
+                ['lead', ['Full remodel. Hoping to start this spring.', 'What does that usually cost?']],
+                ['ai', ['Most full kitchens we do land between $28K and $45K, depending on layout and finishes.', 'I can book a free in-home estimate. Does Thursday at 4 PM work?']],
+                ['lead', ['Thursday works!']],
+                ['ai', ["You're booked for Thursday at 4 PM. You'll get a reminder the day before."]],
+                ['sys', 'Estimate booked for Thursday']
+              ];
+              var timers = [], running = false, inView = false, step = 0, minute = 15;
+
+              function wait(ms) { return new Promise(function (r) { timers.push(setTimeout(r, ms)); }); }
+              function el(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+              // Smoothly scroll the conversation up when something new is added.
+              function add(node) {
+                var before = list.offsetHeight;
+                list.appendChild(node);
+                var d = list.offsetHeight - before;
+                if (reduce || !d) return node;
+                list.style.transition = 'none';
+                list.style.transform = 'translateY(' + d + 'px)';
+                void list.offsetHeight;
+                list.style.transition = 'transform .45s cubic-bezier(.2, .8, .2, 1)';
+                list.style.transform = 'none';
+                return node;
+              }
+              function header(kind) {
+                var t = '7:' + (minute < 10 ? '0' : '') + minute + ' PM';
+                if (kind === 'lead') return el('div', 'fu-who', '<span class="fu-av lead">' + LEAD.av + '</span>' + LEAD.who + ' <time>' + t + '</time>');
+                return el('div', 'fu-who ai', '<span class="fu-av ai"><svg viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/></svg></span>' + AI.who + ' <time>' + t + '</time>');
+              }
+              function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+              async function typeInto(b, text) {
+                b.innerHTML = '<span></span><i class="fu-caret"></i>';
+                var span = b.firstChild;
+                for (var k = 1; k <= text.length; k++) {
+                  if (!running) return;
+                  span.textContent = text.slice(0, k);
+                  await wait(text[k - 1] === ',' || text[k - 1] === '.' ? 90 : 24);
+                }
+                var c = b.querySelector('.fu-caret'); if (c) c.remove();
+              }
+
+              async function turn(kind, msgs) {
+                add(header(kind));
+                for (var m = 0; m < msgs.length; m++) {
+                  if (!running) return;
+                  var dots = add(el('div', 'fu-b typing ' + kind, '<i></i><i></i><i></i>'));
+                  await wait(kind === 'lead' ? 1100 : 900);
+                  if (!running) return;
+                  dots.remove();
+                  var b = add(el('div', 'fu-b ' + kind, kind === 'lead' ? esc(msgs[m]) : ''));
+                  if (kind === 'ai') await typeInto(b, msgs[m]);
+                  await wait(kind === 'lead' ? 700 : 500);
+                }
+              }
+
+              async function loop() {
+                while (running) {
+                  list.classList.remove('fading'); list.innerHTML = ''; minute = 15;
+                  for (step = 0; step < SCRIPT.length && running; step++) {
+                    var s = SCRIPT[step];
+                    if (s[0] === 'sys') { add(el('div', 'fu-sys', '<b>&#10003;</b>' + s[1])); await wait(4200); }
+                    else { await turn(s[0], s[1]); minute++; await wait(500); }
+                  }
+                  if (!running) return;
+                  list.classList.add('fading'); await wait(700);
+                }
+              }
+
+              function still() {
+                list.innerHTML = '';
+                SCRIPT.slice(2).forEach(function (s) {
+                  if (s[0] === 'sys') { list.appendChild(el('div', 'fu-sys', '<b>&#10003;</b>' + s[1])); return; }
+                  list.appendChild(header(s[0]));
+                  s[1].forEach(function (t) { list.appendChild(el('div', 'fu-b ' + s[0], esc(t))); });
+                });
+              }
+
+              function start() { if (running) return; running = true; loop(); }
+              function stop() { running = false; timers.forEach(clearTimeout); timers = []; }
+
+              if (reduce) { still(); return; }
+              if ('IntersectionObserver' in window) {
+                new IntersectionObserver(function (e) { inView = e[0].isIntersecting; inView && !document.hidden ? start() : stop(); }, { threshold: .15 }).observe(root);
+              } else { inView = true; start(); }
+              document.addEventListener('visibilitychange', function () { document.hidden ? stop() : inView && start(); });
+            })();
+            </script>
+            </div>
         </div>
     </div>
 </header>
@@ -6792,5 +6966,188 @@ document.addEventListener('keydown', function(e) {
   };
 })();
 </script>
+<script id="ink-glow">
+/* Diamondback Coding: shared glow for touching black sections.
+   Each black band normally draws its own light ring. When two or more black
+   sections sit next to each other, that gives two separate rings with a hard
+   edge between them. This finds those runs and draws one composition across
+   the whole run instead: rings sit on the seams, alternate sides, and each
+   section shows its own slice, so the sections read as one continuous field. */
+(function () {
+  'use strict';
+  if (window.__inkGlow) return;
+  window.__inkGlow = true;
+
+  var css = [
+    '.ink-run { position: relative; overflow: hidden !important; isolation: isolate; }',
+    '.band--ink.ink-run::before, .ink-run.band--ink::before { content: none !important; }',
+    '.ink-art-off { display: none !important; }',
+    '.ink-glow { position: absolute; left: 0; width: 100%; z-index: -1; pointer-events: none; }',
+    '.ink-glow i { position: absolute; border-radius: 50%; aspect-ratio: 1;',
+    '  background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(130,160,255,.45) 52deg, rgba(255,255,255,.9) 90deg,',
+    '    rgba(244,200,126,.6) 126deg, rgba(255,120,90,.3) 166deg, rgba(255,255,255,0) 228deg);',
+    '  -webkit-mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  filter: blur(18px) saturate(1.15); opacity: var(--o, .85); }',
+    '.ink-glow i.warm { background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(255,120,90,.32) 52deg, rgba(244,200,126,.7) 96deg,',
+    '    rgba(255,255,255,.85) 132deg, rgba(130,160,255,.4) 172deg, rgba(255,255,255,0) 228deg); }'
+  ].join('\n');
+
+  var SECTION_TAGS = { SECTION: 1, ARTICLE: 1, ASIDE: 1, HEADER: 1, DIV: 1, MAIN: 1 };
+  var SKIP = /(^|\s)(modal|overlay|drawer|popup|toast|consent|chat|ann|announce|quiz|feature-popup)/i;
+
+  function effectiveBg(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g);
+      if (c && (c.length < 4 || +c[3] > 0.5)) return c.slice(0, 3).map(Number);
+      var img = getComputedStyle(n).backgroundImage;
+      if (img && img !== 'none' && n !== el) return null;
+    }
+    return [255, 255, 255];
+  }
+  // A section filled by a photo or video is not a black field, even if the
+  // colour behind it is black.
+  function isPhoto(el) {
+    var r = el.getBoundingClientRect(), area = r.width * r.height;
+    var media = el.querySelectorAll('img, video, picture');
+    for (var k = 0; k < media.length; k++) {
+      var m = media[k].getBoundingClientRect();
+      if (m.width * m.height > area * 0.45) return true;
+    }
+    return false;
+  }
+  function isDark(el) {
+    if (isPhoto(el)) return false;
+    var c = effectiveBg(el);
+    if (!c) return false;
+    var l = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    return l < 0.12;
+  }
+  function hasRing(el) {
+    return el.classList.contains('band--ink') || !!el.querySelector('.ink-art, .stats-art') ||
+      !!(el.parentElement && el.parentElement.classList.contains('ink-block'));
+  }
+  function usable(el) {
+    if (!SECTION_TAGS[el.tagName]) return false;
+    if (el.tagName === 'FOOTER' || el.tagName === 'NAV') return false;
+    if (SKIP.test(el.className || '') || SKIP.test(el.id || '')) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return false;
+    return el.offsetHeight > 60;
+  }
+  function isContainer(el) {
+    if (el.tagName === 'SECTION' || el.classList.contains('band')) return false;
+    if (el.classList.contains('ink-block') || el.tagName === 'MAIN') return true;
+    for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.tagName === 'SECTION' || (c.classList && c.classList.contains('band'))) return true;
+    }
+    return false;
+  }
+  function leaves(root, out) {
+    for (var c = root.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.classList.contains('ink-glow')) continue;
+      if (!usable(c)) continue;
+      if (isContainer(c)) leaves(c, out); else out.push(c);
+    }
+    return out;
+  }
+  function top(el) { return el.getBoundingClientRect().top + window.pageYOffset; }
+
+  var runs = [];
+  function findRuns() {
+    var list = leaves(document.body, []);
+    var out = [], cur = [];
+    function flush() { if (cur.length > 1 && cur.some(hasRing)) out.push(cur); cur = []; }
+    for (var k = 0; k < list.length; k++) {
+      var el = list[k];
+      var isHero = el.tagName === 'HEADER' || /(^|\s)(hero|phero)(\s|$)/.test(el.className);
+      if (!isHero && isDark(el)) {
+        // a gap means they are not touching
+        if (cur.length && Math.abs(top(el) - (top(cur[cur.length - 1]) + cur[cur.length - 1].offsetHeight)) > 4) flush();
+        cur.push(el);
+      } else flush();
+    }
+    flush();
+    return out;
+  }
+
+  // One ring sits on each seam, alternating left and right, so every seam
+  // has a single arc that runs from one section into the next. A pair of
+  // sections also gets a smaller partner ring tucked into the opposite edge.
+  function layout(run) {
+    var t0 = top(run[0]), W = run[0].offsetWidth, wide = W >= 1000;
+    var rings = [];
+    for (var k = 1; k < run.length; k++) {
+      var seam = top(run[k]) - t0;
+      var hA = run[k - 1].offsetHeight, hB = run[k].offsetHeight;
+      var left = k % 2 === 1;
+      var D = wide ? Math.min(W * 0.62, Math.max(520, (hA + hB) * 0.6)) : W * 1.35;
+      rings.push({ x: left ? W * (wide ? 0.05 : -0.14) : W * (wide ? 0.97 : 1.14), y: seam - D * 0.05, d: D,
+        from: left ? -24 : 156, o: wide ? 0.9 : 0.55, warm: !left });
+    }
+    if (run.length === 2) {
+      var hB2 = run[1].offsetHeight, s2 = top(run[1]) - t0;
+      var d2 = wide ? Math.min(W * 0.4, hB2 * 0.95) : W * 1.0;
+      rings.push({ x: W * (wide ? 1.02 : 1.2), y: s2 + hB2 * 0.72, d: d2, from: 170, o: wide ? 0.6 : 0.35, warm: true });
+    }
+    return rings;
+  }
+
+  function paint() {
+    runs.forEach(function (run) {
+      var rings = layout(run), t0 = top(run[0]);
+      var H = top(run[run.length - 1]) + run[run.length - 1].offsetHeight - t0;
+      run.forEach(function (sec) {
+        var g = sec.__inkGlow;
+        if (!g) {
+          g = document.createElement('div');
+          g.className = 'ink-glow';
+          g.setAttribute('aria-hidden', 'true');
+          sec.insertBefore(g, sec.firstChild);
+          sec.__inkGlow = g;
+        }
+        g.style.top = -(top(sec) - t0) + 'px';
+        g.style.height = H + 'px';
+        g.innerHTML = rings.map(function (r) {
+          return '<i class="' + (r.warm ? 'warm' : '') + '" style="left:' + Math.round(r.x - r.d / 2) + 'px;top:' +
+            Math.round(r.y - r.d / 2) + 'px;width:' + Math.round(r.d) + 'px;--from:' + r.from + 'deg;--o:' + r.o + '"></i>';
+        }).join('');
+      });
+    });
+  }
+
+  function init() {
+    var st = document.createElement('style');
+    st.id = 'ink-glow-css';
+    st.textContent = css;
+    document.head.appendChild(st);
+    runs = findRuns();
+    if (!runs.length) return;
+    runs.forEach(function (run) {
+      run.forEach(function (sec) {
+        sec.classList.add('ink-run');
+        sec.querySelectorAll(':scope > .ink-art, :scope > .stats-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        var p = sec.parentElement;
+        if (p && p.classList.contains('ink-block')) {
+          p.querySelectorAll(':scope > .ink-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        }
+      });
+    });
+    paint();
+    var t = null;
+    function again() { clearTimeout(t); t = setTimeout(paint, 120); }
+    window.addEventListener('resize', again);
+    window.addEventListener('load', again);
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(again);
+      runs.forEach(function (run) { run.forEach(function (s) { ro.observe(s); }); });
+    }
+  }
+  window.__inkGlowRuns = function () { return runs; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
-</html>
+</html>

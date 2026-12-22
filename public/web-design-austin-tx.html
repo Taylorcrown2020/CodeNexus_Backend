@@ -17,13 +17,13 @@
     <meta name="keywords" content="web design Austin TX, Austin web designer, website design Austin, Austin SEO, local SEO Austin TX, custom CRM Austin, small business website Austin, web developer Travis County, website redesign Austin, Hill Country web design">
     <meta name="author" content="Diamondback Coding">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://diamondbackcoding.com">
+    <link rel="canonical" href="https://diamondbackcoding.com/web-design-austin-tx.html">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
     <link rel="robots" href="/robots.txt">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://diamondbackcoding.com/index.html">
+    <meta property="og:url" content="https://diamondbackcoding.com/web-design-austin-tx.html">
     <meta property="twitter:title" content="Web Design Austin, TX | Websites, SEO & Custom CRM in Austin | Diamondback Coding">
     <meta property="twitter:description" content="Web design, local SEO and custom CRM development for Austin, TX businesses. Fast, mobile-first websites for tech startups, restaurants, home service companies and professional firms across Travis County and the Texas Hill Country.">
     <meta property="og:image" content="https://diamondbackcoding.com/logo-512x512.png">
@@ -38,7 +38,7 @@
     
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://diamondbackcoding.com/index.html">
+    <meta property="twitter:url" content="https://diamondbackcoding.com/web-design-austin-tx.html">
     <meta property="twitter:title" content="Web Design Austin, TX | Websites, SEO & Custom CRM in Austin | Diamondback Coding">
     <meta property="twitter:description" content="Web design, local SEO and custom CRM development for Austin, TX businesses. Fast, mobile-first websites for tech startups, restaurants, home service companies and professional firms across Travis County and the Texas Hill Country.">
     <meta property="twitter:image" content="https://diamondbackcoding.com/logo-512x512.png">
@@ -268,6 +268,18 @@
       "position": 1,
       "name": "Home",
       "item": "https://diamondbackcoding.com"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Service areas",
+      "item": "https://diamondbackcoding.com/service-areas.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Web design in Austin, TX",
+      "item": "https://diamondbackcoding.com/web-design-austin-tx.html"
     }
   ]
 }
@@ -6775,5 +6787,188 @@ document.addEventListener('keydown', function(e) {
   };
 })();
 </script>
+<script id="ink-glow">
+/* Diamondback Coding: shared glow for touching black sections.
+   Each black band normally draws its own light ring. When two or more black
+   sections sit next to each other, that gives two separate rings with a hard
+   edge between them. This finds those runs and draws one composition across
+   the whole run instead: rings sit on the seams, alternate sides, and each
+   section shows its own slice, so the sections read as one continuous field. */
+(function () {
+  'use strict';
+  if (window.__inkGlow) return;
+  window.__inkGlow = true;
+
+  var css = [
+    '.ink-run { position: relative; overflow: hidden !important; isolation: isolate; }',
+    '.band--ink.ink-run::before, .ink-run.band--ink::before { content: none !important; }',
+    '.ink-art-off { display: none !important; }',
+    '.ink-glow { position: absolute; left: 0; width: 100%; z-index: -1; pointer-events: none; }',
+    '.ink-glow i { position: absolute; border-radius: 50%; aspect-ratio: 1;',
+    '  background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(130,160,255,.45) 52deg, rgba(255,255,255,.9) 90deg,',
+    '    rgba(244,200,126,.6) 126deg, rgba(255,120,90,.3) 166deg, rgba(255,255,255,0) 228deg);',
+    '  -webkit-mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  filter: blur(18px) saturate(1.15); opacity: var(--o, .85); }',
+    '.ink-glow i.warm { background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(255,120,90,.32) 52deg, rgba(244,200,126,.7) 96deg,',
+    '    rgba(255,255,255,.85) 132deg, rgba(130,160,255,.4) 172deg, rgba(255,255,255,0) 228deg); }'
+  ].join('\n');
+
+  var SECTION_TAGS = { SECTION: 1, ARTICLE: 1, ASIDE: 1, HEADER: 1, DIV: 1, MAIN: 1 };
+  var SKIP = /(^|\s)(modal|overlay|drawer|popup|toast|consent|chat|ann|announce|quiz|feature-popup)/i;
+
+  function effectiveBg(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g);
+      if (c && (c.length < 4 || +c[3] > 0.5)) return c.slice(0, 3).map(Number);
+      var img = getComputedStyle(n).backgroundImage;
+      if (img && img !== 'none' && n !== el) return null;
+    }
+    return [255, 255, 255];
+  }
+  // A section filled by a photo or video is not a black field, even if the
+  // colour behind it is black.
+  function isPhoto(el) {
+    var r = el.getBoundingClientRect(), area = r.width * r.height;
+    var media = el.querySelectorAll('img, video, picture');
+    for (var k = 0; k < media.length; k++) {
+      var m = media[k].getBoundingClientRect();
+      if (m.width * m.height > area * 0.45) return true;
+    }
+    return false;
+  }
+  function isDark(el) {
+    if (isPhoto(el)) return false;
+    var c = effectiveBg(el);
+    if (!c) return false;
+    var l = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    return l < 0.12;
+  }
+  function hasRing(el) {
+    return el.classList.contains('band--ink') || !!el.querySelector('.ink-art, .stats-art') ||
+      !!(el.parentElement && el.parentElement.classList.contains('ink-block'));
+  }
+  function usable(el) {
+    if (!SECTION_TAGS[el.tagName]) return false;
+    if (el.tagName === 'FOOTER' || el.tagName === 'NAV') return false;
+    if (SKIP.test(el.className || '') || SKIP.test(el.id || '')) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return false;
+    return el.offsetHeight > 60;
+  }
+  function isContainer(el) {
+    if (el.tagName === 'SECTION' || el.classList.contains('band')) return false;
+    if (el.classList.contains('ink-block') || el.tagName === 'MAIN') return true;
+    for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.tagName === 'SECTION' || (c.classList && c.classList.contains('band'))) return true;
+    }
+    return false;
+  }
+  function leaves(root, out) {
+    for (var c = root.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.classList.contains('ink-glow')) continue;
+      if (!usable(c)) continue;
+      if (isContainer(c)) leaves(c, out); else out.push(c);
+    }
+    return out;
+  }
+  function top(el) { return el.getBoundingClientRect().top + window.pageYOffset; }
+
+  var runs = [];
+  function findRuns() {
+    var list = leaves(document.body, []);
+    var out = [], cur = [];
+    function flush() { if (cur.length > 1 && cur.some(hasRing)) out.push(cur); cur = []; }
+    for (var k = 0; k < list.length; k++) {
+      var el = list[k];
+      var isHero = el.tagName === 'HEADER' || /(^|\s)(hero|phero)(\s|$)/.test(el.className);
+      if (!isHero && isDark(el)) {
+        // a gap means they are not touching
+        if (cur.length && Math.abs(top(el) - (top(cur[cur.length - 1]) + cur[cur.length - 1].offsetHeight)) > 4) flush();
+        cur.push(el);
+      } else flush();
+    }
+    flush();
+    return out;
+  }
+
+  // One ring sits on each seam, alternating left and right, so every seam
+  // has a single arc that runs from one section into the next. A pair of
+  // sections also gets a smaller partner ring tucked into the opposite edge.
+  function layout(run) {
+    var t0 = top(run[0]), W = run[0].offsetWidth, wide = W >= 1000;
+    var rings = [];
+    for (var k = 1; k < run.length; k++) {
+      var seam = top(run[k]) - t0;
+      var hA = run[k - 1].offsetHeight, hB = run[k].offsetHeight;
+      var left = k % 2 === 1;
+      var D = wide ? Math.min(W * 0.62, Math.max(520, (hA + hB) * 0.6)) : W * 1.35;
+      rings.push({ x: left ? W * (wide ? 0.05 : -0.14) : W * (wide ? 0.97 : 1.14), y: seam - D * 0.05, d: D,
+        from: left ? -24 : 156, o: wide ? 0.9 : 0.55, warm: !left });
+    }
+    if (run.length === 2) {
+      var hB2 = run[1].offsetHeight, s2 = top(run[1]) - t0;
+      var d2 = wide ? Math.min(W * 0.4, hB2 * 0.95) : W * 1.0;
+      rings.push({ x: W * (wide ? 1.02 : 1.2), y: s2 + hB2 * 0.72, d: d2, from: 170, o: wide ? 0.6 : 0.35, warm: true });
+    }
+    return rings;
+  }
+
+  function paint() {
+    runs.forEach(function (run) {
+      var rings = layout(run), t0 = top(run[0]);
+      var H = top(run[run.length - 1]) + run[run.length - 1].offsetHeight - t0;
+      run.forEach(function (sec) {
+        var g = sec.__inkGlow;
+        if (!g) {
+          g = document.createElement('div');
+          g.className = 'ink-glow';
+          g.setAttribute('aria-hidden', 'true');
+          sec.insertBefore(g, sec.firstChild);
+          sec.__inkGlow = g;
+        }
+        g.style.top = -(top(sec) - t0) + 'px';
+        g.style.height = H + 'px';
+        g.innerHTML = rings.map(function (r) {
+          return '<i class="' + (r.warm ? 'warm' : '') + '" style="left:' + Math.round(r.x - r.d / 2) + 'px;top:' +
+            Math.round(r.y - r.d / 2) + 'px;width:' + Math.round(r.d) + 'px;--from:' + r.from + 'deg;--o:' + r.o + '"></i>';
+        }).join('');
+      });
+    });
+  }
+
+  function init() {
+    var st = document.createElement('style');
+    st.id = 'ink-glow-css';
+    st.textContent = css;
+    document.head.appendChild(st);
+    runs = findRuns();
+    if (!runs.length) return;
+    runs.forEach(function (run) {
+      run.forEach(function (sec) {
+        sec.classList.add('ink-run');
+        sec.querySelectorAll(':scope > .ink-art, :scope > .stats-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        var p = sec.parentElement;
+        if (p && p.classList.contains('ink-block')) {
+          p.querySelectorAll(':scope > .ink-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        }
+      });
+    });
+    paint();
+    var t = null;
+    function again() { clearTimeout(t); t = setTimeout(paint, 120); }
+    window.addEventListener('resize', again);
+    window.addEventListener('load', again);
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(again);
+      runs.forEach(function (run) { run.forEach(function (s) { ro.observe(s); }); });
+    }
+  }
+  window.__inkGlowRuns = function () { return runs; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
-</html>
+</html>

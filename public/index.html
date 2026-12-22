@@ -2453,6 +2453,302 @@ body.modal-open { overflow: hidden; }
   --grey-300:#e5e5e5;--grey-400:#d5d5d5;--grey-600:#999;--grey-700:#666;
 }
 
+/* ==========================================================================
+   HERO STAGE (Dec 2026): three "sticker" scenes. Every piece is real HTML,
+   floating straight on the hero background with a soft shadow and no frame,
+   so edges stay crisp at any size. Sized in cqw against the stage width.
+   1 · pages ready to approve   2 · found in AI search   3 · ad to new leads
+   ========================================================================== */
+.ap-stage { aspect-ratio: 1 / 0.86; }
+.ap-scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .5s var(--ease), visibility .5s; }
+.ap-scene.is-on { opacity: 1; visibility: visible; }
+.ap-stage .ap { opacity: 0; transform: translateY(2.6cqw) scale(.985); transition: opacity .55s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
+.ap-stage .ap.in { opacity: 1; transform: none; }
+.ap-stage, .ap-stage * { box-sizing: border-box; }
+.ap-stage b { font-weight: 600; }
+.ap-stage svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ap-sheet, .ap-board, .ap-pop, .ap-search, .ap-answer, .ap-ad, .ap-lead, .ap-done {
+  position: absolute; background: #fff; color: #141414;
+  box-shadow: 0 1.8cqw 5.5cqw rgba(0, 0, 0, .38), 0 .3cqw .9cqw rgba(0, 0, 0, .18);
+}
+.ap-av { flex: none; width: 8cqw; height: 8cqw; border-radius: 50%; display: grid; place-items: center; background: #ECE5DA; color: #2a2620; font-size: 2.3cqw; font-weight: 700; letter-spacing: .02em; overflow: hidden; }
+.ap-av--ink { background: #17150F; color: var(--gold); }
+.ap-av img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── 1 · approve pages ─────────────────────────────────────────────────── */
+.ap-board { left: 3cqw; top: 17cqw; width: 93cqw; height: 50cqw; border-radius: 3.2cqw; padding: 2.4cqw; display: flex; gap: 2cqw; overflow: hidden; }
+.ap-post { flex: none; width: 28cqw; border-radius: 2cqw; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 .25cqw #eee9df; display: flex; flex-direction: column; }
+.ap-post.is-pick { background: #FCF5E6; box-shadow: inset 0 0 0 .3cqw var(--gold); }
+.ap-ph { position: relative; height: 30cqw; background: #ddd center / cover no-repeat; }
+.ap-tag { position: absolute; left: 1.6cqw; top: 1.6cqw; background: #fff; color: #5b4310; font-size: 1.9cqw; font-weight: 700; padding: .8cqw 1.4cqw; border-radius: 1cqw; }
+.ap-cap { padding: 1.8cqw 1.8cqw 1cqw; font-size: 2cqw; line-height: 1.35; color: #2a2a2a; }
+.ap-cap b { font-weight: 600; }
+.ap-acts { display: flex; gap: 1.2cqw; padding: .6cqw 1.8cqw 1.8cqw; margin-top: auto; }
+.ap-acts i { height: 4cqw; border-radius: 1cqw; box-shadow: inset 0 0 0 .2cqw #e3ded4; flex: 0 0 7cqw; }
+.ap-acts i + i { flex: 1; }
+.ap-glass {
+  position: absolute; left: 2cqw; top: 63cqw; width: 82cqw; height: 19cqw; border-radius: 4.4cqw;
+  display: flex; align-items: center; gap: 3cqw; padding: 0 4cqw; color: #fff;
+  background: rgba(78, 78, 80, .52); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 2cqw 6cqw rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.ap-glass .ap-av { width: 12cqw; height: 12cqw; background: #0b0b0b; box-shadow: 0 0 0 .6cqw rgba(255, 255, 255, .9); }
+.ap-av--mark img { width: 64%; height: 64%; object-fit: contain; }
+.ap-id { flex: 1; min-width: 0; }
+.ap-id b { display: block; font-size: 4cqw; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
+.ap-id span { display: flex; align-items: center; gap: 1cqw; margin-top: .6cqw; font-size: 2.3cqw; color: rgba(255, 255, 255, .78); }
+.ap-verified { display: inline-grid; place-items: center; width: 2.8cqw; height: 2.8cqw; border-radius: 50%; background: #3B82F6; color: #fff; }
+.ap-verified svg { width: 70%; height: 70%; stroke-width: 3.4; }
+.ap-stat { text-align: center; }
+.ap-stat b { display: block; font-size: 4.2cqw; font-weight: 500; letter-spacing: -.01em; }
+.ap-stat span { font-size: 2.2cqw; color: rgba(255, 255, 255, .78); }
+.ap-pop { left: 45cqw; top: 3cqw; width: 45cqw; border-radius: 3.2cqw; overflow: hidden; transform-origin: 70% 0; }
+.ap-stage .ap-pop { transform: translateY(1.5cqw) scale(.9); }
+.ap-stage .ap-pop.in { transform: none; }
+.ap-stage .ap-pop.out { opacity: 0; transform: scale(.96); transition-duration: .35s; }
+.ap-pop-b { padding: 3.6cqw 3.6cqw 3cqw; }
+.ap-pop-b b { display: block; font-size: 3.1cqw; font-weight: 700; letter-spacing: -.01em; }
+.ap-pop-b span { display: block; margin-top: 1.4cqw; font-size: 2.2cqw; color: #4a4a4a; }
+.ap-pop-f { display: flex; justify-content: flex-end; gap: 1.6cqw; padding: 2.4cqw 2.6cqw; border-top: 1px solid #eee; }
+.ap-btn { font-size: 2.3cqw; font-weight: 600; padding: 1.8cqw 2.8cqw; border-radius: 1.6cqw; background: #f1f1f1; color: #222; transition: transform .15s ease, filter .15s ease; }
+.ap-btn--dark { background: #0c0c0c; color: #fff; }
+.ap-press.pressed { transform: scale(.92); filter: brightness(1.6); }
+.ap-done { left: 50cqw; top: 7cqw; display: flex; align-items: center; gap: 1.6cqw; padding: 2cqw 3cqw 2cqw 2cqw; border-radius: 6cqw; font-size: 2.5cqw; font-weight: 600; }
+.ap-done i { display: grid; place-items: center; width: 4.4cqw; height: 4.4cqw; border-radius: 50%; background: #1c8a4a; color: #fff; }
+.ap-done svg { width: 62%; height: 62%; stroke-width: 3.2; }
+
+/* ── 2 · AI search ─────────────────────────────────────────────────────── */
+.ap-search { left: 3cqw; top: 13cqw; width: 94cqw; height: 12.5cqw; border-radius: 7cqw; display: flex; align-items: center; gap: 2.4cqw; padding: 0 1.8cqw 0 4cqw; }
+.ap-spark { width: 3cqw; height: 3cqw; flex: none; stroke-width: 1.8; }
+.ap-q { flex: 1; min-width: 0; font-size: 3cqw; font-weight: 500; color: #151515; white-space: nowrap; overflow: hidden; display: flex; align-items: center; }
+.ap-caret { display: inline-block; width: .3cqw; height: 3.6cqw; margin-left: .3cqw; background: #151515; animation: ap-blink 1s steps(1) infinite; }
+.ap-s2.typed .ap-caret { opacity: 0; animation: none; }
+@keyframes ap-blink { 50% { opacity: 0; } }
+.ap-send { flex: none; width: 9cqw; height: 9cqw; border-radius: 50%; background: #1f1c18; color: #fff; display: grid; place-items: center; transition: transform .15s ease, filter .15s; }
+.ap-send svg { width: 46%; height: 46%; }
+.ap-answer { left: 3cqw; top: 30cqw; width: 94cqw; border-radius: 4.4cqw; padding: 4.4cqw 4.4cqw 4cqw; }
+.ap-al { display: flex; align-items: center; gap: 1.2cqw; font-size: 2.3cqw; font-weight: 500; color: #3a3a3a; margin-bottom: 3cqw; }
+.ap-al .ap-spark { width: 2.6cqw; height: 2.6cqw; }
+.ap-line { display: block; height: 1.5cqw; border-radius: 1cqw; margin: 0 0 2cqw; width: 100%;
+  background: linear-gradient(90deg, #eeeeee 0%, #f8f8f8 40%, #eeeeee 80%) 0 0 / 200% 100%; animation: ap-shimmer 1.6s linear infinite; }
+.ap-line:nth-of-type(2) { width: 88%; }
+.ap-line.s { width: 56%; }
+@keyframes ap-shimmer { to { background-position: -200% 0; } }
+.ap-hit { display: flex; align-items: center; gap: 3cqw; margin-top: 3.4cqw; padding: 3cqw 3.4cqw; border-radius: 2.8cqw; background: #EAE3D8; }
+.ap-hit .ap-av { width: 9.5cqw; height: 9.5cqw; font-size: 2.6cqw; background: #1F4A5E; color: #fff; }
+.ap-hit b { display: block; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 4.4cqw; line-height: 1.1; color: #141414; }
+.ap-hit-sub { display: block; margin-top: .8cqw; font-size: 2.3cqw; color: #4a463f; }
+.ap-src { display: flex; align-items: center; gap: 1.4cqw; margin-top: 3.4cqw; font-size: 2.2cqw; color: #444; }
+.ap-src > span { margin-right: 1cqw; font-weight: 500; }
+.ap-src em { height: 4.6cqw; width: 11cqw; border-radius: 3cqw; background: #e8e3da; font-style: normal; }
+.ap-src em.on { width: auto; display: flex; align-items: center; gap: 1cqw; padding: 0 2.2cqw 0 1cqw; background: #1e1b17; color: #fff; font-weight: 600; font-size: 2.3cqw; }
+.ap-src em.on svg { width: 3cqw; height: 3cqw; padding: .5cqw; border-radius: 50%; background: #fff; color: #1e1b17; stroke-width: 3.4; }
+
+/* ── 3 · ad to leads ───────────────────────────────────────────────────── */
+.ap-ad { left: 2cqw; top: 4cqw; width: 40cqw; height: 75cqw; border-radius: 4.4cqw; overflow: hidden; display: flex; flex-direction: column; }
+.ap-ad-h { display: flex; align-items: center; gap: 2cqw; padding: 2.6cqw 2.6cqw 2.2cqw; }
+.ap-ad-h .ap-av { width: 6.6cqw; height: 6.6cqw; font-size: 2cqw; background: #1F4A5E; color: #fff; }
+.ap-ad-h b { display: block; font-size: 2.4cqw; font-weight: 700; }
+.ap-ad-h span:not(.ap-av) { display: block; font-size: 2cqw; color: #6b6b6b; }
+.ap-ad-img { position: relative; flex: 1; background: #ccc 50% 70% / cover no-repeat; }
+.ap-ad-lbl { position: absolute; left: 0; bottom: 3cqw; padding: 1.8cqw 3cqw 2cqw 2.6cqw; background: #1F4A5E; color: #fff; }
+.ap-ad-lbl small { display: block; font-size: 1.6cqw; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255, 255, 255, .85); }
+.ap-ad-lbl b { display: block; margin-top: .5cqw; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 3.4cqw; line-height: 1.1; }
+.ap-ad-cta { display: flex; align-items: center; justify-content: space-between; margin: 2.2cqw; padding: 2.4cqw 2.6cqw; border-radius: 2cqw; background: #E9E2D7; font-size: 2.5cqw; font-weight: 700; }
+.ap-ad-cta svg { width: 3cqw; height: 3cqw; }
+.ap-leads-h { position: absolute; left: 49cqw; top: 9cqw; display: flex; align-items: baseline; gap: 2.4cqw; color: #fff; }
+.ap-leads-h b { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: 6cqw; line-height: 1; min-width: 3.6cqw; }
+.ap-leads-h span { font-size: 2.9cqw; font-weight: 600; color: rgba(255, 255, 255, .72); }
+.ap-n.bump { animation: ap-bump .45s ease; }
+@keyframes ap-bump { 40% { transform: scale(1.28); color: var(--gold); } }
+.ap-lead { left: 49cqw; width: 48cqw; height: 13.4cqw; border-radius: 3.6cqw; display: flex; align-items: center; gap: 2.8cqw; padding: 0 3cqw; }
+.ap-lead:nth-of-type(3) { top: 19cqw; }
+.ap-lead:nth-of-type(4) { top: 35cqw; }
+.ap-lead:nth-of-type(5) { top: 51cqw; }
+.ap-lead b { display: block; font-size: 2.9cqw; font-weight: 600; }
+.ap-lead span:not(.ap-av) { display: block; margin-top: .5cqw; font-size: 2.3cqw; color: #5a5a5a; }
+.ap-stage .ap-lead { transform: translateX(4cqw); }
+.ap-stage .ap-lead.in { transform: none; }
+
+/* ── controls ──────────────────────────────────────────────────────────── */
+.ap-replay { position: absolute; right: 1cqw; bottom: 0; width: 7.4cqw; height: 7.4cqw; min-width: 34px; min-height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .85); display: grid; place-items: center; z-index: 5; transition: background .2s; }
+.ap-replay:hover { background: rgba(255, 255, 255, .18); }
+.ap-replay:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ap-replay svg { width: 44%; height: 44%; stroke-width: 2.2; }
+@media (prefers-reduced-motion: reduce) {
+  .ap-stage .ap, .ap-stage .ap-pop, .ap-stage .ap-lead { opacity: 1; transform: none; transition: none; }
+  .ap-line, .ap-caret { animation: none; }
+}
+
+/* ── shared pieces used by the launch, listing and orbit scenes ─────────── */
+.ap-page, .ap-check, .ap-golive, .ap-ltoast {
+  position: absolute; background: #fff; color: #141414;
+  box-shadow: 0 1.8cqw 5.5cqw rgba(0, 0, 0, .4), 0 .3cqw .9cqw rgba(0, 0, 0, .18);
+}
+.ap-stage p { margin: 0; }
+.ap-live { flex: none; width: 1.8cqw; height: 1.8cqw; border-radius: 50%; background: #22a35a; box-shadow: 0 0 0 0 rgba(34, 163, 90, .5); animation: ap-pulse 1.8s ease-out infinite; }
+@keyframes ap-pulse { 70% { box-shadow: 0 0 0 1.6cqw rgba(34, 163, 90, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 163, 90, 0); } }
+.ap-bw { flex: none; display: grid; place-items: center; width: 4.6cqw; height: 4.6cqw; border-radius: 50%; background: #0b0b0b; }
+.ap-bw img { width: 62%; height: 62%; object-fit: contain; }
+
+/* ── listing site + map, drawn in code so it stays sharp ───────────────── */
+.ap-tab { position: absolute; padding: 1.2cqw; border-radius: 3.6cqw;
+  background: linear-gradient(135deg, #8d8d8f 0%, #dcdcde 22%, #77777a 48%, #c9c9cc 74%, #6c6c6f 100%);
+  box-shadow: 0 2.6cqw 6cqw rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.ap-tab-scr { position: relative; width: 100%; height: 100%; border-radius: 2.5cqw; overflow: hidden; background: #fff; }
+.ap-tab--map { left: 22cqw; top: 3cqw; width: 60cqw; height: 58cqw; }
+.ap-stage .ap-tab--map { transform: none; }
+.ap-mapsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ap-stage .ap-mapsvg, .ap-stage .ap-s2-hero svg { fill: initial; stroke: none; stroke-width: 0; }
+.ap-mbtn, .ap-mzoom { position: absolute; background: #fff; border-radius: 1.4cqw; box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .18); color: #1a1a1a; }
+.ap-mbtn--hand { left: 2.2cqw; top: 2.2cqw; width: 6.4cqw; height: 6.4cqw; display: grid; place-items: center; }
+.ap-mbtn--hand svg { width: 3.6cqw; height: 3.6cqw; stroke-width: 1.6; }
+.ap-mzoom { right: 2.2cqw; top: 2.2cqw; width: 6.4cqw; display: flex; flex-direction: column; }
+.ap-mzoom i { height: 6cqw; display: grid; place-items: center; font-style: normal; font-size: 3.6cqw; font-weight: 300; line-height: 1; }
+.ap-mzoom i + i { border-top: 1px solid #ececec; }
+.ap-mpin2 { position: absolute; left: 36.4cqw; top: 18.4cqw; width: 6.4cqw; height: 6.4cqw; border-radius: 50%; background: #111;
+  box-shadow: 0 .8cqw 1.6cqw rgba(0, 0, 0, .35); }
+.ap-mpin2::after { content: ""; position: absolute; inset: 1.5cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f4f4f4, #8a8a8a 70%, #5a5a5a); }
+.ap-stage .ap-mpin2 { transform: translateY(-6cqw); transition: opacity .3s ease, transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+.ap-stage .ap-mpin2.in { transform: none; }
+.ap-l-pulse { position: absolute; left: 39.6cqw; top: 21.6cqw; width: 0; height: 0; }
+.ap-l-pulse::before, .ap-l-pulse::after { content: ""; position: absolute; left: -4cqw; top: -4cqw; width: 8cqw; height: 8cqw; border-radius: 50%; border: .35cqw solid rgba(20, 20, 20, .5); opacity: 0; }
+.ap-l-pulse.on::before { animation: ap-ping 2s ease-out infinite; }
+.ap-l-pulse.on::after { animation: ap-ping 2s ease-out 1s infinite; }
+@keyframes ap-ping { from { opacity: .8; transform: scale(.5); } to { opacity: 0; transform: scale(2.2); } }
+.ap-gsearch { position: absolute; left: 50cqw; top: 24cqw; width: 47cqw; height: 9.6cqw; border-radius: 3.6cqw; display: flex; align-items: center; gap: 2.2cqw; padding: 0 3cqw; color: #fff;
+  background: linear-gradient(100deg, rgba(150, 150, 152, .78), rgba(92, 92, 95, .82));
+  -webkit-backdrop-filter: blur(14px) saturate(120%); backdrop-filter: blur(14px) saturate(120%);
+  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.ap-stage .ap-gsearch { transform: translateX(4cqw); }
+.ap-stage .ap-gsearch.in { transform: none; }
+.ap-gsearch > svg { width: 3.4cqw; height: 3.4cqw; flex: none; stroke-width: 2; }
+.ap-gq { flex: 1; min-width: 0; display: flex; align-items: center; font-size: 2.9cqw; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.ap-gph { color: rgba(255, 255, 255, .92); }
+.ap-gq .ap-typed:not(:empty) ~ .ap-gph { display: none; }
+.ap-gcaret { display: none; width: .3cqw; height: 3.4cqw; margin-left: .3cqw; background: #fff; animation: ap-blink 1s steps(1) infinite; }
+.ap-gq .ap-typed:not(:empty) ~ .ap-gcaret { display: inline-block; }
+.ap-lst.typed .ap-gcaret { display: none !important; }
+@keyframes ap-blink { 50% { opacity: 0; } }
+.ap-price { position: absolute; padding: .9cqw 1.6cqw; border-radius: 2cqw; background: #141414; color: #fff; font-size: 2.1cqw; font-weight: 700; letter-spacing: .01em; box-shadow: 0 1cqw 2.4cqw rgba(0, 0, 0, .35); white-space: nowrap; }
+.ap-price::after { content: ""; position: absolute; left: 50%; bottom: -.8cqw; margin-left: -.8cqw; border: .8cqw solid transparent; border-bottom: 0; border-top-color: #141414; }
+.ap-stage .ap-price { transform: translateY(1.2cqw) scale(.8); }
+.ap-stage .ap-price.in { transform: none; }
+.ap-tab--site { left: 3cqw; top: 40cqw; width: 64cqw; height: 43cqw; z-index: 2; }
+.ap-site2 { display: flex; flex-direction: column; background: #EEE8DF; }
+.ap-s2-nav { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1.8cqw 2.6cqw; background: #FAF8F4; font-size: 1.45cqw; color: #2a2a2a; }
+.ap-s2-nav b { font-weight: 600; letter-spacing: .18em; font-size: 1.6cqw; }
+.ap-s2-nav span { display: flex; gap: 2cqw; }
+.ap-s2-nav i { font-style: normal; }
+.ap-s2-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.8cqw; padding: 1.8cqw 2.2cqw 2.2cqw; }
+.ap-s2-hero { position: relative; border-radius: 1.4cqw; overflow: hidden; background: #1f2a33; }
+.ap-s2-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ap-s2-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10, 14, 20, .78) 0%, rgba(10, 14, 20, .25) 55%, rgba(10, 14, 20, 0) 80%); }
+.ap-s2-copy { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.2cqw; color: #fff; z-index: 1; }
+.ap-s2-copy small { display: block; font-size: 1.3cqw; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .8); }
+.ap-s2-copy b { display: block; margin-top: .6cqw; font-size: 2.5cqw; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; max-width: 26cqw; }
+.ap-s2-copy em { display: inline-block; margin-top: 1.2cqw; font-style: normal; font-size: 1.4cqw; font-weight: 600; padding: .8cqw 1.6cqw; border-radius: 2cqw; background: #fff; color: #1a1a1a; }
+.ap-s2-list { display: flex; flex-direction: column; gap: 1.2cqw; }
+.ap-s2-svc { display: flex; gap: 1.4cqw; align-items: center; padding: 1.4cqw; border-radius: 1.4cqw; background: #fff; box-shadow: 0 .3cqw 1cqw rgba(0, 0, 0, .06); }
+.ap-s2-svc i { flex: none; display: grid; place-items: center; width: 4.6cqw; height: 4.6cqw; border-radius: 1.2cqw; background: #EEF2F5; color: #1F4A5E; }
+.ap-s2-svc i svg { width: 58%; height: 58%; stroke-width: 1.8; }
+.ap-s2-svc b { display: block; font-size: 1.85cqw; font-weight: 600; color: #1a1a1a; white-space: nowrap; }
+.ap-s2-svc span { display: block; margin-top: .3cqw; font-size: 1.35cqw; color: #6b6b6b; white-space: nowrap; }
+.ap-s2-rev { display: flex; align-items: center; gap: 1cqw; padding: 1.3cqw 1.4cqw; border-radius: 1.4cqw; background: #fff; box-shadow: 0 .3cqw 1cqw rgba(0, 0, 0, .06); white-space: nowrap; }
+.ap-s2-rev span { color: #E8A93A; font-size: 1.6cqw; letter-spacing: .08em; }
+.ap-s2-rev b { font-size: 1.9cqw; font-weight: 700; color: #1a1a1a; }
+.ap-s2-rev small { font-size: 1.3cqw; color: #6b6b6b; }
+.ap-rank { position: absolute; display: flex; align-items: center; gap: 1cqw; padding: .8cqw 1.6cqw .8cqw .8cqw; border-radius: 3cqw; background: #fff; color: #555; font-size: 2cqw; font-weight: 600; white-space: nowrap; box-shadow: 0 1cqw 2.4cqw rgba(0, 0, 0, .3); }
+.ap-rank i { display: grid; place-items: center; width: 3.4cqw; height: 3.4cqw; border-radius: 50%; background: #9a9a9a; color: #fff; font-style: normal; font-size: 1.8cqw; font-weight: 700; }
+.ap-rank::after { content: ""; position: absolute; left: 2.6cqw; bottom: -.8cqw; border: .8cqw solid transparent; border-bottom: 0; border-top-color: #fff; }
+.ap-rank--me { background: #141414; color: #fff; font-size: 2.2cqw; }
+.ap-rank--me i { background: #22a35a; }
+.ap-rank--me em { font-style: normal; color: #F4C87E; }
+.ap-rank--me::after { border-top-color: #141414; }
+.ap-stage .ap-rank { transform: translateY(1.2cqw) scale(.85); }
+.ap-stage .ap-rank.in { transform: none; }
+.ap-ltoast { right: 1cqw; top: 69cqw; display: flex; align-items: center; gap: 1.8cqw; padding: 1.8cqw 3cqw 1.8cqw 2.4cqw; border-radius: 3cqw; z-index: 3; }
+.ap-ltoast b { display: block; font-size: 2.2cqw; }
+.ap-ltoast span { font-size: 1.8cqw; color: #666; }
+@media (prefers-reduced-motion: reduce) {
+  .ap-stage .ap-mpin2, .ap-stage .ap-rank, .ap-stage .ap-gsearch { opacity: 1; transform: none; }
+  .ap-l-pulse::before, .ap-l-pulse::after, .ap-gcaret { animation: none !important; }
+}
+
+/* ── team: everyone works from one CRM ─────────────────────────────────── */
+.ap-tm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ap-stage .ap-tm-lines .ap-tm-ring { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: .25; stroke-dasharray: .6 1.4; vector-effect: none; opacity: 0; transition: opacity .8s ease; }
+.ap-team.is-on .ap-tm-ring { opacity: 1; }
+.ap-stage .ap-tm-lines .ap-tm-ln { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .22; stroke-dasharray: 1 1.2; opacity: 0; transition: opacity .6s ease; }
+.ap-stage .ap-tm-lines .ap-tm-ln.on { opacity: 1; animation: ap-flow 1.6s linear infinite; }
+@keyframes ap-flow { to { stroke-dashoffset: -4.4; } }
+.ap-tm-hub { position: absolute; left: 41cqw; top: 32cqw; width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff;
+  display: grid; place-items: center; align-content: center; gap: 1.2cqw;
+  box-shadow: 0 0 0 1.6cqw rgba(255, 255, 255, .06), 0 2cqw 6cqw rgba(0, 0, 0, .5); }
+.ap-tm-hub img { width: 7cqw; height: auto; filter: invert(1); }
+.ap-tm-hub span { font-size: 1.7cqw; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #111; }
+.ap-stage .ap-tm-hub { transform: scale(.86); transition: opacity .5s ease, transform .8s cubic-bezier(.3, 1.4, .5, 1); }
+.ap-stage .ap-tm-hub.in { transform: none; }
+.ap-tm-face { position: absolute; width: 15cqw; height: 15cqw; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 .5cqw #fff, 0 1.8cqw 4.5cqw rgba(0, 0, 0, .45); }
+.ap-stage .ap-tm-face { transform: scale(.8); transition: opacity .45s ease, transform .7s cubic-bezier(.3, 1.4, .5, 1); }
+.ap-stage .ap-tm-face.in { transform: none; }
+.ap-tm-card { position: absolute; padding: 1.8cqw 2.4cqw; border-radius: 2.4cqw; background: #fff; color: #141414; white-space: nowrap;
+  box-shadow: 0 1.8cqw 5cqw rgba(0, 0, 0, .4), 0 .3cqw .9cqw rgba(0, 0, 0, .16); }
+.ap-tm-card b { display: block; font-size: 2.4cqw; font-weight: 600; }
+.ap-tm-card > span { display: block; margin-top: .3cqw; font-size: 1.8cqw; color: #77736c; }
+.ap-tm-card em { display: flex; align-items: center; gap: 1cqw; margin-top: 1.3cqw; padding-top: 1.2cqw; border-top: 1px solid #efebe4; font-style: normal; font-size: 1.85cqw; font-weight: 500; color: #333; }
+.ap-tm-card em i { width: 1.4cqw; height: 1.4cqw; border-radius: 50%; }
+.ap-tm-card em i.g { background: #22a35a; }
+.ap-tm-card em i.b { background: #3B82F6; }
+.ap-tm-card em i.o { background: #E8A93A; }
+.ap-tm-toast { position: absolute; right: 3cqw; top: 70cqw; display: flex; align-items: center; gap: 1.4cqw; padding: 1.5cqw 2.6cqw 1.5cqw 2cqw; border-radius: 4cqw; white-space: nowrap;
+  background: #111; color: #fff; font-size: 2cqw; font-weight: 600; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 1.8cqw 5cqw rgba(0, 0, 0, .5); }
+.ap-stage .ap-tm-toast { transform: translateY(2cqw); }
+.ap-stage .ap-tm-toast.in { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ap-stage .ap-tm-lines .ap-tm-ln { opacity: 1; animation: none; }
+  .ap-stage .ap-tm-hub, .ap-stage .ap-tm-face { transform: none; }
+  .ap-stage .ap-tm-toast { transform: none; }
+}
+/* ── 2 · launch ────────────────────────────────────────────────────────── */
+.ap-page { left: 4cqw; top: 8cqw; width: 50cqw; height: 66cqw; border-radius: 3cqw; padding: 2.2cqw; display: flex; flex-direction: column; gap: 2cqw; }
+.ap-page-h { display: flex; align-items: center; gap: 1.4cqw; font-size: 2.2cqw; }
+.ap-dots3 { margin-left: auto; display: flex; gap: .8cqw; }
+.ap-dots3 i { width: 4cqw; height: 1cqw; border-radius: 1cqw; background: #e6e1d8; }
+.ap-page-hero { position: relative; height: 30cqw; border-radius: 2cqw; background: #333 center / cover no-repeat; overflow: hidden; }
+.ap-page-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0) 70%); }
+.ap-page-hero i { position: absolute; left: 2.4cqw; height: 2cqw; border-radius: 1cqw; background: #fff; }
+.ap-page-hero i.w1 { bottom: 9.4cqw; width: 30cqw; }
+.ap-page-hero i.w2 { bottom: 6.4cqw; width: 20cqw; opacity: .8; }
+.ap-page-hero em { position: absolute; left: 2.4cqw; bottom: 2cqw; width: 11cqw; height: 3cqw; border-radius: 2cqw; background: #F4C87E; }
+.ap-page-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; }
+.ap-page-row span { height: 12cqw; border-radius: 1.6cqw; background: #F3EFE8; }
+.ap-page-lines i { display: block; height: 1.4cqw; border-radius: 1cqw; background: #EEEAE3; margin-bottom: 1.4cqw; }
+.ap-page-lines i.s { width: 60%; }
+.ap-pin { position: absolute; left: 6cqw; top: 22cqw; display: flex; align-items: center; gap: 1.2cqw; padding: 1.2cqw 2.2cqw 1.2cqw 1.2cqw; border-radius: 4cqw 4cqw 4cqw .6cqw; background: #fff; box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, .3); white-space: nowrap; }
+.ap-pin .ap-av { width: 4.6cqw; height: 4.6cqw; font-size: 1.6cqw; background: #F4C87E; }
+.ap-pin p { font-size: 1.9cqw; font-weight: 500; }
+.ap-livepill { position: absolute; right: -6cqw; bottom: 6cqw; display: flex; align-items: center; gap: 1.4cqw; padding: 1.6cqw 2.6cqw 1.6cqw 2cqw; border-radius: 4cqw; background: #0f1a14; color: #fff; font-size: 2.1cqw; font-weight: 600; box-shadow: 0 1.8cqw 5cqw rgba(0, 0, 0, .45); white-space: nowrap; }
+.ap-check { left: 59cqw; top: 9cqw; width: 38cqw; border-radius: 3cqw; padding: 2.8cqw; }
+.ap-check-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.6cqw; }
+.ap-check-h > b { font-size: 2.6cqw; font-weight: 700; }
+.ap-check-h span { font-size: 1.9cqw; color: #777; }
+.ap-check-h .ap-n { display: inline-block; color: #141414; }
+.ap-ck { display: flex; align-items: center; gap: 1.6cqw; padding: 1.5cqw 0; font-size: 2.15cqw; color: #8a857c; border-top: 1px solid #f0ece5; transition: color .3s; }
+.ap-ck i { display: grid; place-items: center; width: 3.6cqw; height: 3.6cqw; border-radius: 50%; box-shadow: inset 0 0 0 .25cqw #d9d3c9; color: transparent; transition: background .3s, box-shadow .3s, color .3s, transform .3s; }
+.ap-ck i svg { width: 64%; height: 64%; stroke-width: 3.2; }
+.ap-ck.on { color: #141414; }
+.ap-ck.on i { background: #1c9a55; box-shadow: none; color: #fff; animation: ap-pop .4s ease; }
+@keyframes ap-pop { 50% { transform: scale(1.25); } }
+.ap-golive { left: 59cqw; top: 51cqw; width: 38cqw; border-radius: 3cqw; padding: 2.4cqw 2.8cqw; display: flex; align-items: center; justify-content: space-between; }
+.ap-golive b { display: block; font-size: 2.6cqw; font-weight: 700; }
+.ap-golive span { font-size: 1.8cqw; color: #777; }
+.ap-switch { position: relative; flex: none; width: 9cqw; height: 5cqw; border-radius: 3cqw; background: #d8d3ca; transition: background .3s; }
+.ap-switch i { position: absolute; left: .5cqw; top: .5cqw; width: 4cqw; height: 4cqw; border-radius: 50%; background: #fff; box-shadow: 0 .3cqw .8cqw rgba(0, 0, 0, .25); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.ap-switch.on { background: #1c9a55; }
+.ap-switch.on i { transform: translateX(4cqw); }
+
 </style>
 <style id="db-widgets">
 @keyframes logo-scroll {
@@ -3665,73 +3961,165 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             </div>
         </div>
 
-        <div class="hero-media" id="heroMedia" aria-hidden="true">
-            <!-- 1 · a site being built: browser, domain, brand kit -->
-            <div class="hscene wd-s1 is-on">
-                <div class="wd-pill hp" style="--hd:.30s"><i class="wd-live"></i>yourbusiness.com<span>Live</span></div>
-                <div class="wd-browser hp" style="--hd:.05s">
-                    <div class="wd-chrome"><i></i><i></i><i></i><span class="wd-url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>yourbusiness.com</span></div>
-                    <div class="wd-page">
-                        <div class="wd-nav"><b></b><span></span><span></span><span></span><em></em></div>
-                        <div class="wd-hero">
-                            <div class="wd-copy"><i class="w1"></i><i class="w2"></i><i class="w3"></i><s></s><s class="s2"></s><u>Get a free quote</u></div>
-                            <div class="wd-img"></div>
+        <div class="hero-media ap-stage" id="heroMedia" aria-hidden="true">
+            <!-- 1 · pages ready for the client to approve -->
+            <div class="ap-scene ap-s1" data-len="8200">
+                <div class="ap-board ap" data-at="0">
+                    <div class="ap-post is-pick ap" data-at="250">
+                        <div class="ap-ph" style="background-image:url(assets/photos/designer-at-desk.jpg)"><span class="ap-tag">Make it yours</span></div>
+                        <div class="ap-cap"><b>About us:</b> Family owned, Austin since 2009</div>
+                        <div class="ap-acts"><i></i><i></i></div>
+                    </div>
+                    <div class="ap-post ap" data-at="400">
+                        <div class="ap-ph" style="background-image:url(assets/photos/office-glass.jpg)"></div>
+                        <div class="ap-cap"><b>Services:</b> Kitchen and bath remodels</div>
+                        <div class="ap-acts"><i></i><i></i></div>
+                    </div>
+                    <div class="ap-post ap" data-at="550">
+                        <div class="ap-ph" style="background-image:url(assets/photos/brand-collateral.jpg)"></div>
+                        <div class="ap-cap"><b>Gallery:</b> Recent projects</div>
+                        <div class="ap-acts"><i></i><i></i></div>
+                    </div>
+                </div>
+                <div class="ap-glass ap" data-at="900">
+                    <span class="ap-av ap-av--mark"><img src="assets/diamondback-icon.png" alt=""></span>
+                    <div class="ap-id"><b>Your Business</b><span>yourbusiness.com <i class="ap-verified"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i></span></div>
+                    <div class="ap-stat"><b data-count="1284">1,284</b><span>Visitors</span></div>
+                    <div class="ap-stat"><b data-count="38">38</b><span>Leads</span></div>
+                </div>
+                <div class="ap-pop ap" data-at="1900" data-out="4480">
+                    <div class="ap-pop-b"><b>Approve 3 pages</b><span>Your new pages are ready for review</span></div>
+                    <div class="ap-pop-f"><span class="ap-btn">Cancel</span><span class="ap-btn ap-btn--dark ap-press" data-press="4100">Approve all</span></div>
+                </div>
+                <div class="ap-done ap" data-at="4700"><i><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i>3 pages published</div>
+            </div>
+
+            <!-- launch checklist, then go live -->
+            <div class="ap-scene ap-launch" data-len="8600">
+                <div class="ap-page ap" data-at="0">
+                    <div class="ap-page-h"><span class="ap-bw"><img src="assets/diamondback-icon.png" alt=""></span><b>Your Business</b><span class="ap-dots3"><i></i><i></i><i></i></span></div>
+                    <div class="ap-page-hero" style="background-image:url(assets/photos/office-glass.jpg)"><i class="w1"></i><i class="w2"></i><em></em></div>
+                    <div class="ap-page-row"><span></span><span></span><span></span></div>
+                    <div class="ap-page-lines"><i></i><i></i><i class="s"></i></div>
+                    <div class="ap-pin ap" data-at="900"><span class="ap-av">JM</span><p>Love this photo. Ship it!</p></div>
+                    <div class="ap-livepill ap" data-at="4700"><i class="ap-live"></i>Live at yourbusiness.com</div>
+                </div>
+                <div class="ap-check ap" data-at="400">
+                    <div class="ap-check-h"><b>Launch checklist</b><span><b class="ap-n">0</b> of 4</span></div>
+                    <div class="ap-ck" data-on="1500" data-bump="1"><i><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i>Pages approved</div>
+                    <div class="ap-ck" data-on="2100" data-bump="2"><i><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i>Domain connected</div>
+                    <div class="ap-ck" data-on="2700" data-bump="3"><i><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i>Google profile linked</div>
+                    <div class="ap-ck" data-on="3300" data-bump="4"><i><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></i>Speed check passed</div>
+                </div>
+                <div class="ap-golive ap" data-at="3700"><div><b>Go live</b><span>Publish to your domain</span></div><span class="ap-switch" data-on="4200"><i></i></span></div>
+            </div>
+
+            <!-- 2 · showing up when people ask AI search -->
+            <div class="ap-scene ap-s2" data-len="9800">
+                <div class="ap-search ap" data-at="0">
+                    <svg class="ap-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/></svg>
+                    <span class="ap-q"><span class="ap-typed" data-type="600" data-text="Who is the best roofer in Round Rock?"></span><i class="ap-caret"></i></span>
+                    <span class="ap-send ap-press" data-press="3900"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+                </div>
+                <div class="ap-answer ap" data-at="4300">
+                    <div class="ap-al"><svg class="ap-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/></svg>Answer</div>
+                    <i class="ap-line"></i><i class="ap-line"></i><i class="ap-line s"></i>
+                    <div class="ap-hit ap" data-at="5300">
+                        <span class="ap-av ap-av--ink">YB</span>
+                        <div><b>Your Business</b><span class="ap-hit-sub">Roofing &middot; Round Rock, Texas</span></div>
+                    </div>
+                    <div class="ap-src ap" data-at="5900"><span>Sources</span><em class="on"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>yourbusiness.com</em><em></em><em></em></div>
+                </div>
+            </div>
+
+            <!-- a listing site and its map search -->
+            <div class="ap-scene ap-lst" data-len="8800">
+                <div class="ap-tab ap-tab--map ap" data-at="450">
+                    <div class="ap-tab-scr">
+                        <svg class="ap-mapsvg" viewBox="0 0 600 580" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                            <rect width="600" height="580" fill="#D3D3CF"/>
+                            <path d="M410 0 H600 V150 C560 160 520 140 470 120 C440 108 420 60 410 0Z" fill="#DCE1D6"/>
+                            <path d="M-20 420 C80 380 150 330 260 300 S470 250 620 200 V260 C480 300 380 330 280 360 S90 450 -20 500Z" fill="#E3E7EA"/>
+                            <g fill="none" stroke="#FBFBFA" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M-20 250 C100 220 200 160 330 140 S520 120 620 90" stroke-width="22"/>
+                                <path d="M150 -20 C170 120 190 260 230 600" stroke-width="16"/>
+                                <path d="M380 -20 C390 120 420 300 470 600" stroke-width="14"/>
+                                <path d="M-20 120 H620" stroke-width="9"/>
+                                <path d="M-20 520 C150 500 320 470 620 440" stroke-width="12"/>
+                                <path d="M60 -20 V600" stroke-width="7"/><path d="M290 -20 C300 200 300 400 320 600" stroke-width="8"/>
+                                <path d="M530 -20 V600" stroke-width="7"/><path d="M-20 40 H620" stroke-width="6"/>
+                                <path d="M-20 340 C120 330 220 320 320 300" stroke-width="7"/><path d="M330 220 H620" stroke-width="6"/>
+                                <path d="M-20 190 H160" stroke-width="5"/><path d="M100 60 V240" stroke-width="5"/><path d="M230 40 V140" stroke-width="5"/>
+                                <path d="M460 160 V260" stroke-width="5"/><path d="M330 400 H620" stroke-width="5"/><path d="M110 380 V600" stroke-width="5"/>
+                            </g>
+                            <g fill="#C7C7C2"><rect x="72" y="52" width="20" height="55" rx="2"/><rect x="170" y="52" width="48" height="24" rx="2"/><rect x="246" y="56" width="32" height="48" rx="2"/><rect x="400" y="54" width="40" height="22" rx="2"/><rect x="456" y="52" width="60" height="30" rx="2"/><rect x="74" y="140" width="18" height="38" rx="2"/><rect x="246" y="168" width="34" height="26" rx="2"/><rect x="470" y="236" width="48" height="20" rx="2"/><rect x="340" y="236" width="34" height="40" rx="2"/><rect x="545" y="300" width="40" height="80" rx="2"/><rect x="345" y="412" width="60" height="22" rx="2"/><rect x="124" y="396" width="44" height="30" rx="2"/><rect x="545" y="460" width="40" height="60" rx="2"/></g>
+                        </svg>
+                        <span class="ap-mbtn ap-mbtn--hand"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.4 14a1.5 1.5 0 0 1 2.4-1.8L9 14.5"/></svg></span>
+                        <span class="ap-mzoom"><i>+</i><i>&minus;</i></span>
+                    </div>
+                </div>
+                <span class="ap-l-pulse" data-on="1700"></span>
+                <span class="ap ap-mpin2" data-at="1300"></span>
+                <span class="ap ap-rank ap-rank--me" data-at="3300" style="left:37cqw;top:10cqw"><i>1</i>Cedar &amp; Co. <em>&#9733; 4.9</em></span>
+                <span class="ap ap-rank" data-at="3700" style="left:25cqw;top:29cqw"><i>2</i>&#9733; 4.3</span>
+                <span class="ap ap-rank" data-at="4100" style="left:70cqw;top:41cqw"><i>3</i>&#9733; 4.1</span>
+                <div class="ap-gsearch ap" data-at="1600">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <span class="ap-gq"><span class="ap-typed" data-type="2100" data-text="CPA in Round Rock"></span><i class="ap-gcaret"></i><span class="ap-gph">City, neighborhood, ZIP code</span></span>
+                </div>
+                <div class="ap-tab ap-tab--site ap" data-at="0">
+                    <div class="ap-tab-scr ap-site2">
+                        <div class="ap-s2-nav"><b>CEDAR &amp; CO. CPAs</b><span><i>Services</i><i>About</i><i>Reviews</i><i>Contact</i></span></div>
+                        <div class="ap-s2-body">
+                            <div class="ap-s2-hero">
+                                <img src="assets/hero/site-photo.webp" alt="" width="600" height="630" decoding="async">
+                                <div class="ap-s2-copy"><small>Round Rock, TX</small><b>Tax and bookkeeping for local businesses</b><em>Book a consult</em></div>
+                            </div>
+                            <div class="ap-s2-list">
+                                <div class="ap-s2-svc"><i><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></i><div><b>Tax preparation</b><span>Business and personal</span></div></div>
+                                <div class="ap-s2-svc"><i><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2"/></svg></i><div><b>Bookkeeping</b><span>Monthly, done for you</span></div></div>
+                                <div class="ap-s2-rev"><span>&#9733;&#9733;&#9733;&#9733;&#9733;</span><b>4.9</b><small>212 Google reviews</small></div>
+                            </div>
                         </div>
-                        <div class="wd-cards"><span></span><span></span><span></span></div>
                     </div>
                 </div>
-                <div class="wd-kit hp" style="--hd:.44s"><b>Aa</b><span><i></i><i></i><i></i></span><small>Brand kit</small></div>
-                <div class="wd-chip hp" style="--hd:.56s"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span><b>0.8s</b> mobile load</span></div>
+                <div class="ap-ltoast ap" data-at="4700"><i class="ap-live"></i><div><b>New call from Google</b><span>Found you in Maps</span></div></div>
             </div>
-            <!-- 2 · launch audit scores -->
-            <div class="hscene wd-s2">
-                <div class="wd-card wd-audit hp" style="--hd:.05s">
-                    <div class="wd-head"><span>Launch audit</span><em>yourbusiness.com</em></div>
-                    <div class="wd-gauges">
-                        <div class="wd-g hp" style="--hd:.22s;--v:98"><div class="wd-ring"><b data-hero-count="98">98</b></div><span>Performance</span></div>
-                        <div class="wd-g hp" style="--hd:.30s;--v:100"><div class="wd-ring"><b data-hero-count="100">100</b></div><span>Accessibility</span></div>
-                        <div class="wd-g hp" style="--hd:.38s;--v:100"><div class="wd-ring"><b data-hero-count="100">100</b></div><span>Best practices</span></div>
-                        <div class="wd-g hp" style="--hd:.46s;--v:100"><div class="wd-ring"><b data-hero-count="100">100</b></div><span>SEO</span></div>
+
+            <!-- the whole team works from one CRM -->
+            <div class="ap-scene ap-team" data-len="8400">
+                <svg class="ap-tm-lines" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
+                    <circle class="ap-tm-ring" cx="52" cy="43" r="31"/>
+                    <path class="ap-tm-ln" data-on="700" d="M52 43 L18 17"/>
+                    <path class="ap-tm-ln" data-on="1300" d="M52 43 L84 39"/>
+                    <path class="ap-tm-ln" data-on="1900" d="M52 43 L20 68"/>
+                </svg>
+                <div class="ap-tm-hub ap" data-at="200"><img src="assets/diamondback-icon.png" alt=""><span>Diamondback</span></div>
+                <img class="ap ap-tm-face" data-at="900" src="assets/hero/team-1.webp" alt="" style="left:10.5cqw;top:10.5cqw" decoding="async">
+                <div class="ap ap-tm-card" data-at="1150" style="left:26cqw;top:7cqw"><b>Sofia Ramos</b><span>Office manager</span><em><i class="g"></i>Booked 3 visits today</em></div>
+                <img class="ap ap-tm-face" data-at="1500" src="assets/hero/team-2.webp" alt="" style="left:76.5cqw;top:31.5cqw" decoding="async">
+                <div class="ap ap-tm-card" data-at="1750" style="right:3cqw;top:48cqw"><b>Daniel Hart</b><span>Owner</span><em><i class="b"></i>Approved a $4,800 quote</em></div>
+                <img class="ap ap-tm-face" data-at="2100" src="assets/hero/team-3.webp" alt="" style="left:12.5cqw;top:60.5cqw" decoding="async">
+                <div class="ap ap-tm-card" data-at="2350" style="left:28cqw;top:64cqw"><b>Jasmine Cole</b><span>Sales</span><em><i class="o"></i>Replied to 5 new leads</em></div>
+                <div class="ap ap-tm-toast" data-at="3300"><i class="ap-live"></i>New lead routed to Jasmine</div>
+            </div>
+
+            <!-- 3 · an ad turns into leads in the CRM -->
+            <div class="ap-scene ap-s3" data-len="8200">
+                <div class="ap-ad ap" data-at="0">
+                    <div class="ap-ad-h"><span class="ap-av ap-av--ink">YB</span><div><b>Your Business</b><span>Sponsored</span></div></div>
+                    <div class="ap-ad-img" style="background-image:url(assets/photos/imac-desk.jpg)">
+                        <div class="ap-ad-lbl"><small>Just launched</small><b>Free quotes online</b></div>
                     </div>
-                    <div class="wd-vitals"><span><i></i>Core Web Vitals passed</span><span><i></i>Schema &amp; sitemap live</span><span><i></i>SSL &amp; backups on</span></div>
+                    <div class="ap-ad-cta">Learn more<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
                 </div>
-                <div class="wd-chip wd-chip--b hp" style="--hd:.6s"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Ready for <b>Google</b></span></div>
+                <div class="ap-leads-h ap" data-at="700"><b class="ap-n">0</b><span class="ap-nl" data-one="New lead" data-many="New leads">New leads</span></div>
+                <div class="ap-lead ap" data-at="1300" data-bump="1"><span class="ap-av">AB</span><div><b>Ava Brooks</b><span>Asked for a quote</span></div></div>
+                <div class="ap-lead ap" data-at="2000" data-bump="2"><span class="ap-av">LH</span><div><b>Luis Herrera</b><span>Wants a visit Saturday</span></div></div>
+                <div class="ap-lead ap" data-at="2700" data-bump="3"><span class="ap-av">DK</span><div><b>Dana Kim</b><span>Booked a call for Monday</span></div></div>
             </div>
-            <!-- 3 · showing up in local search -->
-            <div class="hscene wd-s3">
-                <div class="wd-card wd-search hp" style="--hd:.05s"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>web design near me</span><em>Austin, TX</em></div>
-                <div class="wd-card wd-map hp" style="--hd:.18s"><i class="r1"></i><i class="r2"></i><i class="r3"></i><span class="wd-pin"></span><span class="wd-pin p2"></span><span class="wd-pin p3"></span></div>
-                <div class="wd-card wd-card--light wd-results hp" style="--hd:.30s">
-                    <div class="wd-r is-top"><b>1</b><div><strong>Your Business</strong><small>Austin, TX &middot; Open now</small><span class="wd-acts"><i>Website</i><i>Call</i><i>Directions</i></span></div></div>
-                    <div class="wd-r"><b>2</b><div><i class="bar"></i><i class="bar s"></i></div></div>
-                    <div class="wd-r"><b>3</b><div><i class="bar"></i><i class="bar s"></i></div></div>
-                </div>
-                <div class="wd-chip wd-chip--c hp" style="--hd:.5s"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Local map pack</span></div>
-            </div>
-            <!-- 4 · the build, week by week -->
-            <div class="hscene wd-s4">
-                <div class="wd-card wd-plan hp" style="--hd:.05s">
-                    <div class="wd-head"><span>Website project</span><em>Week 4 of 6</em></div>
-                    <div class="wd-step done hp" style="--hd:.18s"><i></i><div><strong>Discovery &amp; strategy call</strong><small>Goals, pages and keywords agreed</small></div><em>Done</em></div>
-                    <div class="wd-step done hp" style="--hd:.26s"><i></i><div><strong>Design</strong><small>Homepage and inner pages approved</small></div><em>Done</em></div>
-                    <div class="wd-step now hp" style="--hd:.34s"><i></i><div><strong>Build &amp; SEO setup</strong><small>On your staging link now</small><span class="wd-bar"><b></b></span></div><em><span data-hero-count="68" data-suffix="%">68%</span></em></div>
-                    <div class="wd-step hp" style="--hd:.42s"><i></i><div><strong>Launch</strong><small>Redirects, analytics and go-live</small></div><em>Week 6</em></div>
-                </div>
-                <div class="wd-chip wd-chip--d hp" style="--hd:.56s"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Staging link shared</span></div>
-            </div>
-            <!-- 5 · a new lead lands in the CRM -->
-            <div class="hscene wd-s5">
-                <div class="wd-card wd-card--light wd-note hp" style="--hd:.05s">
-                    <span class="wd-ico"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>
-                    <div><small>Diamondback CRM &middot; now</small><strong>New lead from yourbusiness.com</strong><span>Quote request &middot; Round Rock, TX</span></div>
-                </div>
-                <div class="wd-card wd-pipe hp" style="--hd:.2s">
-                    <div class="wd-col"><span>New <b data-hero-count="12">12</b></span><i class="is-new"></i><i></i><i></i></div>
-                    <div class="wd-col"><span>Quoted <b data-hero-count="7">7</b></span><i></i><i></i></div>
-                    <div class="wd-col"><span>Won <b data-hero-count="5">5</b></span><i class="is-won"></i><i></i></div>
-                </div>
-                <div class="wd-chip wd-chip--e hp" style="--hd:.5s"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Auto-reply sent in <b>42s</b></span></div>
-            </div>
+
+            <button type="button" class="ap-replay" aria-label="Replay this animation" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
         </div>
     </div>
     <div class="logos logos--dark logos--hero">
@@ -6847,54 +7235,123 @@ document.addEventListener('keydown', function(e) {
   targets.forEach(function (t) { io.observe(t); });
 })();
 
-/* ── Hero stage: five compositions, one on at a time ───────────────────── */
+/* ── Hero stage: six sticker scenes, each plays its own short story ─────── */
 (function () {
   var wrap = document.getElementById('heroMedia');
   if (!wrap) return;
-  var scenes = wrap.querySelectorAll('.hscene');
+  var scenes = Array.prototype.slice.call(wrap.querySelectorAll('.ap-scene'));
   if (!scenes.length) return;
-
+  var dots = wrap.querySelectorAll('.ap-dots i');
+  var replay = wrap.querySelector('.ap-replay');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var i = 0, timer = null;
+  var i = 0, timers = [], visible = true, started = false;
 
-  function countUp(scene) {
-    scene.querySelectorAll('[data-hero-count]').forEach(function (el) {
-      var target = parseFloat(el.dataset.heroCount);
-      var suf = el.dataset.suffix || '';
-      function paint(v) { el.textContent = Math.round(v).toLocaleString('en-US') + suf; }
-      if (reduce) { paint(target); return; }
-      var t0 = null;
-      function step(ts) {
-        if (t0 === null) t0 = ts;
-        var p = Math.min((ts - t0) / 1400, 1);
-        paint(target * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(step);
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+  function all(scene, sel) { return Array.prototype.slice.call(scene.querySelectorAll(sel)); }
+
+  function paint(el, v) {
+    el.textContent = (el.dataset.pre || '') + Math.round(v).toLocaleString('en-US') + (el.dataset.suf || '');
+    var ring = el.closest('.ap-ring'); if (ring) ring.style.setProperty('--p', Math.round(v));
+  }
+  function countUp(el) {
+    var to = +el.dataset.to, t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min((ts - t0) / 1300, 1);
+      paint(el, to * (1 - Math.pow(1 - p, 3)));
+      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function setCount(scene, n) {
+    var c = scene.querySelector('.ap-n'); if (!c) return;
+    c.textContent = n;
+    var l = scene.querySelector('.ap-nl');
+    if (l) l.textContent = String(n) === '1' ? l.dataset.one : l.dataset.many;
+  }
+
+  function reset(scene) {
+    all(scene, '.ap, [data-on], [data-out]').forEach(function (el) { el.classList.remove('in', 'on', 'out'); });
+    all(scene, '.pressed').forEach(function (el) { el.classList.remove('pressed'); });
+    all(scene, '[data-to]').forEach(function (el) { paint(el, 0); });
+    all(scene, '.ap-typed').forEach(function (el) { el.textContent = ''; });
+    scene.classList.remove('typed');
+    setCount(scene, 0);
+  }
+
+  // Draw the finished frame at once (reduced motion, or off screen).
+  function finish(scene) {
+    all(scene, '.ap').forEach(function (el) { el.classList.add('in'); });
+    all(scene, '[data-on]').forEach(function (el) { if (!el.classList.contains('ap-tap')) el.classList.add('on'); });
+    all(scene, '[data-out]').forEach(function (el) { el.classList.add('out'); });
+    all(scene, '[data-to]').forEach(function (el) { paint(el, +el.dataset.to); });
+    all(scene, '.ap-typed').forEach(function (el) { el.textContent = el.dataset.text; });
+    scene.classList.add('typed');
+    var bumps = all(scene, '[data-bump]'); if (bumps.length) setCount(scene, bumps.length);
+  }
+
+  function bump(scene, n) {
+    setCount(scene, n);
+    var c = scene.querySelector('.ap-n');
+    if (c) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+  }
+
+  function play(scene) {
+    reset(scene);
+    if (reduce) { finish(scene); return; }
+    all(scene, '.ap').forEach(function (el) {
+      later(function () {
+        el.classList.add('in');
+        all(el, '[data-to]').forEach(countUp);
+        if (el.dataset.bump) bump(scene, el.dataset.bump);
+      }, +el.dataset.at || 0);
+    });
+    all(scene, '[data-on]').forEach(function (el) {
+      later(function () {
+        el.classList.add('on');
+        if (el.dataset.bump) bump(scene, el.dataset.bump);
+      }, +el.dataset.on);
+    });
+    all(scene, '.ap-typed').forEach(function (el) {
+      var text = el.dataset.text, t0 = +el.dataset.type || 500, step = 58;
+      for (var k = 1; k <= text.length; k++) {
+        (function (k) { later(function () { el.textContent = text.slice(0, k); }, t0 + k * step); })(k);
       }
-      requestAnimationFrame(step);
+      later(function () { scene.classList.add('typed'); }, t0 + text.length * step + 80);
+    });
+    all(scene, '[data-out]').forEach(function (el) {
+      later(function () { el.classList.add('out'); }, +el.dataset.out);
+    });
+    all(scene, '[data-press]').forEach(function (b) {
+      var at = +b.dataset.press;
+      later(function () { b.classList.add('pressed'); }, at);
+      later(function () { b.classList.remove('pressed'); }, at + 220);
     });
   }
 
   function show(n) {
+    clear();
     i = (n + scenes.length) % scenes.length;
-    var scene = scenes[i];
     scenes.forEach(function (el, k) { el.classList.toggle('is-on', k === i); });
-    countUp(scene);
-    // Once the build-in has run, freeze the pieces in place so future turns
-    // are a clean crossfade instead of a re-stagger.
-    if (!scene.classList.contains('has-played')) {
-      setTimeout(function () { scene.classList.add('has-played'); }, 1400);
-    }
+    // restart CSS animations (ring draw) when a scene is replayed
+    var cur = scenes[i]; cur.classList.remove('is-on'); void cur.offsetWidth; cur.classList.add('is-on');
+    dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
+    play(scenes[i]);
+    if (!reduce && visible) later(function () { show(i + 1); }, +scenes[i].dataset.len || 8500);
   }
 
-  // 7s per scene: slow enough to read, and far fewer repaints than before.
-  function start() { if (!timer && !reduce) timer = setInterval(function () { show(i + 1); }, 7000); }
-  function stop() { clearInterval(timer); timer = null; }
+  if (replay) replay.addEventListener('click', function () { show(i); });
 
-  show(0);
-  new IntersectionObserver(function (e) {
-    e[0].isIntersecting ? start() : stop();
-  }, { threshold: 0.1 }).observe(wrap);
-  document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+  function setVisible(v) {
+    if (v === visible && started) return;
+    visible = v; started = true;
+    if (v) show(i); else { clear(); finish(scenes[i]); }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { setVisible(e[0].isIntersecting && !document.hidden); }, { threshold: 0.1 }).observe(wrap);
+  } else { show(0); }
+  document.addEventListener('visibilitychange', function () { setVisible(!document.hidden); });
 })();
 
 /* ── Client stories: thumbnails + arrows ───────────────────────────────── */
@@ -7005,5 +7462,188 @@ document.addEventListener('keydown', function(e) {
   };
 })();
 </script>
+<script id="ink-glow">
+/* Diamondback Coding: shared glow for touching black sections.
+   Each black band normally draws its own light ring. When two or more black
+   sections sit next to each other, that gives two separate rings with a hard
+   edge between them. This finds those runs and draws one composition across
+   the whole run instead: rings sit on the seams, alternate sides, and each
+   section shows its own slice, so the sections read as one continuous field. */
+(function () {
+  'use strict';
+  if (window.__inkGlow) return;
+  window.__inkGlow = true;
+
+  var css = [
+    '.ink-run { position: relative; overflow: hidden !important; isolation: isolate; }',
+    '.band--ink.ink-run::before, .ink-run.band--ink::before { content: none !important; }',
+    '.ink-art-off { display: none !important; }',
+    '.ink-glow { position: absolute; left: 0; width: 100%; z-index: -1; pointer-events: none; }',
+    '.ink-glow i { position: absolute; border-radius: 50%; aspect-ratio: 1;',
+    '  background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(130,160,255,.45) 52deg, rgba(255,255,255,.9) 90deg,',
+    '    rgba(244,200,126,.6) 126deg, rgba(255,120,90,.3) 166deg, rgba(255,255,255,0) 228deg);',
+    '  -webkit-mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  mask-image: radial-gradient(closest-side, transparent 44%, #000 53%, #000 62%, transparent 73%);',
+    '  filter: blur(18px) saturate(1.15); opacity: var(--o, .85); }',
+    '.ink-glow i.warm { background: conic-gradient(from var(--from, 0deg) at 50% 50%,',
+    '    rgba(255,255,255,0) 0deg, rgba(255,120,90,.32) 52deg, rgba(244,200,126,.7) 96deg,',
+    '    rgba(255,255,255,.85) 132deg, rgba(130,160,255,.4) 172deg, rgba(255,255,255,0) 228deg); }'
+  ].join('\n');
+
+  var SECTION_TAGS = { SECTION: 1, ARTICLE: 1, ASIDE: 1, HEADER: 1, DIV: 1, MAIN: 1 };
+  var SKIP = /(^|\s)(modal|overlay|drawer|popup|toast|consent|chat|ann|announce|quiz|feature-popup)/i;
+
+  function effectiveBg(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g);
+      if (c && (c.length < 4 || +c[3] > 0.5)) return c.slice(0, 3).map(Number);
+      var img = getComputedStyle(n).backgroundImage;
+      if (img && img !== 'none' && n !== el) return null;
+    }
+    return [255, 255, 255];
+  }
+  // A section filled by a photo or video is not a black field, even if the
+  // colour behind it is black.
+  function isPhoto(el) {
+    var r = el.getBoundingClientRect(), area = r.width * r.height;
+    var media = el.querySelectorAll('img, video, picture');
+    for (var k = 0; k < media.length; k++) {
+      var m = media[k].getBoundingClientRect();
+      if (m.width * m.height > area * 0.45) return true;
+    }
+    return false;
+  }
+  function isDark(el) {
+    if (isPhoto(el)) return false;
+    var c = effectiveBg(el);
+    if (!c) return false;
+    var l = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    return l < 0.12;
+  }
+  function hasRing(el) {
+    return el.classList.contains('band--ink') || !!el.querySelector('.ink-art, .stats-art') ||
+      !!(el.parentElement && el.parentElement.classList.contains('ink-block'));
+  }
+  function usable(el) {
+    if (!SECTION_TAGS[el.tagName]) return false;
+    if (el.tagName === 'FOOTER' || el.tagName === 'NAV') return false;
+    if (SKIP.test(el.className || '') || SKIP.test(el.id || '')) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.position === 'fixed' || cs.position === 'absolute') return false;
+    return el.offsetHeight > 60;
+  }
+  function isContainer(el) {
+    if (el.tagName === 'SECTION' || el.classList.contains('band')) return false;
+    if (el.classList.contains('ink-block') || el.tagName === 'MAIN') return true;
+    for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.tagName === 'SECTION' || (c.classList && c.classList.contains('band'))) return true;
+    }
+    return false;
+  }
+  function leaves(root, out) {
+    for (var c = root.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.classList.contains('ink-glow')) continue;
+      if (!usable(c)) continue;
+      if (isContainer(c)) leaves(c, out); else out.push(c);
+    }
+    return out;
+  }
+  function top(el) { return el.getBoundingClientRect().top + window.pageYOffset; }
+
+  var runs = [];
+  function findRuns() {
+    var list = leaves(document.body, []);
+    var out = [], cur = [];
+    function flush() { if (cur.length > 1 && cur.some(hasRing)) out.push(cur); cur = []; }
+    for (var k = 0; k < list.length; k++) {
+      var el = list[k];
+      var isHero = el.tagName === 'HEADER' || /(^|\s)(hero|phero)(\s|$)/.test(el.className);
+      if (!isHero && isDark(el)) {
+        // a gap means they are not touching
+        if (cur.length && Math.abs(top(el) - (top(cur[cur.length - 1]) + cur[cur.length - 1].offsetHeight)) > 4) flush();
+        cur.push(el);
+      } else flush();
+    }
+    flush();
+    return out;
+  }
+
+  // One ring sits on each seam, alternating left and right, so every seam
+  // has a single arc that runs from one section into the next. A pair of
+  // sections also gets a smaller partner ring tucked into the opposite edge.
+  function layout(run) {
+    var t0 = top(run[0]), W = run[0].offsetWidth, wide = W >= 1000;
+    var rings = [];
+    for (var k = 1; k < run.length; k++) {
+      var seam = top(run[k]) - t0;
+      var hA = run[k - 1].offsetHeight, hB = run[k].offsetHeight;
+      var left = k % 2 === 1;
+      var D = wide ? Math.min(W * 0.62, Math.max(520, (hA + hB) * 0.6)) : W * 1.35;
+      rings.push({ x: left ? W * (wide ? 0.05 : -0.14) : W * (wide ? 0.97 : 1.14), y: seam - D * 0.05, d: D,
+        from: left ? -24 : 156, o: wide ? 0.9 : 0.55, warm: !left });
+    }
+    if (run.length === 2) {
+      var hB2 = run[1].offsetHeight, s2 = top(run[1]) - t0;
+      var d2 = wide ? Math.min(W * 0.4, hB2 * 0.95) : W * 1.0;
+      rings.push({ x: W * (wide ? 1.02 : 1.2), y: s2 + hB2 * 0.72, d: d2, from: 170, o: wide ? 0.6 : 0.35, warm: true });
+    }
+    return rings;
+  }
+
+  function paint() {
+    runs.forEach(function (run) {
+      var rings = layout(run), t0 = top(run[0]);
+      var H = top(run[run.length - 1]) + run[run.length - 1].offsetHeight - t0;
+      run.forEach(function (sec) {
+        var g = sec.__inkGlow;
+        if (!g) {
+          g = document.createElement('div');
+          g.className = 'ink-glow';
+          g.setAttribute('aria-hidden', 'true');
+          sec.insertBefore(g, sec.firstChild);
+          sec.__inkGlow = g;
+        }
+        g.style.top = -(top(sec) - t0) + 'px';
+        g.style.height = H + 'px';
+        g.innerHTML = rings.map(function (r) {
+          return '<i class="' + (r.warm ? 'warm' : '') + '" style="left:' + Math.round(r.x - r.d / 2) + 'px;top:' +
+            Math.round(r.y - r.d / 2) + 'px;width:' + Math.round(r.d) + 'px;--from:' + r.from + 'deg;--o:' + r.o + '"></i>';
+        }).join('');
+      });
+    });
+  }
+
+  function init() {
+    var st = document.createElement('style');
+    st.id = 'ink-glow-css';
+    st.textContent = css;
+    document.head.appendChild(st);
+    runs = findRuns();
+    if (!runs.length) return;
+    runs.forEach(function (run) {
+      run.forEach(function (sec) {
+        sec.classList.add('ink-run');
+        sec.querySelectorAll(':scope > .ink-art, :scope > .stats-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        var p = sec.parentElement;
+        if (p && p.classList.contains('ink-block')) {
+          p.querySelectorAll(':scope > .ink-art').forEach(function (a) { a.classList.add('ink-art-off'); });
+        }
+      });
+    });
+    paint();
+    var t = null;
+    function again() { clearTimeout(t); t = setTimeout(paint, 120); }
+    window.addEventListener('resize', again);
+    window.addEventListener('load', again);
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(again);
+      runs.forEach(function (run) { run.forEach(function (s) { ro.observe(s); }); });
+    }
+  }
+  window.__inkGlowRuns = function () { return runs; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
-</html>
+</html>

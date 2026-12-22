@@ -868,47 +868,6 @@ display: grid;
   }
 }
 
-/* Rainbow refraction streak — soft iridescent glow + crisp glint line,
-   sits above the photo but below the text/cards, right side of the hero. */
-.hero-prism { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.hero-prism::before {
-  content: '';
-  position: absolute;
-  right: -35%;
-  top: -15%;
-  width: 110%;
-  height: 48%;
-    background: conic-gradient(from 205deg at 72% 30%,
-    rgba(255,110,120,0) 0deg,
-    rgba(255,160,100,0.5) 40deg,
-    rgba(255,225,130,0.45) 82deg,
-    rgba(140,225,185,0.45) 128deg,
-    rgba(105,175,255,0.5) 190deg,
-    rgba(195,130,255,0.42) 252deg,
-    rgba(255,110,120,0) 322deg);
-  filter: blur(70px) saturate(150%);
-  opacity: 0.3;
-  mix-blend-mode: screen;
-  transform: rotate(-16deg);
-}
-.hero-prism::after {
-  content: '';
-  position: absolute;
-  right: -10%;
-  bottom: 10%;
-  width: 150%;
-  height: 2px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255,185,120,0.75) 16%,
-    rgba(255,255,255,0.8) 28%,
-    rgba(140,220,255,0.75) 44%,
-    rgba(195,145,255,0.65) 58%,
-    transparent 76%);
-  opacity: 0.55;
-  transform: rotate(-10deg);
-  box-shadow: 0 0 16px 4px rgba(255,255,255,0.15);
-}
 @media (min-width: 1000px) {
   .hero-prism::before { right: -5%; top: -20%; width: 55%; height: 65%; filter: blur(95px) saturate(150%); opacity: 0.32; }
   .hero-prism::after { right: 4%; bottom: 12%; width: 60%; opacity: 0.45; }
@@ -2149,7 +2108,6 @@ body.modal-open { overflow: hidden; }
 .stories-stage::after {
   content: '';
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, transparent 30%, rgba(0,0,0,0.55) 68%, rgba(0,0,0,0.8) 100%);
   pointer-events: none;
 }
 
@@ -3956,7 +3914,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
         <!-- Hero background video: replace assets/video/hero.mp4 to change it. -->
         <video id="heroVideo" autoplay muted loop playsinline preload="auto" webkit-playsinline poster="assets/video/hero-poster.jpg">
             <source src="assets/video/hero.mp4" type="video/mp4">
-            <source src="12817768_3840_2160_30fps.mp4" type="video/mp4">
+            <source src="12820849_1080_1920_30fps.mp4" type="video/mp4">
         </video>
         <img src="pexels-paduret-4049351.jpg" alt="" loading="eager">
     </div>
@@ -4001,18 +3959,18 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="ap-scene ap-s1" data-len="8200">
                 <div class="ap-board ap" data-at="0">
                     <div class="ap-post is-pick ap" data-at="250">
-                        <div class="ap-ph" style="background-image:url(assets/photos/designer-at-desk.jpg)"><span class="ap-tag">Make it yours</span></div>
+                        <div class="ap-ph" style="background-image:url(assets/Photo4.png)"><span class="ap-tag">Make it yours</span></div>
                         <div class="ap-cap"><b>About us:</b> Family owned, Austin since 2009</div>
                         <div class="ap-acts"><i></i><i></i></div>
                     </div>
                     <div class="ap-post ap" data-at="400">
-                        <div class="ap-ph" style="background-image:url(assets/photos/office-glass.jpg)"></div>
-                        <div class="ap-cap"><b>Services:</b> Kitchen and bath remodels</div>
+                        <div class="ap-ph" style="background-image:url(assets/Photo3.png)"></div>
+                        <div class="ap-cap"><b>Services:</b> Luxury Collections</div>
                         <div class="ap-acts"><i></i><i></i></div>
                     </div>
                     <div class="ap-post ap" data-at="550">
-                        <div class="ap-ph" style="background-image:url(assets/photos/brand-collateral.jpg)"></div>
-                        <div class="ap-cap"><b>Gallery:</b> Recent projects</div>
+                        <div class="ap-ph" style="background-image:url(assets/Photo5.png)"></div>
+                        <div class="ap-cap"><b>Industry:</b> Real Estate</div>
                         <div class="ap-acts"><i></i><i></i></div>
                     </div>
                 </div>
@@ -4033,7 +3991,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="ap-scene ap-launch" data-len="8600">
                 <div class="ap-page ap" data-at="0">
                     <div class="ap-page-h"><span class="ap-bw"><img src="assets/diamondback-icon.png" alt=""></span><b>Your Business</b><span class="ap-dots3"><i></i><i></i><i></i></span></div>
-                    <div class="ap-page-hero" style="background-image:url(assets/photos/office-glass.jpg)"><i class="w1"></i><i class="w2"></i><em></em></div>
+                    <div class="ap-page-hero" style="background-image:url(assets/Photo6.png)"><i class="w1"></i><i class="w2"></i><em></em></div>
                     <div class="ap-page-row"><span></span><span></span><span></span></div>
                     <div class="ap-page-lines"><i></i><i></i><i class="s"></i></div>
                     <div class="ap-pin ap" data-at="900"><span class="ap-av">JM</span><p>Love this photo. Ship it!</p></div>
@@ -4143,7 +4101,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="ap-scene ap-s3" data-len="8200">
                 <div class="ap-ad ap" data-at="0">
                     <div class="ap-ad-h"><span class="ap-av ap-av--ink">YB</span><div><b>Your Business</b><span>Sponsored</span></div></div>
-                    <div class="ap-ad-img" style="background-image:url(assets/photos/imac-desk.jpg)">
+                    <div class="ap-ad-img" style="background-image:url(Screenshot2.png)">
                         <div class="ap-ad-lbl"><small>Just launched</small><b>Free quotes online</b></div>
                     </div>
                     <div class="ap-ad-cta">Learn more<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
@@ -4256,7 +4214,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
         <div class="show-body">
             <div class="show-visual">
-                <img src="assets/photos/online-checkout.jpg" alt="Custom website built by Diamondback Coding" loading="lazy">
+                <img src="Screenshot 2026-12-22 113136.png" alt="Custom website built by Diamondback Coding" loading="lazy">
             </div>
 
             <div class="show-acc" data-accordion>
@@ -4312,7 +4270,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
         <div class="show-body">
             <div class="show-visual">
-                <img src="assets/photos/laptop-workspace.jpg" alt="Diamondback CRM dashboard" loading="lazy">
+                <img src="ChatGPT Image Aug 25, 2026, 03_03_32 PM.png" alt="Diamondback CRM dashboard" loading="lazy">
             </div>
 
             <div class="show-acc" data-accordion>
@@ -4362,9 +4320,9 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
     <div class="stories-shell">
         <div class="stories-stage">
         <div class="stories-media" id="storyMedia">
-            <img class="smedia is-on" src="assets/photos/laptop-store-editor.jpg" alt="" decoding="async">
-            <img class="smedia" src="assets/photos/imac-desk.jpg" alt="" loading="lazy" decoding="async">
-            <img class="smedia" src="assets/photos/desk-presentation.jpg" alt="" loading="lazy" decoding="async">
+            <img class="smedia is-on" src="Screenshot 2026-12-22 114045.png" alt="" decoding="async">
+            <img class="smedia" src="Screenshot 2026-12-22 113741.png" alt="" loading="lazy" decoding="async">
+            <img class="smedia" src="Screenshot 2026-12-22 113136.png" alt="" loading="lazy" decoding="async">
         </div>
 
 
@@ -4382,7 +4340,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
         <div class="stories-thumbs" id="storyThumbs">
             <button type="button" class="sthumb" data-slide="1" data-name="The Catalogue" data-role="Example build &middot; retail &amp; e-commerce">
-                <img class="sthumb-avatar" src="assets/photos/office-glass.jpg" alt="" loading="lazy">
+                <img class="sthumb-avatar" src="assets/diamondback-icon.png" alt="" loading="lazy">
                 <span>
                     <span class="sthumb-logo-wrap"><img class="sthumb-logo" src="" alt="Example client logo" loading="lazy" onerror="this.closest('.sthumb-logo-wrap').style.display='none'"></span>
                     <strong>The Catalogue</strong>
@@ -4390,7 +4348,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                 </span>
             </button>
             <button type="button" class="sthumb" data-slide="2" data-name="The Studio" data-role="Example build &middot; professional services">
-                <img class="sthumb-avatar" src="assets/photos/phone-in-hand.jpg" alt="" loading="lazy">
+                <img class="sthumb-avatar" src="assets/diamondback-icon.png" alt="" loading="lazy">
                 <span>
                     <span class="sthumb-logo-wrap"><img class="sthumb-logo" src="" alt="Example client logo" loading="lazy" onerror="this.closest('.sthumb-logo-wrap').style.display='none'"></span>
                     <strong>The Studio</strong>
@@ -4398,7 +4356,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                 </span>
             </button>
             <button type="button" class="sthumb is-active" data-slide="0" data-name="The Editorial" data-role="Example build &middot; home services">
-                <img class="sthumb-avatar" src="assets/photos/brand-collateral.jpg" alt="" loading="lazy">
+                <img class="sthumb-avatar" src="assets/diamondback-icon.png" alt="" loading="lazy">
                 <span>
                     <span class="sthumb-logo-wrap"><img class="sthumb-logo" src="" alt="Example client logo" loading="lazy" onerror="this.closest('.sthumb-logo-wrap').style.display='none'"></span>
                     <strong>The Editorial</strong>
@@ -4422,69 +4380,69 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <div class="testi-track">
                 <div class="testi-set">
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=32" alt="" loading="lazy">
+                    <img src="Screenshot2.png" alt="" loading="lazy">
                     <figcaption><strong>Home services</strong><span>Quote requests, scheduling and reviews</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=47" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 135514.png" alt="" loading="lazy">
                     <figcaption><strong>Professional services</strong><span>Intake, consultations and reminders</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=12" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 135400.png" alt="" loading="lazy">
                     <figcaption><strong>Contractors & trades</strong><span>Estimates, job tracking and follow-up</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=58" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 135248.png" alt="" loading="lazy">
                     <figcaption><strong>Retail &amp; e-commerce</strong><span>Product catalogs, checkout and fulfillment</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=15" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 140053.png" alt="" loading="lazy">
                     <figcaption><strong>Restaurants & hospitality</strong><span>Menus, reservations and local search</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=26" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 140342.png" alt="" loading="lazy">
                     <figcaption><strong>Real estate</strong><span>Listings, lead routing and follow-up</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=60" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 140436.png" alt="" loading="lazy">
                     <figcaption><strong>Health &amp; wellness</strong><span>Appointments, intake and reminders</span></figcaption>
                 </figure>
                 <figure class="tcard">
-                    <img src="https://i.pravatar.cc/480?img=44" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 140526.png" alt="" loading="lazy">
                     <figcaption><strong>Nonprofits &amp; community</strong><span>Donations, events and volunteer lists</span></figcaption>
                 </figure>
                 </div>
                 <div class="testi-set" aria-hidden="true">
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=32" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 141137.png" alt="" loading="lazy">
                     <figcaption><strong>Home services</strong><span>Quote requests, scheduling and reviews</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=47" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 141241.png" alt="" loading="lazy">
                     <figcaption><strong>Professional services</strong><span>Intake, consultations and reminders</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=12" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 141842.png" alt="" loading="lazy">
                     <figcaption><strong>Contractors & trades</strong><span>Estimates, job tracking and follow-up</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=58" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 141945.png" alt="" loading="lazy">
                     <figcaption><strong>Retail &amp; e-commerce</strong><span>Product catalogs, checkout and fulfillment</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=15" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 142048.png" alt="" loading="lazy">
                     <figcaption><strong>Restaurants & hospitality</strong><span>Menus, reservations and local search</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=26" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 142213.png" alt="" loading="lazy">
                     <figcaption><strong>Real estate</strong><span>Listings, lead routing and follow-up</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=60" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 142313.png" alt="" loading="lazy">
                     <figcaption><strong>Health &amp; wellness</strong><span>Appointments, intake and reminders</span></figcaption>
                 </figure>
                 <figure class="tcard" aria-hidden="true">
-                    <img src="https://i.pravatar.cc/480?img=44" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 142558.png" alt="" loading="lazy">
                     <figcaption><strong>Nonprofits &amp; community</strong><span>Donations, events and volunteer lists</span></figcaption>
                 </figure>
                 </div>
@@ -4523,7 +4481,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
         <div class="show-body">
             <div class="show-visual">
-                <img src="Paid.jpg" alt="Paid ads and marketing work" loading="lazy">
+                <img src="Woman Analyzing Colorful Analytics Dashboard.png" alt="Paid ads and marketing work" loading="lazy">
             </div>
 
             <div class="show-acc" data-accordion>
@@ -4570,7 +4528,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
         <div class="cards">
             <a class="case" href="blog.html">
                 <div class="case-media">
-                    <img src="assets/photos/desk-presentation.jpg" alt="" loading="lazy">
+                    <img src="assets/photos/ChatGPT Image Aug 23, 2026, 06_00_15 PM.png" alt="" loading="lazy">
                     <div class="case-who"><strong>Lead conversion</strong><span>Guide</span></div>
                 </div>
                 <div class="case-body">
@@ -4581,7 +4539,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
             <a class="case" href="blog.html">
                 <div class="case-media">
-                    <img src="assets/photos/laptop-workspace.jpg" alt="" loading="lazy">
+                    <img src="assets/photos/pexels-szymon-shields-1503561-8858380.jpg" alt="" loading="lazy">
                     <div class="case-who"><strong>2026 trends</strong><span>Guide</span></div>
                 </div>
                 <div class="case-body">
@@ -4592,7 +4550,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
             <a class="case" href="blog.html">
                 <div class="case-media">
-                    <img src="assets/photos/designer-at-desk.jpg" alt="" loading="lazy">
+                    <img src="Screenshot 2026-12-22 114045.png" alt="" loading="lazy">
                     <div class="case-who"><strong>Website psychology</strong><span>Guide</span></div>
                 </div>
                 <div class="case-body">
@@ -4603,7 +4561,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
             <a class="case" href="diamondback-crm.html">
                 <div class="case-media">
-                    <img src="sara-kurfess-6lcT2kRPvnI-unsplash.jpg" alt="" loading="lazy">
+                    <img src="followup-hero.png" alt="" loading="lazy">
                     <div class="case-who"><strong>Diamondback CRM</strong><span>Product</span></div>
                 </div>
                 <div class="case-body">
@@ -4641,9 +4599,9 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                     </div>
                     <p><strong>Reviews</strong> coming soon</p>
                     <div class="avatars">
-                        <img src="https://i.pravatar.cc/80?img=32" alt="" loading="lazy">
-                        <img src="https://i.pravatar.cc/80?img=47" alt="" loading="lazy">
-                        <img src="https://i.pravatar.cc/80?img=12" alt="" loading="lazy">
+                        <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                        <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                        <img src="assets/diamondback-mark.png" alt="" loading="lazy">
                     </div>
                 </div>
             </div>
@@ -7681,4 +7639,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

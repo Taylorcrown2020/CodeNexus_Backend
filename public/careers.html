@@ -856,47 +856,6 @@ nav.mega-open {
   }
 }
 
-/* Rainbow refraction streak — soft iridescent glow + crisp glint line,
-   sits above the photo but below the text/cards, right side of the hero. */
-.hero-prism { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.hero-prism::before {
-  content: '';
-  position: absolute;
-  right: -35%;
-  top: -15%;
-  width: 110%;
-  height: 48%;
-    background: conic-gradient(from 205deg at 72% 30%,
-    rgba(255,110,120,0) 0deg,
-    rgba(255,160,100,0.5) 40deg,
-    rgba(255,225,130,0.45) 82deg,
-    rgba(140,225,185,0.45) 128deg,
-    rgba(105,175,255,0.5) 190deg,
-    rgba(195,130,255,0.42) 252deg,
-    rgba(255,110,120,0) 322deg);
-  filter: blur(70px) saturate(150%);
-  opacity: 0.3;
-  mix-blend-mode: screen;
-  transform: rotate(-16deg);
-}
-.hero-prism::after {
-  content: '';
-  position: absolute;
-  right: -10%;
-  bottom: 10%;
-  width: 150%;
-  height: 2px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255,185,120,0.75) 16%,
-    rgba(255,255,255,0.8) 28%,
-    rgba(140,220,255,0.75) 44%,
-    rgba(195,145,255,0.65) 58%,
-    transparent 76%);
-  opacity: 0.55;
-  transform: rotate(-10deg);
-  box-shadow: 0 0 16px 4px rgba(255,255,255,0.15);
-}
 @media (min-width: 1000px) {
   .hero-prism::before { right: -5%; top: -20%; width: 55%; height: 65%; filter: blur(95px) saturate(150%); opacity: 0.32; }
   .hero-prism::after { right: 4%; bottom: 12%; width: 60%; opacity: 0.45; }
@@ -3807,9 +3766,9 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
 
             <div class="cproof">
                 <div class="cproof-faces">
-                    <img src="https://i.pravatar.cc/160?img=32" alt="" loading="lazy">
-                    <img src="https://i.pravatar.cc/160?img=47" alt="" loading="lazy">
-                    <img src="https://i.pravatar.cc/160?img=15" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
                 </div>
                 <span class="cproof-text">Engineering, design, SEO and support. Austin and remote</span>
             </div>
@@ -3928,7 +3887,7 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
                     </div>
                 </div>
             </div>
-            <div class="pfeat-media"><img src="sara-kurfess-6lcT2kRPvnI-unsplash.jpg" alt="Remote-first working at Diamondback Coding" loading="lazy"></div>
+            <div class="pfeat-media"><img src="followup-hero.png" alt="Remote-first working at Diamondback Coding" loading="lazy"></div>
         </div>
     </div>
 </section>
@@ -3945,24 +3904,24 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
         <div class="testi-rail" id="testiRail">
             <div class="testi-track">
                 <div class="testi-set">
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=32" alt="" loading="lazy"><figcaption><strong>Engineering</strong><span>Platform, CRM and integrations</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=47" alt="" loading="lazy"><figcaption><strong>Design</strong><span>Brand, layout and the build system</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=12" alt="" loading="lazy"><figcaption><strong>SEO &amp; content</strong><span>Local search and content</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=58" alt="" loading="lazy"><figcaption><strong>Client success</strong><span>Onboarding, launches and support</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=15" alt="" loading="lazy"><figcaption><strong>Product</strong><span>What the platform does next</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=26" alt="" loading="lazy"><figcaption><strong>Quality</strong><span>Performance, accessibility, testing</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=60" alt="" loading="lazy"><figcaption><strong>Operations</strong><span>Billing, hosting and the boring parts</span></figcaption></figure>
-                    <figure class="tcard"><img src="https://i.pravatar.cc/480?img=44" alt="" loading="lazy"><figcaption><strong>Support</strong><span>Same-business-day answers</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot2.png" alt="" loading="lazy"><figcaption><strong>Engineering</strong><span>Platform, CRM and integrations</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 135514.png" alt="" loading="lazy"><figcaption><strong>Design</strong><span>Brand, layout and the build system</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 135400.png" alt="" loading="lazy"><figcaption><strong>SEO &amp; content</strong><span>Local search and content</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 135248.png" alt="" loading="lazy"><figcaption><strong>Client success</strong><span>Onboarding, launches and support</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 140053.png" alt="" loading="lazy"><figcaption><strong>Product</strong><span>What the platform does next</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 140342.png" alt="" loading="lazy"><figcaption><strong>Quality</strong><span>Performance, accessibility, testing</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 140436.png" alt="" loading="lazy"><figcaption><strong>Operations</strong><span>Billing, hosting and the boring parts</span></figcaption></figure>
+                    <figure class="tcard"><img src="Screenshot 2026-12-22 140526.png" alt="" loading="lazy"><figcaption><strong>Support</strong><span>Same-business-day answers</span></figcaption></figure>
                 </div>
                 <div class="testi-set" aria-hidden="true">
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=32" alt="" loading="lazy"><figcaption><strong>Engineering</strong><span>Platform, CRM and integrations</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=47" alt="" loading="lazy"><figcaption><strong>Design</strong><span>Brand, layout and the build system</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=12" alt="" loading="lazy"><figcaption><strong>SEO &amp; content</strong><span>Local search and content</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=58" alt="" loading="lazy"><figcaption><strong>Client success</strong><span>Onboarding, launches and support</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=15" alt="" loading="lazy"><figcaption><strong>Product</strong><span>What the platform does next</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=26" alt="" loading="lazy"><figcaption><strong>Quality</strong><span>Performance, accessibility, testing</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=60" alt="" loading="lazy"><figcaption><strong>Operations</strong><span>Billing, hosting and the boring parts</span></figcaption></figure>
-                    <figure class="tcard" aria-hidden="true"><img src="https://i.pravatar.cc/480?img=44" alt="" loading="lazy"><figcaption><strong>Support</strong><span>Same-business-day answers</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 141137.png" alt="" loading="lazy"><figcaption><strong>Engineering</strong><span>Platform, CRM and integrations</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 141241.png" alt="" loading="lazy"><figcaption><strong>Design</strong><span>Brand, layout and the build system</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 141842.png" alt="" loading="lazy"><figcaption><strong>SEO &amp; content</strong><span>Local search and content</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 141945.png" alt="" loading="lazy"><figcaption><strong>Client success</strong><span>Onboarding, launches and support</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 142048.png" alt="" loading="lazy"><figcaption><strong>Product</strong><span>What the platform does next</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 142213.png" alt="" loading="lazy"><figcaption><strong>Quality</strong><span>Performance, accessibility, testing</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 142313.png" alt="" loading="lazy"><figcaption><strong>Operations</strong><span>Billing, hosting and the boring parts</span></figcaption></figure>
+                    <figure class="tcard" aria-hidden="true"><img src="Screenshot 2026-12-22 142558.png" alt="" loading="lazy"><figcaption><strong>Support</strong><span>Same-business-day answers</span></figcaption></figure>
                 </div>
             </div>
         </div>
@@ -3998,9 +3957,9 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             </div>
             <div class="pjoin-proof">
                 <div class="avatars">
-                    <img src="https://i.pravatar.cc/80?img=32" alt="" loading="lazy">
-                    <img src="https://i.pravatar.cc/80?img=47" alt="" loading="lazy">
-                    <img src="https://i.pravatar.cc/80?img=12" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
+                    <img src="assets/diamondback-mark.png" alt="" loading="lazy">
                 </div>
                 <span>Engineering, design, SEO and client success</span>
             </div>
@@ -4010,35 +3969,35 @@ nav.nav--light.nav--scrolled .nav-logo-mark { filter: none; }
             <figure class="pquote">
                 <p>Team stories coming soon. We would rather show you the roles and how we actually work than publish quotes from a team we are still building.</p>
                 <figcaption>
-<img src="https://i.pravatar.cc/160?img=32" alt="" loading="lazy">
+<img src="assets/diamondback-mark.png" alt="" loading="lazy">
                                         <span><strong>Your name here</strong><em>Team stories coming soon</em></span>
                 </figcaption>
             </figure>
             <figure class="pquote">
                 <p>Team stories coming soon. Open roles are listed above and go straight to the application form. Ask us anything before you apply.</p>
                 <figcaption>
-<img src="https://i.pravatar.cc/160?img=47" alt="" loading="lazy">
+<img src="assets/diamondback-mark.png" alt="" loading="lazy">
                                         <span><strong>Your name here</strong><em>Team stories coming soon</em></span>
                 </figcaption>
             </figure>
             <figure class="pquote">
                 <p>Team stories coming soon. Whoever joins first gets to shape how this reads, in their own words and under their own name.</p>
                 <figcaption>
-<img src="https://i.pravatar.cc/160?img=58" alt="" loading="lazy">
+<img src="assets/diamondback-mark.png" alt="" loading="lazy">
                                         <span><strong>Your name here</strong><em>Team stories coming soon</em></span>
                 </figcaption>
             </figure>
             <figure class="pquote">
                 <p>Team stories coming soon. We are small, remote-first, and everyone here ships. That is the whole pitch until somebody who works here writes a better one.</p>
                 <figcaption>
-<img src="https://i.pravatar.cc/160?img=12" alt="" loading="lazy">
+<img src="assets/diamondback-mark.png" alt="" loading="lazy">
                                         <span><strong>Your name here</strong><em>Team stories coming soon</em></span>
                 </figcaption>
             </figure>
             <figure class="pquote">
                 <p>Team stories coming soon. If you want to know what it is like, ask us in the application and we will tell you straight.</p>
                 <figcaption>
-<img src="https://i.pravatar.cc/160?img=26" alt="" loading="lazy">
+<img src="assets/diamondback-mark.png" alt="" loading="lazy">
                                         <span><strong>Your name here</strong><em>Team stories coming soon</em></span>
                 </figcaption>
             </figure>

@@ -658,6 +658,7 @@ app.get('*', (req, res, next) => {
         const range = req.headers.range;
         res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('Content-Type', 'video/mp4');
+        res.setHeader('Cache-Control', 'public, max-age=2592000'); // 30 days
         if (range) {
             const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
             const start = parseInt(startStr, 10);
@@ -677,7 +678,17 @@ app.get('*', (req, res, next) => {
 });
 
 // Serve static files from public directory
-app.use(express.static(path.join(__dirname, 'public'), { acceptRanges: true }));
+// Browser caching: pages always check for updates; fonts, images and other
+// files are reused for a while so repeat visits load almost instantly.
+app.use(express.static(path.join(__dirname, 'public'), {
+    acceptRanges: true,
+    setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+        else if (/\.(woff2?|ttf|otf)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        else if (/\.(webp|avif|png|jpe?g|gif|svg|ico|mp4|webm)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=2592000');
+        else if (/\.(css|js|webmanifest|json|xml|txt)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+}));
 // Serve uploaded media files (videos, images) for client portal backgrounds
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { acceptRanges: true }));
 
@@ -24969,4 +24980,4 @@ process.on('SIGINT', async () => {
         `);
         console.log('[SMS TEMPLATES] Tables ready');
     } catch(e) { console.warn('[SMS TEMPLATES] Table setup:', e.message); }
-})();
+})();

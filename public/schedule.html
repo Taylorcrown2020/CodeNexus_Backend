@@ -4,9 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schedule a Consultation | Diamondback Coding</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/playfair-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style id="db-fonts">
+/* Fonts are served from this site. Inter swaps in over a fallback sized to
+   match it, so the page does not jump; display fonts never swap late. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/assets/fonts/inter-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica'); ascent-override: 90.49%; descent-override: 22.56%; line-gap-override: 0%; size-adjust: 107.06%; }
+@font-face { font-family: 'Playfair Display'; font-style: normal; font-weight: 400 900; font-display: optional; src: url(/assets/fonts/playfair-display-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 400 900; font-display: optional; src: url(/assets/fonts/playfair-display-latin-wght-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400 600; font-display: optional; src: url(/assets/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 400; font-display: optional; src: url(/assets/fonts/cinzel-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 500; font-display: optional; src: url(/assets/fonts/cinzel-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Italiana'; font-weight: 400; font-display: optional; src: url(/assets/fonts/italiana-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Marcellus'; font-weight: 400; font-display: optional; src: url(/assets/fonts/marcellus-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400 500; font-display: optional; src: url(/assets/fonts/bodoni-moda-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400; font-display: optional; src: url(/assets/fonts/bodoni-moda-latin-400-italic.woff2) format('woff2'); }
+</style>
     <style>
         :root {
             --brand-gold: #f4c87e;
@@ -41,7 +55,7 @@
         .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
         .logo svg { width: 28px; height: 28px; flex-shrink: 0; }
         .logo-text {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', 'Inter Fallback', sans-serif;
             font-size: 16px;
             font-weight: 500;
             letter-spacing: 1px;
@@ -342,7 +356,6 @@
 </style>
 
 <!-- Diamondback Coding site theme: maps this app onto the marketing site's ink, gold and Inter design tokens. Colors and type only. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
 <style id="db-theme">
 html:root {
   --brand-gold: #f4c87e; --brand-gold-dark: #c9a35e; --brand-black: #050506;
@@ -955,4 +968,4 @@ function parseSlotMinutes(time) {
 </script>
 
 </body>
-</html>
+</html>

@@ -990,7 +990,7 @@ nav.mega-open {
   font-size: 18px;
   font-weight: 500;
   letter-spacing: -0.022em;
-  color: #8b8b8e;
+  color: #65656b;
   transition: color 0.2s var(--ease);
 }
 .acc-item.open .acc-btn { color: var(--ink); }
@@ -6408,6 +6408,9 @@ document.addEventListener('keydown', function(e) {
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var targets = document.querySelectorAll('.band .show-head, .band .show-body, .cards, .trust-cards, .cta-panel, .testi-title');
+  // anything already on screen at load shows straight away, so it is never hidden
+  var fold = window.innerHeight;
+  targets = Array.prototype.filter.call(targets, function (t) { return t.getBoundingClientRect().top > fold; });
   targets.forEach(function (t) { t.classList.add('reveal'); });
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
@@ -6566,4 +6569,4 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 </body>
-</html>
+</html>

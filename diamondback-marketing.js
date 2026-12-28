@@ -88,7 +88,7 @@ function promo({ ctx, art, color, window, code, headline, intro, fine, cta = 'Cl
         color, ctaFirst: true,
         cta: { url: ctx.schedulingUrl, label: cta },
         eyebrow,
-        title: `${firstName(ctx.lead)}, ${headline}`,
+        title: headline.charAt(0).toUpperCase() + headline.slice(1),
         intro,
         body: codeChip(code, color),
         cta2: { url: ctx.schedulingUrl, label: 'Book a 15 minute call' },
@@ -124,13 +124,13 @@ const TEMPLATES = {
     // ------------------------------------------------------------- outreach
     initial: {
         label: 'Initial outreach', group: 'Outreach',
-        subject: (ctx) => `${firstName(ctx.lead)}, a better website for ${ctx.lead.company || 'your business'}`,
+        subject: (ctx) => 'A better website for your business',
         html: (ctx) => E.layout({
             image: PHOTOS.designer,
             preheader: 'Custom websites, local SEO and CRMs for Austin and Hill Country businesses. You own everything we build.',
             eyebrow: 'An introduction',
             title: 'A website that brings in work, and a simple way to keep track of it.',
-            intro: `Hi ${esc(firstName(ctx.lead))}, I'm Taylor. I run Diamondback Coding, a small studio in Austin that builds websites, local SEO and custom CRMs for businesses around Austin and the Hill Country.`,
+            intro: `Hello, I'm Taylor. I run Diamondback Coding, a small studio in Austin that builds websites, local SEO and custom CRMs for businesses around Austin and the Hill Country.`,
             body: p('Most owners I talk to have the same three problems: a template site that looks like everyone else\'s, platform and app fees that keep creeping up, and leads spread across texts, email and paper. We fix those, and you own everything we build.') +
                   E.h2('What we do') + E.features(SERVICES) +
                   E.h2('How we work') + E.features(WHY) +
@@ -144,14 +144,14 @@ const TEMPLATES = {
 
     zerotransactionfees: {
         label: 'Zero transaction fees', group: 'Outreach',
-        subject: (ctx) => `${firstName(ctx.lead)}, what is your website platform really costing you?`,
+        subject: (ctx) => 'What is your website platform really costing you?',
         html: (ctx) => E.layout({
             image: PHOTOS.checkout,
             preheader: 'Plan fees, app subscriptions and per sale charges add up. A site you own never takes a cut.',
             hero: { eyebrow: 'Own your website', big: '0%', title: 'of your sales goes to us. Ever.', sub: 'We charge for the work, not a share of what you sell.' },
             eyebrow: 'Run the numbers',
             title: 'Small percentages add up to real money.',
-            intro: `Hi ${esc(firstName(ctx.lead))}, hosted platforms usually charge a monthly plan, extra for the apps you need, and on some plans a fee on every sale on top of card processing. Each one looks small. Together they add up.`,
+            intro: `Hello, hosted platforms usually charge a monthly plan, extra for the apps you need, and on some plans a fee on every sale on top of card processing. Each one looks small. Together they add up.`,
             body: feeTable([[75000, 2250], [200000, 6000], [500000, 15000]]) +
                   p('We charge for the project. Once your site is live, no percentage goes to us or to a platform, and you can move it anywhere you like.') +
                   E.h2('Why owners switch to us') + E.features([
@@ -169,7 +169,7 @@ const TEMPLATES = {
     // ---------------------------------------------------------- follow-ups
     followup1: {
         label: '1. Initial follow-up', group: 'Follow-up sequence',
-        subject: (ctx) => `Following up, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Following up',
         html: (ctx) => followup(ctx, {
             image: PHOTOS.workspace,
             eyebrow: 'Following up', title: 'Did my last note get buried?',
@@ -178,7 +178,7 @@ const TEMPLATES = {
     },
     followup2: {
         label: '2. Second follow-up', group: 'Follow-up sequence',
-        subject: (ctx) => `${firstName(ctx.lead)}, keep more of what you earn`,
+        subject: (ctx) => 'Keep more of what you earn',
         html: (ctx) => followup(ctx, {
             image: PHOTOS.store,
             eyebrow: 'One more thought', title: 'Keep more of what you earn.',
@@ -188,7 +188,7 @@ const TEMPLATES = {
     },
     followup3: {
         label: '3. Third follow-up', group: 'Follow-up sequence',
-        subject: (ctx) => `Last note from me, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Last note from me',
         html: (ctx) => followup(ctx, {
             image: PHOTOS.studio,
             eyebrow: 'Last note', title: 'I will leave it here for now.',
@@ -197,7 +197,7 @@ const TEMPLATES = {
     },
     followupindefinite: {
         label: '4. Ongoing check-in', group: 'Follow-up sequence',
-        subject: (ctx) => `Checking in, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Checking in',
         html: (ctx) => followup(ctx, {
             image: PHOTOS.phone,
             eyebrow: 'Checking in', title: 'Here when the timing is right.',
@@ -208,7 +208,7 @@ const TEMPLATES = {
     // -------------------------------------------------------------- promos
     valentinessale: {
         label: 'Valentine\'s Day sale (25% off)', group: 'Promotions',
-        subject: (ctx) => `Valentine's offer: 25% off your new website, ${firstName(ctx.lead)}`,
+        subject: (ctx) => "Valentine's offer: 25% off your new website",
         html: (ctx) => { const w = seasonWindow(2, 1, 2, 14); return promo({ ctx, window: w, art: ART.valentines, color: '#9E2B3B', code: 'VALENTINE25',
             headline: 'show your business some love this February.',
             intro: `Through ${esc(w.end)}, new clients get 25% off their first project. If a better website or a real system for your leads has been on your list, this is a good time to start.`,
@@ -216,7 +216,7 @@ const TEMPLATES = {
     },
     springsale: {
         label: 'Spring sale (25% off)', group: 'Promotions',
-        subject: (ctx) => `Spring offer: 25% off for ${ctx.lead.company || firstName(ctx.lead)}`,
+        subject: (ctx) => 'Spring offer: 25% off your new website',
         html: (ctx) => { const w = seasonWindow(3, 1, 4, 15); return promo({ ctx, window: w, art: ART.spring, color: '#2F5530', code: 'SPRING25',
             headline: 'spring is when customers start searching.',
             intro: 'Spring is when people around Austin and the Hill Country start looking for local services again. Launch a site that shows up and turns visitors into calls before the busy season, at 25% off.',
@@ -224,7 +224,7 @@ const TEMPLATES = {
     },
     blackfriday: {
         label: 'Black Friday sale (25% off)', group: 'Promotions',
-        subject: (ctx) => `Black Friday: 25% off your next project, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Black Friday: 25% off your next project',
         html: (ctx) => { const w = seasonWindow(11, 20, 12, 3); return promo({ ctx, window: w, art: ART.blackfriday, color: '#17150F', code: 'BLACKFRIDAY25',
             headline: 'start the new year with a site built to grow.',
             intro: 'Book your project by early December and start the new year with a website that ranks, converts and belongs entirely to you, at 25% off.',
@@ -232,7 +232,7 @@ const TEMPLATES = {
     },
     initialsale: {
         label: 'New client offer (25% off)', group: 'Promotions',
-        subject: (ctx) => `${firstName(ctx.lead)}, 25% off your first project with us`,
+        subject: (ctx) => '25% off your first project with us',
         html: (ctx) => { const w = seasonWindow(3, 1, 4, 30); return promo({ ctx, window: w, art: ART.newclient, color: '#C2412D', code: 'WELCOME25',
             headline: 'your first project with us is 25% off.',
             intro: 'If you have been meaning to fix your website or get your leads out of spreadsheets and text threads, now is a good time. Your first project with us is 25% off for a limited time.',
@@ -240,7 +240,7 @@ const TEMPLATES = {
     },
     valentines14: {
         label: 'Valentine\'s 14% promo', group: 'Promotions',
-        subject: (ctx) => `14% off for Valentine's, ${firstName(ctx.lead)}`,
+        subject: (ctx) => "14% off for Valentine's",
         html: (ctx) => { const w = seasonWindow(2, 1, 2, 14); return promo({ ctx, window: w, art: ART.love14, color: '#9E2B3B', code: 'LOVE14',
             headline: 'a small thank you for Valentine\'s Day.',
             intro: 'A small thank you for the season: 14% off any new project booked before Valentine\'s Day.',
@@ -248,7 +248,7 @@ const TEMPLATES = {
     },
     flashsale: {
         label: 'Flash sale (20% off refreshes, 48 hours)', group: 'Promotions',
-        subject: (ctx) => `48 hours only: 20% off a website refresh, ${firstName(ctx.lead)}`,
+        subject: (ctx) => '48 hours only: 20% off a website refresh',
         html: (ctx) => {
             const end = new Date(Date.now() + 48 * 3600e3).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Chicago' });
             return E.poster({
@@ -257,7 +257,7 @@ const TEMPLATES = {
                 topline: `Limited time: ends ${end}`, color: '#C2412D', ctaFirst: true,
                 cta: { url: ctx.schedulingUrl, label: 'Get 20% off' },
                 title: 'Your website, refreshed for less.',
-                intro: `Hi ${esc(firstName(ctx.lead))}, for the next 48 hours a refresh of your current website is 20% off: a new design, faster pages, clearer calls to action and the local SEO basics. Book a short call before ${esc(end)} and the price is locked in.`,
+                intro: `Hello, for the next 48 hours a refresh of your current website is 20% off: a new design, faster pages, clearer calls to action and the local SEO basics. Book a short call before ${esc(end)} and the price is locked in.`,
                 body: codeChip('FLASH20', '#C2412D'),
                 cta2: { url: ctx.schedulingUrl, label: 'Book before it ends' },
                 after: fineprint(`20% off the quoted price of a website refresh booked by ${esc(end)}. New and returning clients. One offer per business.`),
@@ -267,12 +267,12 @@ const TEMPLATES = {
     },
     shortlist: {
         label: 'Still weighing it up (packages)', group: 'Promotions',
-        subject: (ctx) => `Still weighing it up, ${firstName(ctx.lead)}?`,
+        subject: (ctx) => 'Still weighing it up?',
         html: (ctx) => E.poster({
             hero: Object.assign({ href: `${ctx.siteUrl}/pricing.html` }, ART.shortlist),
             preheader: 'The four projects most clients start with, and what they cost.',
             title: 'Got a shortlist?',
-            intro: `Hi ${esc(firstName(ctx.lead))}, here are the four projects most of our clients start with, and roughly what they cost. Every price is quoted in writing before you commit, and you pay as the work is delivered.`,
+            intro: `Hello, here are the four projects most of our clients start with, and roughly what they cost. Every price is quoted in writing before you commit, and you pay as the work is delivered.`,
             cards: CARDS(ctx),
             band: { bg: '#17150F', color: '#FFFFFF', title: 'Know your budget?', text: 'Tell us roughly what you have in mind and we will show you what it gets you.',
                 buttons: [{ label: 'Under $3,000', url: ctx.schedulingUrl }, { label: '$3,000 to $8,000', url: ctx.schedulingUrl }, { label: '$8,000 and up', url: ctx.schedulingUrl }] },
@@ -284,12 +284,12 @@ const TEMPLATES = {
     // ---------------------------------------------------------- client journey
     welcome: {
         label: 'Welcome, new client', group: 'Client journey',
-        subject: (ctx) => `Welcome to Diamondback Coding, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Welcome to Diamondback Coding',
         html: (ctx) => E.poster({
             hero: Object.assign({ href: ctx.portalUrl }, ART.welcome),
             preheader: 'Here is how the next few weeks work, and where to find everything.',
             title: 'We\u2019re glad you\u2019re here.',
-            intro: `Hi ${esc(firstName(ctx.lead))}, thank you for choosing us. Here is how the next few weeks work, so nothing is a surprise.`,
+            intro: `Hello, thank you for choosing us. Here is how the next few weeks work, so nothing is a surprise.`,
             body: `<div style="text-align:left;">${E.steps([
                 { title: 'Everything lives in your portal', text: 'Your agreement, invoices, project timeline and messages, in one place.' },
                 { title: 'You see the work as it happens', text: 'A private preview link from the first build week. No waiting for a big reveal.' },
@@ -304,12 +304,12 @@ const TEMPLATES = {
     },
     referral: {
         label: 'Referral ask (after launch)', group: 'Client journey',
-        subject: (ctx) => `A small favor, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'A small favor',
         html: (ctx) => E.poster({
             hero: Object.assign({ href: ctx.siteUrl }, ART.referral),
             preheader: 'Most of our best clients come from people like you.',
             title: 'Most of our best clients come from people like you.',
-            intro: `Hi ${esc(firstName(ctx.lead))}, now that your project has been live for a while, I have a small favor to ask. If you know another owner who is unhappy with their website or drowning in leads they cannot keep track of, I would be grateful for an introduction.`,
+            intro: `Hello, now that your project has been live for a while, I have a small favor to ask. If you know another owner who is unhappy with their website or drowning in leads they cannot keep track of, I would be grateful for an introduction.`,
             body: p('Reply to this email with their name, or forward this to them. I will take good care of them, and I will let you know how it goes.'),
             cta: { url: `mailto:contact@diamondbackcoding.com?subject=${encodeURIComponent('A referral from ' + (ctx.lead.name || 'a client'))}`, label: 'Introduce someone' },
             after: E.signoff(),
@@ -318,12 +318,12 @@ const TEMPLATES = {
     },
     checkup: {
         label: 'Six month check-up', group: 'Client journey',
-        subject: (ctx) => `${firstName(ctx.lead)}, time for a website check-up?`,
+        subject: (ctx) => 'Time for a website check-up?',
         html: (ctx) => E.poster({
             hero: Object.assign({ href: ctx.schedulingUrl }, ART.checkup),
             preheader: 'A free 20 minute review of speed, search and what is working.',
             title: 'How is your website doing?',
-            intro: `Hi ${esc(firstName(ctx.lead))}, it has been about six months since launch, which is a good moment to look at how the site is performing. I will check speed, search rankings and which pages bring in calls, and tell you what I would change.`,
+            intro: `Hello, it has been about six months since launch, which is a good moment to look at how the site is performing. I will check speed, search rankings and which pages bring in calls, and tell you what I would change.`,
             body: `<div style="text-align:left;">${E.features([
                 { title: 'Speed', text: 'how fast it loads on a phone, and what slows it down' },
                 { title: 'Search', text: 'where you show up for the searches that matter' },
@@ -336,7 +336,7 @@ const TEMPLATES = {
     },
     anniversary: {
         label: 'One year anniversary gift (15% off)', group: 'Client journey',
-        subject: (ctx) => `A thank you gift for our first year, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'A thank you gift for our first year',
         html: (ctx) => {
             const until = new Date(Date.now() + 30 * 864e5).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
             return E.poster({
@@ -344,7 +344,7 @@ const TEMPLATES = {
                 preheader: `15% off your next project, as a thank you. Good through ${until}.`,
                 color: '#13233A',
                 title: 'Thank you for a year together.',
-                intro: `Hi ${esc(firstName(ctx.lead))}, it has been a year since we launched your project. As a thank you, your next project with us is 15% off: a new section, a store, local SEO, or anything on your list.`,
+                intro: `Hello, it has been a year since we launched your project. As a thank you, your next project with us is 15% off: a new section, a store, local SEO, or anything on your list.`,
                 body: codeChip('THANKYOU15', '#13233A'),
                 cta: { url: ctx.schedulingUrl, label: 'Use my reward' },
                 after: fineprint(`15% off the quoted price of one new project booked by ${esc(until)}. Not valid on maintenance plans.`),
@@ -359,7 +359,7 @@ const TEMPLATES = {
             hero: ART.collage,
             preheader: 'A note for Small Business Saturday, from one small business to another.',
             title: 'We applaud you.', serif: true, rule: '#D6336C',
-            intro: `${esc(firstName(ctx.lead))}, you took an idea and turned it into a business people rely on. That is no small thing, and on Small Business Saturday we want to say it out loud.`,
+            intro: `You took an idea and turned it into a business people rely on. That is no small thing, and on Small Business Saturday we want to say it out loud.`,
             body: p('Running your own business can feel like you are the only one cheering for it. You are not. From one Austin small business to another: we see the early mornings, the weekends and the work nobody notices. Keep going.') +
                   p('If we can ever help, with your website, your search results or keeping track of customers, you know where to find us.', { margin: '0' }),
             cta: { url: ctx.siteUrl, label: 'Say hello' },
@@ -374,7 +374,7 @@ const TEMPLATES = {
         label: 'Holiday greeting', group: 'Holidays',
         subject: () => 'Happy holidays from Diamondback Coding',
         html: (ctx) => holidayNote(ctx, {
-            theme: 'holidays', eyebrow: 'Season\'s greetings', title: `Happy holidays, ${firstName(ctx.lead)}.`,
+            theme: 'holidays', eyebrow: 'Season\'s greetings', title: 'Happy holidays.',
             intro: 'As the year winds down, I wanted to say thank you. Whether we built something together this year or you simply let us into your inbox, it means a great deal to a small Austin business like ours.',
             defaultNote: `We take a short break between Christmas and New Year's Day. If anything urgent comes up with your website, call ${esc(ctx.phone)} and leave a message. We check messages every day.`,
             closing: 'Wishing you and your family a restful season and a strong start to the new year.' }),
@@ -382,12 +382,12 @@ const TEMPLATES = {
     newyear: {
         acceptsNote: 'A short note of your own (optional).',
         label: 'New year planning', group: 'Holidays',
-        subject: (ctx) => `${firstName(ctx.lead)}, plans for the new year?`,
+        subject: (ctx) => 'Plans for the new year?',
         html: (ctx) => E.layout({
             theme: 'newyear',
             preheader: 'A good time to plan your website, search visibility and lead tracking for the year ahead.',
             eyebrow: 'New year', title: 'A good time to plan the year ahead.',
-            intro: `Hi ${esc(firstName(ctx.lead))}, January is when a lot of owners finally sit down with the list of things they meant to fix. If your website, your search visibility or how you track leads is on that list, I would be glad to help you plan it.`,
+            intro: `Hello, January is when a lot of owners finally sit down with the list of things they meant to fix. If your website, your search visibility or how you track leads is on that list, I would be glad to help you plan it.`,
             body: E.features([
                     { title: 'Website refresh', text: 'a faster, clearer site that turns visitors into calls' },
                     { title: 'Local SEO plan', text: 'show up when people nearby search for what you do' },
@@ -403,14 +403,14 @@ const TEMPLATES = {
         label: 'Fourth of July', group: 'Holidays',
         subject: () => 'Happy Fourth of July from Diamondback Coding',
         html: (ctx) => holidayNote(ctx, {
-            theme: 'july4', eyebrow: 'Independence Day', title: `Happy Fourth, ${firstName(ctx.lead)}.`,
+            theme: 'july4', eyebrow: 'Independence Day', title: 'Happy Fourth.',
             intro: 'From all of us in Austin, have a safe and happy Fourth of July. Thank you for supporting a small Texas business.',
             defaultNote: 'Our office is closed on July 4 and reopens the next business day. If something urgent comes up, call and leave a message.' }),
     },
     thanksgiving: {
         acceptsNote: 'Holiday hours (optional). Leave blank to use the standard note.',
         label: 'Thanksgiving', group: 'Holidays',
-        subject: (ctx) => `Thank you, ${firstName(ctx.lead)}`,
+        subject: (ctx) => 'Thank you',
         html: (ctx) => holidayNote(ctx, {
             theme: 'thanksgiving', eyebrow: 'Thanksgiving', title: 'Thank you for a great year.',
             intro: 'This time of year I like to stop and thank the people who make this business possible. Every project, referral and kind word this year has mattered.',
@@ -447,7 +447,7 @@ function followup(ctx, c) {
         image: c.image,
         preheader: c.body.slice(0, 120),
         eyebrow: c.eyebrow, title: c.title,
-        intro: `Hi ${esc(firstName(ctx.lead))},`,
+        intro: 'Hello,',
         body: p(esc(c.body)) + (c.stats ? E.stats(c.stats) : ''),
         cta: { url: ctx.schedulingUrl, label: c.cta },
         secondary: { text: 'Or reply here, or call', url: `tel:${ctx.phoneDial}`, label: ctx.phone },

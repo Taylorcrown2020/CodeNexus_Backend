@@ -792,6 +792,16 @@ app.post('/api/brevo/webhook', async (req, res) => {
         else if (event.event === 'click' || event.event === 'unique_click') {
             console.log(`[BREVO WEBHOOK] ️ EMAIL LINK CLICKED`);
             const clickUrl = event.link || event.url || 'unknown';
+            // Mail security scanners open every link within seconds of delivery.
+            // Those are not people: don't count them or make the lead hot.
+            try {
+                const age = await pool.query(`SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - sent_at)) AS age FROM email_log WHERE id = $1`, [emailLog.id]);
+                const secs = age.rows[0] && age.rows[0].age != null ? Number(age.rows[0].age) : null;
+                if (secs != null && secs >= -5 && secs < 60) {
+                    console.log(`[BREVO WEBHOOK] Ignored click on email_log ${emailLog.id}: within a minute of sending (likely a link scanner)`);
+                    return res.json({ received: true, ignored: 'likely link scanner' });
+                }
+            } catch (_) { /* fall through and count it */ }
             await pool.query(
                 `UPDATE email_log 
                  SET clicked_at = COALESCE(clicked_at, CURRENT_TIMESTAMP),
@@ -1260,15 +1270,18 @@ async function sendTrackedEmail({ leadId, to, subject, html, isMarketing = false
         console.log(`[EMAIL] When this email is opened, the pixel will load and trigger the tracking endpoint`);
     }
 
-    // 5. Wrap ALL diamondbackcoding.com links with tracking (makes leads hot when clicked, skip for confirmation emails)
+    // 5. Wrap diamondbackcoding.com LINKS with click tracking (skip for confirmation emails).
+    //    Only href="..." is wrapped. Image addresses (src="...") are left alone:
+    //    wrapping them made every image load count as a click and turned leads
+    //    hot when nobody had clicked anything. Unsubscribe links are left alone
+    //    too, so a link scanner following a tracked redirect can never
+    //    unsubscribe someone.
     if (leadId && emailLogId && shouldTrack) {
-        // Replace all diamondbackcoding.com links with tracked versions
-        const websiteUrlPattern = /(https?:\/\/(?:www\.)?diamondbackcoding\.com[^"'\s]*)/gi;
-        html = html.replace(websiteUrlPattern, (match) => {
-            // Don't double-wrap or wrap tracking URLs
-            if (match.includes('/api/track/click/')) return match;
-            if (match.includes('/api/track/open/')) return match;
-            return `${BASE_URL}/api/track/click/${leadId}?email_id=${emailLogId}&url=${encodeURIComponent(match)}`;
+        const hrefPattern = /href=(["'])(https?:\/\/(?:www\.)?diamondbackcoding\.com[^"']*)\1/gi;
+        html = html.replace(hrefPattern, (whole, q, url) => {
+            if (/\/api\/(?:track|unsubscribe)\b|\/unsubscribe\b/i.test(url)) return whole;
+            if (/\.(?:png|jpe?g|gif|webp|svg|ico)(?:[?#]|$)/i.test(url)) return whole;
+            return `href=${q}${BASE_URL}/api/track/click/${leadId}?email_id=${emailLogId}&url=${encodeURIComponent(url.replace(/&amp;/g, '&'))}${q}`;
         });
     }
 
@@ -15900,18 +15913,57 @@ async function trackEngagement(leadId, engagementType, details = '') {
 // setInterval(checkAndDemoteStaleHotLeads, 6 * 60 * 60 * 1000);
 
 // Track email link clicks
+/* Is this click a person, or a mail security scanner checking the link?
+   Company mail filters (Microsoft Safe Links, Mimecast, Proofpoint, Barracuda
+   and the like) open every link in a new email within seconds of delivery.
+   Those hits still get redirected, but they are not counted as clicks and do
+   not make the lead hot. */
+const CLICK_BOT_UA = /bot\b|crawler|spider|slurp|preview|scanner|scan\b|python|curl|wget|go-http|java\/|okhttp|axios|node-fetch|undici|^node$|headless|phantom|barracuda|mimecast|proofpoint|safelinks|forcepoint|symantec|trendmicro|sophos|fortiguard|zscaler|googleimageproxy|ggpht|yahoomailproxy|outlook-ios-linkpreview|microsoft office existence|ms-office|skypeuripreview|facebookexternalhit|slackbot|whatsapp|discordbot/i;
+function looksLikeLinkScanner(req, ageSeconds) {
+    if (req.method === 'HEAD') return 'HEAD request';
+    const ua = String(req.get('user-agent') || '');
+    if (!ua) return 'no user agent';
+    if (CLICK_BOT_UA.test(ua)) return 'scanner user agent';
+    if (ageSeconds != null && ageSeconds >= -5 && ageSeconds < 60) return 'clicked within a minute of sending';
+    return null;
+}
+/* Only ever redirect to our own site, so this endpoint can't be used to send
+   people to someone else's page under our name. */
+function safeTrackRedirect(url) {
+    try {
+        const u = new URL(String(url || ''));
+        if (/^https?:$/.test(u.protocol) && /(^|\.)diamondbackcoding\.com$/i.test(u.hostname)) return u.toString();
+    } catch (_) { /* fall through */ }
+    return BASE_URL;
+}
+
 app.get('/api/track/click/:leadId', async (req, res) => {
     try {
         const leadId = req.params.leadId;
         const { url, email_id } = req.query;
-        
+
+        // Seconds since the email went out, worked out by the database so the
+        // server's and the database's time zones can never disagree.
+        let ageSeconds = null;
+        if (email_id) {
+            try {
+                const r = await pool.query(`SELECT EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - sent_at)) AS age FROM email_log WHERE id = $1`, [email_id]);
+                if (r.rows[0] && r.rows[0].age != null) ageSeconds = Number(r.rows[0].age);
+            } catch (_) { /* ignore */ }
+        }
+        const botReason = looksLikeLinkScanner(req, ageSeconds);
+        if (botReason) {
+            console.log(`[TRACKING] Ignored click on email ${email_id} for lead ${leadId}: ${botReason} | UA: ${String(req.get('user-agent') || '').slice(0, 120)}`);
+            return res.redirect(safeTrackRedirect(url));
+        }
+
         console.log(`\n========================================`);
-        console.log(`[TRACKING] ️  EMAIL LINK CLICKED!`);
+        console.log(`[TRACKING] EMAIL LINK CLICKED`);
         console.log(`[TRACKING] Lead ID: ${leadId}`);
         console.log(`[TRACKING] Email ID: ${email_id}`);
         console.log(`[TRACKING] URL: ${url}`);
         console.log(`========================================\n`);
-        
+
         // Get email type and current status to determine if this should make the lead hot
         let emailType = null;
         let currentStatus = null;
@@ -15964,7 +16016,7 @@ app.get('/api/track/click/:leadId', async (req, res) => {
         }
         
         // Redirect to the actual URL
-        const redirectUrl = url || BASE_URL;
+        const redirectUrl = safeTrackRedirect(url);
         res.redirect(redirectUrl);
     } catch (error) {
         console.error('[TRACKING] Error tracking click:', error);

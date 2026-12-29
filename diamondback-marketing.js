@@ -48,12 +48,12 @@ const PHOTOS = {
     // Website design concepts
     northwind: { src: 'photo-northwind.jpg',      alt: 'A clean photography website open on a laptop', width: 1200, height: 641 },
     storeLaptop:{ src: 'photo-store-laptop.jpg',  alt: 'Editing an online store on a laptop', width: 1200, height: 651 },
-    oakstone:  { src: 'photo-oakstone.jpg',       alt: 'A luxury home builder website on a laptop', width: 1200, height: 679 },
-    purevolt:  { src: 'photo-purevolt.jpg',       alt: 'A bright clean energy website on a desktop screen', width: 1200, height: 757 },
+    oakstone:  { src: 'photo-oakstone-v2.jpg',    alt: 'The Oakstone luxury home builder website, a modern stone and glass house at dusk', width: 1200, height: 675 },
+    purevolt:  { src: 'photo-cleanvolt.jpg',      alt: 'The CleanVolt clean energy website on a desktop screen', width: 1200, height: 760 },
     legacy:    { src: 'photo-loving-legacy.jpg',  alt: 'A family photography website on a laptop', width: 1200, height: 641 },
     willowPine:{ src: 'photo-willow-pine.jpg',    alt: 'A Texas family photography website on a desktop and phone', width: 1200, height: 857 },
     seo:       { src: 'photo-seo-results.jpg',    alt: 'A wedding photography website next to a search performance panel', width: 1200, height: 641 },
-    crownag:   { src: 'photo-crownag.jpg',        alt: 'A collection of website design concepts', width: 1200, height: 742 },
+    crownag:   { src: 'photo-crownag-v2.jpg',     alt: 'The CrownAg farm website among other design concepts', width: 1200, height: 760 },
     glass:     { src: 'photo-glass.jpg',          alt: 'A modern glass office building against a blue sky', width: 933, height: 500 },
     // Real photos for promotions, holidays and client milestones (Unsplash License)
     holidayShop: { src: 'photo-holiday-storefront.jpg',   alt: 'A small town shop window decorated for Christmas', width: 1200, height: 560 },
@@ -229,8 +229,8 @@ const TEMPLATES = {
             body: p(`It is easier to show than to explain, so here are a few design concepts from our studio. Each one was designed from scratch for the kind of business it is for.`) +
                   gallery([
                     { src: 'work-jake-miller.jpg', alt: 'A landscape photography website on a desktop and phone', caption: 'Landscape photography' },
-                    { src: 'work-purevolt.jpg', alt: 'A clean energy company website', caption: 'Clean energy company' },
-                    { src: 'work-oakstone.jpg', alt: 'A luxury home builder website', caption: 'Custom home builder' },
+                    { src: 'work-cleanvolt.jpg', alt: 'The CleanVolt clean energy website', caption: 'Clean energy company' },
+                    { src: 'work-oakstone-v2.jpg', alt: 'The Oakstone home builder website', caption: 'Custom home builder' },
                     { src: 'work-loving-legacy.jpg', alt: 'A family photography website', caption: 'Family portrait studio' },
                   ]) +
                   p(`Yours would be built the same way, around your customers, your services and your town.`),

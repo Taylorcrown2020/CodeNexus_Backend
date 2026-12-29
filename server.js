@@ -16592,121 +16592,60 @@ app.post('/api/email-templates/preview', authenticateToken, async (req, res) => 
     }
 });
 
+// One templated email to one lead. The single send, the bulk send and the
+// admin preview all use the same renderer (diamondback-marketing.js), so what
+// you preview is exactly what goes out.
+async function sendTemplateEmailToLead(lead, { template, subject, message } = {}, author = 'Admin') {
+    if (!lead || !lead.email) throw Object.assign(new Error('Lead has no email address'), { code: 400 });
+    if (lead.unsubscribed) throw Object.assign(new Error('This lead has unsubscribed from emails'), { code: 400 });
+    if (lead.marketing_consent === false) throw Object.assign(new Error('This lead said no to marketing emails'), { code: 400 });
+
+    let unsubToken = lead.unsubscribe_token;
+    if (!unsubToken) {
+        unsubToken = crypto.randomBytes(32).toString('hex');
+        await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, lead.id]);
+    }
+    const rendered = marketingTemplates.render(template || 'custom', {
+        lead, subject, message,
+        unsubscribeUrl: `${BASE_URL}/api/unsubscribe/${unsubToken}`,
+        schedulingUrl: SCHEDULING_URL,
+        bookingHTML: template === 'initial' ? generateBookingWidgetHTML(lead.email) : '',
+    });
+
+    // Logged and sent with a tracking pixel. last_contact_date is NOT touched
+    // here: an open, or 24 hours without a bounce, advances the lead.
+    await sendTrackedEmail({ leadId: lead.id, to: lead.email, subject: rendered.subject, html: rendered.html, emailType: 'follow-up' });
+
+    await pool.query(
+        `UPDATE leads SET status = 'contacted', updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND status NOT IN ('dead', 'closed', 'lost')`, [lead.id]);
+
+    let notes = [];
+    try { notes = lead.notes ? JSON.parse(lead.notes) : []; } catch (e) { notes = []; }
+    if (!Array.isArray(notes)) notes = [];
+    notes.push({ text: `Follow-up email sent: "${rendered.subject}"`, author, date: new Date().toISOString() });
+    await pool.query('UPDATE leads SET notes = $1 WHERE id = $2', [JSON.stringify(notes), lead.id]);
+    return rendered.subject;
+}
+
 app.post('/api/follow-ups/:leadId/send-email', authenticateToken, async (req, res) => {
     try {
         const leadId = req.params.leadId;
-        const { subject, message, template } = req.body;
-        
+        const { subject, message, template } = req.body || {};
         console.log(`[FOLLOW-UP] Sending email to lead ${leadId}`);
-        
-        // Get lead info
-        const leadResult = await pool.query(
-            'SELECT * FROM leads WHERE id = $1',
-            [leadId]
-        );
-        
-        if (leadResult.rows.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Lead not found'
-            });
-        }
-        
-        const lead = leadResult.rows[0];
-        
-        if (!lead.email) {
-            return res.status(400).json({
-                success: false,
-                message: 'Lead has no email address'
-            });
-        }
-
-        if (lead.unsubscribed) {
-            return res.status(400).json({
-                success: false,
-                message: 'This lead has unsubscribed from emails'
-            });
-        }
-        
-        // Determine email content
-        let emailSubject = subject;
-        let emailBody = message;
-        
-        // Every template, designed or message-based, comes from
-        // diamondback-marketing.js, the same renderer the admin preview uses.
-        // (The old inline branches for check-in, thank you, proposal, project
-        // update, invoice reminder and custom messages referenced an
-        // `unsubscribeUrl` that was never defined, so those sends crashed.)
-        let unsubToken = lead.unsubscribe_token;
-        if (!unsubToken) {
-            unsubToken = crypto.randomBytes(32).toString('hex');
-            await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [unsubToken, leadId]);
-        }
-        const rendered = marketingTemplates.render(template || 'custom', {
-            lead, subject: emailSubject, message: emailBody,
-            unsubscribeUrl: `${BASE_URL}/api/unsubscribe/${unsubToken}`,
-            schedulingUrl: SCHEDULING_URL,
-            bookingHTML: template === 'initial' ? generateBookingWidgetHTML(lead.email) : '',
-        });
-        emailSubject = rendered.subject;
-        const emailHTML = rendered.html;
-
-        // Create email_log entry and send with tracking pixel
-        await sendTrackedEmail({ leadId, to: lead.email, subject: emailSubject, html: emailHTML, emailType: 'follow-up' });
-        
-        // Mark lead as "contacted" immediately
-        await pool.query(
-            `UPDATE leads 
-             SET status = 'contacted',
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE id = $1
-             AND status NOT IN ('dead', 'closed', 'lost')`,
-            [leadId]
-        );
-        console.log(`[FOLLOW-UP] Lead ${leadId} marked as "contacted" immediately`);
-        
-        //  CRITICAL: Do NOT update last_contact_date here!
-        // The sendTrackedEmail function and tracking pixel endpoint handle this correctly:
-        // - Email opens → lead advances (opened_at gets set)
-        // - 24 hours without bounce → status changes to 'sent' → lead advances
-        // Updating immediately here was causing false hot leads!
-        
-        // Add note to lead
-        let notes = [];
-        try {
-            if (lead.notes) {
-                notes = JSON.parse(lead.notes);
-            }
-        } catch (e) {
-            notes = [];
-        }
-        
-        notes.push({
-            text: `Follow-up email sent: "${emailSubject}"`,
-            author: req.user.username || 'Admin',
-            date: new Date().toISOString()
-        });
-        
-        await pool.query(
-            'UPDATE leads SET notes = $1 WHERE id = $2',
-            [JSON.stringify(notes), leadId]
-        );
-        
-        console.log(`[FOLLOW-UP] ⏳ Email queued for ${lead.email} - awaiting delivery confirmation`);
-        
+        const r = await pool.query('SELECT * FROM leads WHERE id = $1', [leadId]);
+        if (!r.rows.length) return res.status(404).json({ success: false, message: 'Lead not found' });
+        await sendTemplateEmailToLead(r.rows[0], { template, subject, message }, req.user.username || 'Admin');
+        console.log(`[FOLLOW-UP] Email queued for lead ${leadId}`);
         res.json({
             success: true,
             message: 'Email queued - awaiting delivery confirmation (will confirm within 24 hours or when opened)',
             status: 'queued'
         });
-        
     } catch (error) {
+        if (error.code === 400) return res.status(400).json({ success: false, message: error.message });
         console.error('[FOLLOW-UP] Email send error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to send email',
-            error: error.message
-        });
+        res.status(500).json({ success: false, message: 'Failed to send email', error: error.message });
     }
 });
 
@@ -16717,106 +16656,37 @@ app.post('/api/follow-ups/:leadId/send-email', authenticateToken, async (req, re
 // Send follow-up emails to multiple leads
 app.post('/api/follow-ups/send-bulk', authenticateToken, async (req, res) => {
     try {
-        const { leadIds, subject, message, template } = req.body;
-        
-        if (!leadIds || leadIds.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: 'No leads selected'
-            });
-        }
-        
-        console.log(`[BULK FOLLOW-UP] Sending to ${leadIds.length} leads`);
-        
-        let successCount = 0;
-        let failCount = 0;
+        const { leadIds, subject, message, template } = req.body || {};
+        const ids = Array.isArray(leadIds) ? leadIds.map(n => parseInt(n, 10)).filter(Number.isFinite) : [];
+        if (!ids.length) return res.status(400).json({ success: false, message: 'No leads selected' });
+        if (ids.length > 200) return res.status(400).json({ success: false, message: 'Send at most 200 leads per request' });
+        console.log(`[BULK FOLLOW-UP] Sending "${template || 'custom'}" to ${ids.length} leads`);
+
+        const rows = (await pool.query('SELECT * FROM leads WHERE id = ANY($1::int[])', [ids])).rows;
+        const byId = new Map(rows.map(l => [l.id, l]));
+        let successCount = 0, skippedCount = 0, failCount = 0;
         const errors = [];
-        
-        for (const leadId of leadIds) {
+        for (const id of ids) {
+            const lead = byId.get(id);
+            if (!lead) { failCount++; errors.push({ leadId: id, error: 'Lead not found' }); continue; }
             try {
-                // Call the single send endpoint logic
-                const leadResult = await pool.query(
-                    'SELECT * FROM leads WHERE id = $1',
-                    [leadId]
-                );
-                
-                if (leadResult.rows.length === 0) {
-                    failCount++;
-                    errors.push({ leadId, error: 'Lead not found' });
-                    continue;
-                }
-                
-                const lead = leadResult.rows[0];
-                
-                if (!lead.email) {
-                    failCount++;
-                    errors.push({ leadId, error: 'No email address' });
-                    continue;
-                }
-
-                if (lead.unsubscribed) {
-                    failCount++;
-                    errors.push({ leadId, error: 'Lead has unsubscribed' });
-                    continue;
-                }
-                
-                // Send email (simplified - use template logic from above)
-                let emailSubject = subject || `Following up - ${lead.name}`;
-                let emailBody = message || `Hi ${lead.name}, just checking in...`;
-                
-                // Generate unsubscribe token
-                let unsubscribeUrl = null;
-                try {
-                    let token = lead.unsubscribe_token;
-                    if (!token) {
-                        token = crypto.randomBytes(32).toString('hex');
-                        await pool.query('UPDATE leads SET unsubscribe_token = $1 WHERE id = $2', [token, leadId]);
-                    }
-                    unsubscribeUrl = `${BASE_URL}/api/unsubscribe/${token}`;
-                } catch (e) {
-                    console.warn('[BULK] Could not generate unsubscribe token for lead', leadId);
-                }
-
-                const emailHTML = buildEmailHTML(`
-                    <div style="white-space: pre-wrap; font-size: 15px; line-height: 1.75; color: #3d3d3d;">${emailBody.replace(/\n/g, '<br>')}</div>
-
-                    <div class="sign-off">
-                        <p>Warm regards,</p>
-                        <p class="team-name">The Diamondback Coding Team</p>
-                    </div>
-                `, { unsubscribeUrl });
-
-                await sendTrackedEmail({ leadId, to: lead.email, subject: emailSubject, html: emailHTML, emailType: 'follow-up' });
-                
-                // DO NOT update last_contact_date here - it will be updated when email is confirmed
-                // The sendTrackedEmail function handles this correctly now
-                
+                await sendTemplateEmailToLead(lead, { template, subject, message }, req.user.username || 'Admin');
                 successCount++;
-                
-            } catch (error) {
-                console.error(`[BULK] Error sending to lead ${leadId}:`, error);
-                failCount++;
-                errors.push({ leadId, error: error.message });
+            } catch (e) {
+                if (e.code === 400) { skippedCount++; errors.push({ leadId: id, error: e.message }); }
+                else { failCount++; errors.push({ leadId: id, error: e.message }); console.error(`[BULK] Lead ${id}:`, e.message); }
             }
         }
-        
-        console.log(`[BULK FOLLOW-UP] ⏳ Queued: ${successCount},  Failed: ${failCount}`);
-        
+        console.log(`[BULK FOLLOW-UP] Queued ${successCount}, skipped ${skippedCount}, failed ${failCount}`);
         res.json({
             success: true,
-            message: `Queued ${successCount} emails (awaiting confirmation), ${failCount} failed`,
-            queuedCount: successCount,
-            failCount,
-            errors: errors.length > 0 ? errors : undefined
+            message: `Queued ${successCount} emails` + (skippedCount ? `, skipped ${skippedCount}` : '') + (failCount ? `, ${failCount} failed` : ''),
+            queuedCount: successCount, skippedCount, failCount,
+            errors: errors.length ? errors : undefined,
         });
-        
     } catch (error) {
         console.error('[BULK FOLLOW-UP] Error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Bulk send failed',
-            error: error.message
-        });
+        res.status(500).json({ success: false, message: 'Bulk send failed', error: error.message });
     }
 });
 
@@ -24980,4 +24850,4 @@ process.on('SIGINT', async () => {
         `);
         console.log('[SMS TEMPLATES] Tables ready');
     } catch(e) { console.warn('[SMS TEMPLATES] Table setup:', e.message); }
-})();
+})();

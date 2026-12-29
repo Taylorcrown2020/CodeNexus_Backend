@@ -2319,7 +2319,8 @@ function receiptFilename(payment, plan = null, invoice = null) {
 // SHARED MASTHEAD — agreements and invoices use the same one
 // ============================================================================
 const SITE_URL = (process.env.BASE_URL || process.env.PUBLIC_SITE_URL || COMPANY.website || 'https://diamondbackcoding.com').replace(/\/$/, '');
-const MARK_URL = process.env.EMAIL_LOGO_URL || `${SITE_URL}/assets/diamondback-mark.png`;
+// White Diamondback mark on the dark masthead (black and white logo, Dec 2026).
+const MARK_URL = process.env.DOC_MARK_URL || `${SITE_URL}/assets/diamondback-icon.png`;
 function mastheadHTML() {
     const P = PALETTE;
     return `<header style="background:${P.INK_STRONG};color:${P.INK_INVERSE};padding:24px 26px;border-radius:12px 12px 0 0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;">
@@ -2327,7 +2328,7 @@ function mastheadHTML() {
       <tr>
         <td style="vertical-align:top;">
           <table class="dbdoc-brand" style="border-collapse:collapse;width:auto;"><tr>
-            <td style="vertical-align:middle;padding-right:12px;"><img src="${esc(MARK_URL)}" width="38" height="38" alt="" style="display:block;width:38px;height:38px;border-radius:9px;border:0;"></td>
+            <td style="vertical-align:middle;padding-right:12px;"><img src="${esc(MARK_URL)}" width="38" height="38" alt="" style="display:block;width:38px;height:38px;border:0;"></td>
             <td style="vertical-align:middle;">
               <div style="font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:${P.INK_INVERSE};">${esc(COMPANY.llcName)}</div>
               <div style="font-size:12px;color:#E9D6AE;margin-top:4px;line-height:1.5;">Web Design &middot; SEO &middot; Custom CRM Development</div>

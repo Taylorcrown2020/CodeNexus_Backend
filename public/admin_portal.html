@@ -7847,6 +7847,60 @@ function formatFileSize(bytes) {
 
 // ==================== EMAIL FUNCTIONS ====================
 
+// One list of email templates for every email window (single and bulk), so
+// they always offer the same, current designs.
+function emailTemplateOptionsHtml(firstLabel) {
+    return `
+        <option value="">${firstLabel || '-- Select a Template --'}</option>
+        <optgroup label="── Follow-Up Sequence ──">
+            <option value="followup1">1 · Initial Follow-Up</option>
+            <option value="followup2">2 · Second Follow-Up</option>
+            <option value="followup3">3 · Third Follow-Up</option>
+            <option value="followupindefinite">4 · Ongoing Check-in</option>
+        </optgroup>
+        <optgroup label="── Outreach ──">
+            <option value="initial">Initial Outreach</option>
+            <option value="zerotransactionfees">Zero Transaction Fees</option>
+            <option value="seo">Local SEO</option>
+            <option value="crm">Custom CRM</option>
+            <option value="ourwork">Design Concepts (Portfolio)</option>
+            <option value="proposal">Send Proposal</option>
+        </optgroup>
+        <optgroup label="── Promos ──">
+            <option value="valentinessale">Valentine's Day Sale (25% Off)</option>
+            <option value="springsale">Spring Sale (25% Off)</option>
+            <option value="blackfriday">Black Friday Sale (25% Off)</option>
+            <option value="initialsale">New Client Offer (25% Off)</option>
+            <option value="valentines14">Valentine's 14% Promo</option>
+            <option value="flashsale">Flash Sale (20% Off Refreshes, 48 Hours)</option>
+            <option value="shortlist">Still Weighing It Up (Packages)</option>
+        </optgroup>
+        <optgroup label="── Client Journey ──">
+            <option value="welcome">Welcome, New Client</option>
+            <option value="referral">Referral Ask</option>
+            <option value="checkup">Six Month Check-up</option>
+            <option value="anniversary">One Year Anniversary Gift</option>
+        </optgroup>
+        <optgroup label="── Holidays ──">
+            <option value="holidaygreeting">Holiday Greeting</option>
+            <option value="newyear">New Year Planning</option>
+            <option value="july4">Fourth of July</option>
+            <option value="thanksgiving">Thanksgiving</option>
+            <option value="applaud">We Applaud You (Small Business Saturday)</option>
+        </optgroup>
+        <optgroup label="── Client ──">
+            <option value="thankyou">Thank You</option>
+            <option value="projectupdate">Project Update</option>
+            <option value="invoicereminder">Invoice Reminder</option>
+            <option value="projectcomplete">Project Complete</option>
+            <option value="checkin">Client Check-in</option>
+            <option value="referralrequest">Request Referral</option>
+        </optgroup>
+        <optgroup label="── Other ──">
+            <option value="custom">Custom (blank)</option>
+        </optgroup>`;
+}
+
 window.showEmailModal = function(leadId, leadName, leadEmail) {
     console.log('Email modal opening for:', leadId, leadName, leadEmail);
     
@@ -7866,51 +7920,7 @@ window.showEmailModal = function(leadId, leadName, leadEmail) {
                     <div style="margin-bottom: 16px;">
                         <label style="display: block; margin-bottom: 8px; font-weight: 500;">Email Template:</label>
                         <select id="emailTemplate_${leadId}" onchange="loadEmailTemplate(${leadId}, '${leadName.replace(/'/g, "\\'")}', '${leadEmail}')" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; background: white; box-sizing: border-box; font-size: 14px;">
-                            <option value="">-- Select a Template --</option>
-                            <optgroup label="── Follow-Up Sequence ──">
-                                <option value="followup1">1 · Initial Follow-Up</option>
-                                <option value="followup2">2 · Second Follow-Up</option>
-                                <option value="followup3">3 · Third Follow-Up</option>
-                                <option value="followupindefinite">4 · Ongoing Check-in</option>
-                            </optgroup>
-                            <optgroup label="── Outreach ──">
-                                <option value="initial">Initial Outreach</option>
-                                <option value="zerotransactionfees">Zero Transaction Fees</option>
-                                <option value="proposal">Send Proposal</option>
-                            </optgroup>
-                            <optgroup label="── Promos ──">
-                                <option value="valentinessale">Valentine's Day Sale (25% Off)</option>
-                                <option value="springsale">Spring Sale (25% Off)</option>
-                                <option value="blackfriday">Black Friday Sale (25% Off)</option>
-                                <option value="initialsale">Initial Sale (25% Off Spring)</option>
-                                <option value="valentines14">Valentine's 14% Promo (Original)</option>
-                                <option value="flashsale">Flash Sale (20% Off Refreshes, 48 Hours)</option>
-                                <option value="shortlist">Still Weighing It Up (Packages)</option>
-                            </optgroup>
-                            <optgroup label="── Client Journey ──">
-                                <option value="welcome">Welcome, New Client</option>
-                                <option value="referral">Referral Ask</option>
-                                <option value="checkup">Six Month Check-up</option>
-                                <option value="anniversary">One Year Anniversary Gift</option>
-                            </optgroup>
-                            <optgroup label="── Holidays ──">
-                                <option value="holidaygreeting">Holiday Greeting</option>
-                                <option value="newyear">New Year Planning</option>
-                                <option value="july4">Fourth of July</option>
-                                <option value="thanksgiving">Thanksgiving</option>
-                                <option value="applaud">We Applaud You (Small Business Saturday)</option>
-                            </optgroup>
-                            <optgroup label="── Client ──">
-                                <option value="thankyou">Thank You</option>
-                                <option value="projectupdate">Project Update</option>
-                                <option value="invoicereminder">Invoice Reminder</option>
-                                <option value="projectcomplete">Project Complete</option>
-                                <option value="checkin">Client Check-in</option>
-                                <option value="referralrequest">Request Referral</option>
-                            </optgroup>
-                            <optgroup label="── Other ──">
-                                <option value="custom">Custom (blank)</option>
-                            </optgroup>
+                            ${emailTemplateOptionsHtml('-- Select a Template --')}
                         </select>
                     </div>
                     <div style="margin-bottom: 16px;">
@@ -7987,13 +7997,13 @@ window.showEmailModal = function(leadId, leadName, leadEmail) {
 // placeholder ("[HTML EMAIL] Thank You — warm gratitude note...") and that
 // placeholder was what got sent. Now they start with a real, editable draft.
 const EMAIL_STARTERS = {
-    checkin:         { s: f => `Checking in, ${f}`, b: f => `Hi ${f},\n\nJust checking in to see how everything is going. Is the website doing what you need it to? If there is anything you would like to change, add or improve, reply here and we will take care of it.\n\nThank you again for trusting us with your business.` },
-    referralrequest: { s: f => `A quick favour, ${f}`, b: f => `Hi ${f},\n\nIt has been a pleasure working with you. If you know another business owner who could use a better website, local SEO or a custom CRM, we would be grateful for an introduction.\n\nJust reply with their name and email, or forward them this email. We will take great care of them.` },
-    thankyou:        { s: f => `Thank you, ${f}`, b: f => `Hi ${f},\n\nThank you for choosing Diamondback Coding. We are excited to get started.\n\nOver the next few days you will hear from us about next steps. Everything for your project, including your agreement, invoices and timeline, lives in your customer portal.\n\nIf anything comes up, reply here any time.` },
-    proposal:        { s: f => `Your proposal from Diamondback Coding`, b: f => `Hi ${f},\n\nThank you for taking the time to talk with us. Based on our conversation, here is what we recommend:\n\n• \n• \n• \n\nInvestment: \nTimeline: \n\nWhen you are ready, we will send the agreement to your portal to review and sign.` },
-    projectupdate:   { s: f => `Project update`, b: f => `Hi ${f},\n\nHere is where things stand.\n\nDone this week:\n• \n\nUp next:\n• \n\nYou can follow every milestone in your customer portal.` },
-    invoicereminder: { s: f => `A friendly reminder about your invoice`, b: f => `Hi ${f},\n\nA quick reminder that your invoice is ready in your customer portal. You can pay there by card, debit card or bank transfer in about a minute.\n\nIf you have already paid, thank you, and please ignore this note.` },
-    projectcomplete: { s: f => `Your project is complete`, b: f => `Hi ${f},\n\nGreat news: your project is complete and live.\n\nHere is what we delivered:\n• \n\nThank you for working with us. If you need anything at all, reply here, and if you know someone who could use our help, we would love an introduction.` },
+    checkin:         { s: f => `Checking in`, b: f => `Hello,\n\nJust checking in to see how everything is going. Is the website doing what you need it to? If there is anything you would like to change, add or improve, reply here and we will take care of it.\n\nThank you again for trusting us with your business.` },
+    referralrequest: { s: f => `A quick favor`, b: f => `Hello,\n\nIt has been a pleasure working with you. If you know another business owner who could use a better website, local SEO or a custom CRM, we would be grateful for an introduction.\n\nJust reply with their name and email, or forward them this email. We will take great care of them.` },
+    thankyou:        { s: f => `Thank you`, b: f => `Hello,\n\nThank you for choosing Diamondback Coding. We are excited to get started.\n\nOver the next few days you will hear from us about next steps. Everything for your project, including your agreement, invoices and timeline, lives in your customer portal.\n\nIf anything comes up, reply here any time.` },
+    proposal:        { s: f => `Your proposal from Diamondback Coding`, b: f => `Hello,\n\nThank you for taking the time to talk with us. Based on our conversation, here is what we recommend:\n\n• \n• \n• \n\nInvestment: \nTimeline: \n\nWhen you are ready, we will send the agreement to your portal to review and sign.` },
+    projectupdate:   { s: f => `Project update`, b: f => `Hello,\n\nHere is where things stand.\n\nDone this week:\n• \n\nUp next:\n• \n\nYou can follow every milestone in your customer portal.` },
+    invoicereminder: { s: f => `A friendly reminder about your invoice`, b: f => `Hello,\n\nA quick reminder that your invoice is ready in your customer portal. You can pay there by card, debit card or bank transfer in about a minute.\n\nIf you have already paid, thank you, and please ignore this note.` },
+    projectcomplete: { s: f => `Your project is complete`, b: f => `Hello,\n\nGreat news: your project is complete and live.\n\nHere is what we delivered:\n• \n\nThank you for working with us. If you need anything at all, reply here, and if you know someone who could use our help, we would love an introduction.` },
 };
 let EMAIL_DESIGNS = null;
 async function emailDesigns() {
@@ -20649,6 +20659,23 @@ async function renderFollowUps(content) {
 }
 
 // Helper function to build tab content
+// Follow-up day buckets. Used by the Follow Ups tabs and by the Email All
+// window, so the counts in both always match.
+function followUpBuckets(isHot) {
+    return isHot ? [
+        // HOT LEADS: Never Contacted, 3.5 Days, 7 Days
+        { key: 'never',  label: 'Never Contacted', filter: l => !l.last_contact_date || parseInt(l.days_since_contact) === 999 },
+        { key: '3.5day', label: '3.5 Days',        filter: l => { const d = parseInt(l.days_since_contact); const fc = parseInt(l.follow_up_count || 0); return d >= 3 && d < 999 && (fc === 0 || (fc >= 2 && fc % 2 === 0)); } },
+        { key: '7day',   label: '7 Days',          filter: l => { const d = parseInt(l.days_since_contact); const fc = parseInt(l.follow_up_count || 0); return d >= 7 && d < 999 && fc >= 1 && fc % 2 === 1; } },
+    ] : [
+        // COLD LEADS: Never Contacted, 3 Days, 5 Days, 7 Days
+        { key: 'never',  label: 'Never Contacted', filter: l => !l.last_contact_date || parseInt(l.days_since_contact) === 999 },
+        { key: '3day',   label: '3 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 3 && d < 999 && parseInt(l.follow_up_count || 0) === 0; } },
+        { key: '5day',   label: '5 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 5 && d < 999 && parseInt(l.follow_up_count || 0) === 1; } },
+        { key: '7day',   label: '7 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 7 && d < 999 && parseInt(l.follow_up_count || 0) >= 2; } },
+    ];
+}
+
 function buildFollowUpTabContent(tab, hotLeads, coldLeads, deadLeads) {
     deadLeads = deadLeads || state.deadLeads || [];
 
@@ -20717,19 +20744,8 @@ function buildFollowUpTabContent(tab, hotLeads, coldLeads, deadLeads) {
     const isHot = tab === 'hot';
     const accentColor = isHot ? '#ef4444' : '#3b82f6';
 
-    // Day bucket definitions
-    const buckets = isHot ? [
-        // HOT LEADS: Never Contacted, 3.5 Days, 7 Days
-        { key: 'never',  label: 'Never Contacted', filter: l => !l.last_contact_date || parseInt(l.days_since_contact) === 999 },
-        { key: '3.5day', label: '3.5 Days',        filter: l => { const d = parseInt(l.days_since_contact); const fc = parseInt(l.follow_up_count || 0); return d >= 3 && d < 999 && (fc === 0 || (fc >= 2 && fc % 2 === 0)); } },
-        { key: '7day',   label: '7 Days',          filter: l => { const d = parseInt(l.days_since_contact); const fc = parseInt(l.follow_up_count || 0); return d >= 7 && d < 999 && fc >= 1 && fc % 2 === 1; } },
-    ] : [
-        // COLD LEADS: Never Contacted, 3 Days, 5 Days, 7 Days
-        { key: 'never',  label: 'Never Contacted', filter: l => !l.last_contact_date || parseInt(l.days_since_contact) === 999 },
-        { key: '3day',   label: '3 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 3 && d < 999 && parseInt(l.follow_up_count || 0) === 0; } },
-        { key: '5day',   label: '5 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 5 && d < 999 && parseInt(l.follow_up_count || 0) === 1; } },
-        { key: '7day',   label: '7 Days',          filter: l => { const d = parseInt(l.days_since_contact); return d >= 7 && d < 999 && parseInt(l.follow_up_count || 0) >= 2; } },
-    ];
+    // Day bucket definitions (shared with the Email All window)
+    const buckets = followUpBuckets(isHot);
 
     // Build bucketed lead sets
     const bucketed = buckets.map(b => ({ ...b, leads: leads.filter(b.filter) }));
@@ -20838,7 +20854,7 @@ function buildFollowUpTabContent(tab, hotLeads, coldLeads, deadLeads) {
                         <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 6px;">${description}</p>
                         <p style="font-size: 13px; color: var(--text-primary); font-weight: 600;">${leads.length} ${leads.length === 1 ? 'lead' : 'leads'} need follow-up</p>
                     </div>
-                    <button class="btn btn-primary btn-sm" onclick="openTemperatureEmailModal('${tab}', '${isHot ? 'Hot Leads' : 'Cold Leads'}', ${leads.length})">
+                    <button class="btn btn-primary btn-sm" onclick="openTemperatureEmailModal('${tab}', '${isHot ? 'Hot Leads' : 'Cold Leads'}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                             <polyline points="22,6 12,13 2,6"/>
@@ -20908,72 +20924,131 @@ function switchFollowUpTemperatureTab(tab) {
     document.getElementById('followUpTabContent').innerHTML = buildFollowUpTabContent(tab, state.hotLeads, state.coldLeads, state.deadLeads);
 }
 
-// Open email modal for temperature-based leads (hot/cold)
-function openTemperatureEmailModal(temperature, temperatureLabel, count) {
-    console.log('[BULK EMAIL] Opening modal for:', temperature, temperatureLabel, count);
-    
+// Email All (hot or cold): choose who gets it (everyone due now, or one
+// follow-up day), pick any current template, see a live preview, then send.
+function openTemperatureEmailModal(temperature, temperatureLabel) {
     const existingModal = document.getElementById('bulkEmailModal');
     if (existingModal) existingModal.remove();
 
+    const isHot = temperature === 'hot';
+    const all = (isHot ? state.hotLeads : state.coldLeads) || [];
+    const groups = [{ key: 'all', label: `All ${isHot ? 'hot' : 'cold'} leads due now`, leads: all }]
+        .concat(followUpBuckets(isHot).map(b => ({ key: b.key, label: b.key === 'never' ? 'Never contacted' : `${b.label.replace(' Days', ' day')} follow-up`, leads: all.filter(b.filter) })));
+    state.bulkEmail = { temperature, groups, audience: 'all' };
+
+    const radios = groups.map(g => `
+        <label class="bulk-aud ${g.leads.length ? '' : 'is-empty'}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:8px;cursor:${g.leads.length ? 'pointer' : 'default'};opacity:${g.leads.length ? 1 : .5};${g.key === 'all' ? 'grid-column:1/-1;' : ''}">
+            <input type="radio" name="bulkAudience" value="${g.key}" ${g.key === 'all' ? 'checked' : ''} ${g.leads.length ? '' : 'disabled'} onchange="bulkAudienceChanged(this.value)">
+            <span style="flex:1;color:#111;font-weight:${g.key === 'all' ? 600 : 500};">${g.label}</span>
+            <span style="font-size:12px;font-weight:700;color:#374151;background:#f3f4f6;border-radius:10px;padding:2px 9px;">${g.leads.length}</span>
+        </label>`).join('');
+
     const modalHtml = `
-        <div class="modal-overlay" id="bulkEmailModal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
-            <div class="modal" style="background: white; border-radius: 8px; max-width: 600px; width: 90%; max-height: 90vh; overflow: auto;" onclick="event.stopPropagation()">
-                <div style="padding: 20px; border-bottom: 1px solid #e5e7eb;">
-                    <h3 style="margin: 0; color: #111;">Email All - ${temperatureLabel}</h3>
+        <div class="modal-overlay" id="bulkEmailModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+            <div class="modal" style="background: white; border-radius: 10px; max-width: 920px; width: 94%; max-height: 92vh; overflow: auto;" onclick="event.stopPropagation()">
+                <div style="padding: 18px 22px; border-bottom: 1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin: 0; color: #111;">Email ${temperatureLabel}</h3>
+                    <button onclick="closeBulkEmailModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">&times;</button>
                 </div>
-                <div style="padding: 20px;">
-                    <p style="margin-bottom: 20px; color: #666; padding: 12px; background: #f3f4f6; border-radius: 6px;">
-                        This will send an email to <strong>${count} leads</strong> in this category.
-                    </p>
-                    
-                    <div style="margin-bottom: 16px;">
-                        <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #111;">Template:</label>
-                        <select id="bulkEmailTemplate" onchange="loadBulkEmailTemplate()" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background: white; color: #111;">
-                            <option value="">-- Select a template (optional) --</option>
-                            <option value="followUp">Follow Up</option>
-                            <option value="blackFriday">Black Friday Sale - 25% Off</option>
-                            <option value="initialSale">Initial Sale - 25% Off Spring Promo</option>
-                            <option value="valentinesSale">Valentine's Day Sale - 25% Off</option>
-                            <option value="springSale">Spring Sale - 25% Off Spring Event</option>
-                            <option value="valentines14Promo">Valentine's 14% Promo (Original)</option>
-                            <option value="zeroTransactionFees">Zero Transaction Fees</option>
-                            <option value="proposal">Send Proposal</option>
-                            <option value="thankYou">Thank You</option>
-                            <option value="projectUpdate">Project Update</option>
-                            <option value="invoiceReminder">Invoice Reminder</option>
-                            <option value="projectComplete">Project Complete</option>
-                            <option value="checkIn">Client Check-in</option>
-                            <option value="referralRequest">Request Referral</option>
+                <div style="padding: 20px 22px;">
+                    <div style="margin-bottom: 18px;">
+                        <div style="font-weight:600;color:#111;margin-bottom:8px;">Who should get this email?</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">${radios}</div>
+                        <div style="font-size:12.5px;color:#6b7280;margin-top:8px;">Unsubscribed leads, and leads who said no to marketing emails, are skipped automatically.</div>
+                    </div>
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#111;">Template</label>
+                        <select id="bulkTemplate" onchange="bulkTemplateChanged()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;background:white;color:#111;font-size:14px;">
+                            ${emailTemplateOptionsHtml('-- Choose a template --')}
                         </select>
                     </div>
-                    
-                    <div style="margin-bottom: 16px;">
-                        <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #111;">Subject:</label>
-                        <input type="text" id="bulkEmailSubject" placeholder="Email subject" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; color: #111;">
+                    <div id="bulkDesignNote" class="email-design-note" style="display:none;"></div>
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#111;">Subject</label>
+                        <input type="text" id="bulkSubject" placeholder="Email subject" oninput="bulkRefreshPreview()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;color:#111;">
                     </div>
-                    <div style="margin-bottom: 16px;">
-                        <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #111;">Message:</label>
-                        <textarea id="bulkEmailBody" rows="10" placeholder="Type your message here..." style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; resize: vertical; font-family: inherit; box-sizing: border-box; color: #111;"></textarea>
+                    <div style="margin-bottom: 14px;" id="bulkBodyWrap">
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#111;">Message</label>
+                        <textarea id="bulkBody" rows="7" placeholder="Type your message here..." oninput="bulkRefreshPreview()" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;font-family:inherit;box-sizing:border-box;color:#111;"></textarea>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+                            <span style="font-weight:600;color:#111;">Preview</span>
+                            <span id="bulkPreviewWho" style="font-size:12.5px;color:#6b7280;"></span>
+                        </div>
+                        <iframe id="bulkPreview" title="Email preview" style="width:100%;height:520px;border:1px solid #e5e7eb;border-radius:8px;background:#F3F0EA;"></iframe>
                     </div>
                 </div>
-                <div style="padding: 16px 20px; border-top: 1px solid #e5e7eb; display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+                <div style="padding: 14px 22px; border-top: 1px solid #e5e7eb; display: flex; gap: 10px; justify-content: flex-end; align-items: center; position: sticky; bottom: 0; background: white;">
+                    <span id="bulkProgress" style="margin-right:auto;font-size:13px;color:#6b7280;"></span>
                     <button class="btn btn-secondary" onclick="closeBulkEmailModal()">Cancel</button>
-                    <button class="btn btn-primary" id="sendBulkEmailBtn" onclick="sendTemperatureBulkEmail('${temperature}', ${count})">
-                        Send to ${count} Leads
-                    </button>
+                    <button class="btn btn-primary" id="sendBulkEmailBtn" onclick="sendTemperatureBulkEmail()">Send</button>
                 </div>
             </div>
         </div>
     `;
-    
     document.body.insertAdjacentHTML('beforeend', modalHtml);
-    
     document.getElementById('bulkEmailModal').addEventListener('click', function(e) {
         if (e.target.id === 'bulkEmailModal') closeBulkEmailModal();
     });
-    
-    setTimeout(() => { document.getElementById('bulkEmailSubject')?.focus(); }, 100);
+    emailDesigns();
+    bulkAudienceChanged('all');
 }
+
+function bulkAudienceLeads() {
+    const st = state.bulkEmail || {};
+    const g = (st.groups || []).find(x => x.key === st.audience);
+    return g ? g.leads : [];
+}
+window.bulkAudienceChanged = function(key) {
+    if (!state.bulkEmail) return;
+    state.bulkEmail.audience = key;
+    const n = bulkAudienceLeads().length;
+    const btn = document.getElementById('sendBulkEmailBtn');
+    if (btn) { btn.textContent = `Send to ${n} lead${n === 1 ? '' : 's'}`; btn.disabled = n === 0; }
+    bulkRefreshPreview(true);
+};
+window.bulkTemplateChanged = async function() {
+    const key = document.getElementById('bulkTemplate').value;
+    const subject = document.getElementById('bulkSubject');
+    const body = document.getElementById('bulkBody');
+    const wrap = document.getElementById('bulkBodyWrap');
+    const note = document.getElementById('bulkDesignNote');
+    const d = (await emailDesigns())[key];
+    const sample = bulkAudienceLeads()[0];
+    if (d && !d.messageBased) {
+        wrap.style.display = d.acceptsNote ? '' : 'none';
+        body.value = ''; body.placeholder = d.acceptsNote || '';
+        note.style.display = 'block';
+        note.innerHTML = `<strong>${d.label}</strong> is a designed email. You can change the subject${d.acceptsNote ? ' and add a short note' : ''}; the preview is exactly what each lead receives.`;
+        try { const p = await fetchEmailPreview({ template: key, leadId: sample && sample.id }); if (p.success) subject.value = p.subject; } catch (_) {}
+    } else {
+        wrap.style.display = ''; note.style.display = 'none';
+        body.placeholder = 'Type your message here...';
+        const st = EMAIL_STARTERS[key];
+        if (st) { subject.value = st.s(''); body.value = st.b(''); }
+        else if (key) { subject.value = ''; body.value = ''; }
+    }
+    bulkRefreshPreview(true);
+};
+let _bulkPreviewTimer = null;
+window.bulkRefreshPreview = function(immediate) {
+    clearTimeout(_bulkPreviewTimer);
+    _bulkPreviewTimer = setTimeout(async () => {
+        const frame = document.getElementById('bulkPreview');
+        if (!frame) return;
+        const key = document.getElementById('bulkTemplate').value;
+        const sample = bulkAudienceLeads()[0];
+        const who = document.getElementById('bulkPreviewWho');
+        if (who) who.textContent = sample ? `Shown as sent to ${sample.email || sample.name}` : '';
+        if (!key) { frame.srcdoc = '<p style="font-family:sans-serif;color:#6b7280;padding:24px;">Choose a template to see the preview.</p>'; return; }
+        try {
+            const d = await fetchEmailPreview({ template: key, leadId: sample && sample.id,
+                subject: document.getElementById('bulkSubject').value, message: document.getElementById('bulkBody').value });
+            if (d.success) frame.srcdoc = d.html;
+        } catch (_) { /* keep the last preview */ }
+    }, immediate ? 0 : 350);
+};
 
 // Load email template into the modal
 function loadBulkEmailTemplate() {
@@ -21010,86 +21085,49 @@ function closeBulkEmailModal() {
     }
 }
 
-async function sendTemperatureBulkEmail(temperature, count) {
-    console.log('[BULK EMAIL] Sending to temperature:', temperature);
-    
-    const subject = document.getElementById('bulkEmailSubject')?.value;
-    const body = document.getElementById('bulkEmailBody')?.value;
-    
-    if (!subject || !body) {
-        showToast('Please fill in subject and message', 'error');
-        return;
-    }
-    
-    const sendBtn = document.getElementById('sendBulkEmailBtn');
-    if (!sendBtn) return;
-    const originalText = sendBtn.innerHTML;
-    sendBtn.disabled = true;
-    sendBtn.innerHTML = 'Sending...';
-    
+async function sendTemperatureBulkEmail() {
+    const leads = bulkAudienceLeads().filter(l => l.email);
+    const template = document.getElementById('bulkTemplate').value;
+    const subject = document.getElementById('bulkSubject').value.trim();
+    const message = document.getElementById('bulkBody').value;
+    const d = (EMAIL_DESIGNS || {})[template];
+    const designed = !!(d && !d.messageBased);
+    if (!template) { showToast('Choose a template first', 'error'); return; }
+    if (!subject || (!designed && !message.trim())) { showToast('Please fill in the subject and message', 'error'); return; }
+    if (!leads.length) { showToast('No leads in this group', 'error'); return; }
+    const group = (state.bulkEmail.groups || []).find(g => g.key === state.bulkEmail.audience);
+    if (!confirm(`Send "${subject}" to ${leads.length} lead${leads.length === 1 ? '' : 's'} (${group ? group.label : ''})?`)) return;
+
+    const btn = document.getElementById('sendBulkEmailBtn');
+    const progress = document.getElementById('bulkProgress');
+    btn.disabled = true;
+    let queued = 0, skipped = 0, failed = 0;
     try {
-        const token = getAuthToken();
-        
-        // Get the leads for this temperature
-        const leads = temperature === 'hot' ? state.hotLeads : state.coldLeads;
-        
-        if (!leads || leads.length === 0) {
-            showToast('No leads found in this category', 'error');
-            sendBtn.disabled = false;
-            sendBtn.innerHTML = originalText;
-            return;
+        const ids = leads.map(l => l.id);
+        for (let i = 0; i < ids.length; i += 25) {
+            const chunk = ids.slice(i, i + 25);
+            btn.textContent = `Sending ${Math.min(i + chunk.length, ids.length)} of ${ids.length}...`;
+            const r = await fetch(`${API_URL}/api/follow-ups/send-bulk`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ leadIds: chunk, template, subject, message })
+            });
+            if (r.status === 401) { showToast('Session expired — please log in again', 'error'); window.location.href = '/admin/login'; return; }
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(data.message || `Server error: ${r.status}`);
+            queued += data.queuedCount || 0; skipped += data.skippedCount || 0; failed += data.failCount || 0;
+            if (progress) progress.textContent = `${queued} sent${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} failed` : ''}`;
         }
-        
-        // Send emails to all leads in this temperature category
-        let sent = 0;
-        let failed = 0;
-        
-        for (const lead of leads) {
-            try {
-                const response = await fetch(`${API_URL}/api/send-email`, {
-                    method: 'POST',
-                    headers: { 
-                        'Authorization': `Bearer ${token}`, 
-                        'Content-Type': 'application/json' 
-                    },
-                    body: JSON.stringify({ 
-                        to: lead.email, 
-                        subject, 
-                        body, 
-                        leadId: lead.id,
-                        isFollowUp: true
-                    })
-                });
-                
-                if (response.ok) {
-                    sent++;
-                    // ✅ CRITICAL: Do NOT update last_contact_date here!
-                    // The server's sendTrackedEmail and tracking pixel handle this correctly:
-                    // - Email opens → lead advances
-                    // - 24 hours without bounce → lead advances
-                    // This was causing FALSE HOT LEADS!
-                } else {
-                    failed++;
-                }
-            } catch (e) {
-                console.error('Error sending to', lead.email, e);
-                failed++;
-            }
-        }
-        
-        showToast(`Successfully sent ${sent} emails${failed > 0 ? ` (${failed} failed)` : ''}`, 'success');
+        showToast(`Sent ${queued} email${queued === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped: unsubscribed or no marketing consent)` : ''}${failed ? `, ${failed} failed` : ''}`, failed ? 'error' : 'success');
         closeBulkEmailModal();
-        
         updateBadges();
         const contentArea = document.getElementById('contentArea');
         if (contentArea) await renderFollowUps(contentArea);
-        
     } catch (error) {
         console.error('[BULK EMAIL] Error:', error);
-        showToast('Failed: ' + error.message, 'error');
-    } finally {
-        sendBtn.disabled = false;
-        sendBtn.innerHTML = originalText;
+        showToast(`Stopped after ${queued} sent: ${error.message}`, 'error');
+        btn.disabled = false;
+        bulkAudienceChanged(state.bulkEmail.audience);
     }
 }
 
@@ -26864,4 +26902,4 @@ if(document.readyState === 'loading'){
 })();
 </script>
 </body>
-</html>
+</html>

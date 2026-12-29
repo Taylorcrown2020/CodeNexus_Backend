@@ -1,0 +1,22 @@
+Photos in this folder taken from Unsplash (unsplash.com)
+Licensed under the Unsplash License: free for commercial use, no credit required.
+https://unsplash.com/license
+
+photo-holiday-storefront.jpg     https://unsplash.com/photos/a-bicycle-parked-in-front-of-a-store-window-ZTmPbEXZiRU
+photo-spring-bluebonnets.jpg     https://unsplash.com/photos/a-field-of-blue-flowers-with-a-house-in-the-background-xgaaWJt7xEw  (Thomas Schimonsky)
+photo-thanksgiving-pumpkins.jpg  https://unsplash.com/photos/assortment-of-colorful-pumpkins-and-gourds-displayed-on-tables-UM2XFG-KlRs
+photo-july4-porch-flag.jpg       https://unsplash.com/photos/american-flag-on-a-white-house-porch-with-green-shutters-QO6_2IqzkHc
+photo-blackfriday-shopping.jpg   https://unsplash.com/photos/photo-of-woman-holding-white-and-black-paper-bags-_3Q3tsJ01nc
+photo-gift-boxes.jpg             https://unsplash.com/photos/a-couple-of-wrapped-presents-sitting-on-top-of-a-table-o3laB45WAg0
+photo-open-storefront.jpg        https://unsplash.com/photos/green-storefront-with-open-signs-and-plants-oQF86wU7UDc
+photo-open-sign-owner.jpg        https://unsplash.com/photos/woman-holding-open-sign-in-restaurant-u3ewX3XvrYk
+photo-valentines-roses.jpg       https://unsplash.com/photos/red-flower-bouquet-on-brown-surface-8PnMHV05UHU
+photo-valentines-tulips.jpg      https://unsplash.com/photos/_PH_2xQo3iQ
+photo-welcome-handshake.jpg      https://unsplash.com/photos/a-woman-shaking-hands-with-another-woman-sitting-at-a-table-IESB4iFVuzA
+photo-referral-handshake.jpg     https://unsplash.com/photos/two-businessmen-shaking-hands-across-a-table-lZXX-QVdyXY
+photo-flash-hourglass.jpg        https://unsplash.com/photos/clear-hour-glass-with-brown-frame-KYxXMTpTzek
+photo-newyear-sparkler.jpg       https://unsplash.com/photos/person-holding-lighted-sparklers-abkEAOjnY0s
+
+Older artwork (holiday-season.png, poster-*.png and the like) is no longer used
+by new emails. Keep those files on the server anyway: emails that already went
+out still point at them.
